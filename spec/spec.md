@@ -337,6 +337,10 @@ These keep their AT numbers but are written out in the component file they belon
 | AT12 | Building a table is repeatable | [acoustic_table.md](components/acoustic_table.md) |
 | AT13 | The table file follows the contract | [acoustic_table.md](components/acoustic_table.md) |
 | AT14 | Configs are validated | [interfaces.md](components/interfaces.md) |
+| AT15 | Rewards and endings match §4.6 | [environment.md](components/environment.md) |
+| AT16 | Readings follow actions | [environment.md](components/environment.md) |
+| AT17 | Internal noise is added as specified | [environment.md](components/environment.md) |
+| AT18 | Misuse fails loudly | [environment.md](components/environment.md) |
 
 ## 7. Open questions
 

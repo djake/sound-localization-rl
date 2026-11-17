@@ -28,7 +28,8 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/table_builder.py` | Builds a lookup table from a table config | [acoustic_table.md](acoustic_table.md) |
 | `soundloc/table.py` | Loads a table file and checks it against §3 below | [acoustic_table.md](acoustic_table.md) |
 | `soundloc/config.py` | Loads and validates configs (§2 below) | This file |
-| `soundloc/env.py`, agents, harness | Not specified yet | Later component files |
+| `soundloc/env.py` | Episode rules, rewards, and the formula front end | [environment.md](environment.md) |
+| Agents, harness | Not specified yet | Later component files |
 
 ## 2. Configs
 
@@ -95,6 +96,7 @@ sigma_us = 20.0
 step_limit = 50
 declare_scale = 1000.0
 step_cost = 1.0
+train_start_rule = "uniform"
 ```
 
 **New, for review: `eval_seed` is separate from `seed`.** Every run in the project would use the same `eval_seed`, so every agent and every training seed is scored on exactly the same evaluation episodes. Differences between runs then come only from training. R3 and R5 require identical evaluation episodes across agents on one seed. This goes one step further and makes them identical across seeds too.
@@ -124,7 +126,7 @@ One table is one NumPy `.npz` file named `<table_id>.npz`. It must load with `al
 
 ## 4. Environment interface
 
-Only the shape of the interface is fixed here. The episode rules are in spec.md §4.5 and §4.6, and the environment's own component file will come later.
+Only the shape of the interface is fixed here. The episode rules are in spec.md §4.5 and §4.6 and are spelled out in [environment.md](environment.md).
 
 **Action codes.** These match the homework environment (OQ20).
 
@@ -197,6 +199,6 @@ reading_us = front_end.reading_us(heading_idx, source_idx, u)
 
 ## Out of scope for this file
 
-- Episode logic, reward calculation, and start-state rules (environment component file, later).
+- Episode logic, reward calculation, and start-state rules ([environment.md](environment.md) and [grid_and_seeding.md](grid_and_seeding.md)).
 - Agent state, algorithms, saved-policy format (agents component file, after OQ2 and OQ3).
 - Training loop, validation schedule, plots (harness and analysis component files, later).

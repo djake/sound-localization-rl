@@ -8,7 +8,7 @@ Read this first if you are new to the `spec/` folder, whether you are a teammate
 |---|---|---|
 | [spec.md](spec.md) | The one living document. It holds only what is true **now**: research question, experiments, problem formulation, conventions, acceptance tests, open questions. | Everyone |
 | [decisions.md](decisions.md) | History. One line per decision: what, why, what it changed. Append-only. | Anyone asking "why did we do it this way?" |
-| [`components/`](components/) | Build-level detail for one component each: interfaces, file formats, tests, tasks. Three drafts so far: shared interfaces, grid helpers and random streams, and the ITD function with the table builder. | Coding agents, and whoever reviews their work |
+| [`components/`](components/) | Build-level detail for one component each: interfaces, file formats, tests, tasks. Four drafts so far: shared interfaces, grid helpers and random streams, the ITD function with the table builder, and the environment. | Coding agents, and whoever reviews their work |
 
 Supporting evidence lives outside this folder: the calibration test in [`spikes/reverb_itd/RESULTS.md`](../spikes/reverb_itd/RESULTS.md), the findings from Harris's Homework 3 in [`spikes/hw3_formula/FINDINGS.md`](../spikes/hw3_formula/FINDINGS.md), the simulated-head test in [`spikes/kemar_head/RESULTS.md`](../spikes/kemar_head/RESULTS.md), and the original proposal in `report/main_proposal.tex`. The proposal is non-binding; where it differs from `spec.md`, the spec wins.
 
@@ -45,7 +45,7 @@ The team intends for AI agents to write all or almost all of the code, working f
 | 2 | Experiment plan | Drafted (§3) |
 | 3 | Problem formulation: every parameter with a default | Drafted (§4) |
 | — | **Team review by PR.** Sections move from Draft to Agreed. | **Next** |
-| 4 | Component specs, one file each under `components/`: acoustic table builder, ITD function, environment, agents, harness and evaluation, analysis and plots. Each has a purpose, interfaces, parameters, acceptance tests, and an out-of-scope list. | Three drafts written ahead of the Frozen step (D23) |
+| 4 | Component specs, one file each under `components/`: acoustic table builder, ITD function, environment, agents, harness and evaluation, analysis and plots. Each has a purpose, interfaces, parameters, acceptance tests, and an out-of-scope list. | Four drafts written ahead of the Frozen step (D23) |
 | 5 | Tasks and build order. Thin end-to-end slice first: table → environment → random and hand-written baselines → tabular Q-learning → one learning-curve plot. Then widen. | Not started |
 
 **When a section is ready to split out:** it is Frozen, and it needs detail that people don't need to read day to day. `spec.md` keeps a short summary and a link; the component file adds detail underneath and never contradicts it.
