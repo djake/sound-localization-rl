@@ -10,7 +10,7 @@ This is the one document that describes what we are building. It holds only what
 - **IDs.** Hypotheses (H1…), experiments (E0…), stretch goals (S1…), code requirements (R1…), acceptance tests (AT1…), open questions (OQ1…), and decisions (D1…) keep their IDs for the life of the project. IDs are never reused.
 - **⚠ marks** a value that depends on an open question. The full list of open questions is in [Section 7](#7-open-questions).
 - **Source column** in the tables: **P** = proposal · **Dn** = a decision in [decisions.md](decisions.md) · **Spike** = the [calibration test](../spikes/reverb_itd/RESULTS.md) · **HW3** = [findings from Harris's Homework 3](../spikes/hw3_formula/FINDINGS.md), which ran hand-written policies on a formula-only version of this environment · **Head spike** = the [simulated-head test](../spikes/kemar_head/RESULTS.md) · **New** = first written down here, so it especially needs review.
-- **Later:** when a section is Frozen and needs build-level detail (interfaces, file formats, tasks), that detail goes in its own file under `spec/components/`. This document keeps the summary and links to it.
+- **Build-level detail** (interfaces, file formats, tasks) goes in its own file under [`spec/components/`](components/). This document keeps the summary and links to it. Component files may be drafted before a section is Frozen (D23), but nothing is built from them until it is.
 
 ---
 
@@ -322,6 +322,21 @@ Each test is implemented as an automated test and must pass before the component
 - **Covers:** the ITD estimator's settings in reverb (§4.4, §4.12). Applies to every receiver.
 - **Setup:** training room R0, no internal noise.
 - **Pass:** in at least 95% of cells, the median reading is within 1 sample (≈ 20.8 µs) of the same cell's echo-free reading, and no cell's median falls on the wrong side of zero by more than 1 sample. This catches the two failures seen in the head spike: the full analysis window and the interpolated direction lookup. The thresholds are drafts.
+
+### Tests defined in component files
+
+These keep their AT numbers but are written out in the component file they belong to. All are drafts (D23).
+
+| ID | Test | File |
+|---|---|---|
+| AT7 | Left, right, and turning follow the sign convention | [grid_and_seeding.md](components/grid_and_seeding.md) |
+| AT8 | Episode draws are fixed in advance | [grid_and_seeding.md](components/grid_and_seeding.md) |
+| AT9 | Evaluation starts are balanced | [grid_and_seeding.md](components/grid_and_seeding.md) |
+| AT10 | The ITD function recovers known delays | [acoustic_table.md](components/acoustic_table.md) |
+| AT11 | The ITD function ignores a negative peak | [acoustic_table.md](components/acoustic_table.md) |
+| AT12 | Building a table is repeatable | [acoustic_table.md](components/acoustic_table.md) |
+| AT13 | The table file follows the contract | [acoustic_table.md](components/acoustic_table.md) |
+| AT14 | Configs are validated | [interfaces.md](components/interfaces.md) |
 
 ## 7. Open questions
 
