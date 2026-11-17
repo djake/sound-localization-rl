@@ -37,7 +37,7 @@ We are defining the problem and writing the spec at the same time, and the first
 
 ## The path to agent-written code
 
-The team intends for AI agents to write all or almost all of the code, working from this spec.
+The team intends for AI agents to write the scaffolding from this spec: the table builder, environment, baselines, harness, evaluation, and plots. **The team writes the learning algorithms themselves** (D24), so that we learn them. An agent may write throwaway algorithms to test the scaffolding early. Those are kept in their own folder and deleted once the scaffolding is trusted.
 
 | Step | What happens | State (2026-11-13) |
 |---|---|---|
@@ -46,7 +46,7 @@ The team intends for AI agents to write all or almost all of the code, working f
 | 3 | Problem formulation: every parameter with a default | Drafted (§4) |
 | — | **Team review by PR.** Sections move from Draft to Agreed. | **Next** |
 | 4 | Component specs, one file each under `components/`: acoustic table builder, ITD function, environment, agents, harness and evaluation, analysis and plots. Each has a purpose, interfaces, parameters, acceptance tests, and an out-of-scope list. | Four drafts written ahead of the Frozen step (D23) |
-| 5 | Tasks and build order. Thin end-to-end slice first: table → environment → random and hand-written baselines → tabular Q-learning → one learning-curve plot. Then widen. | Not started |
+| 5 | Tasks and build order. Thin end-to-end slice first: table → environment → random and hand-written baselines → tabular Q-learning (a throwaway version first, then the team's own) → one learning-curve plot. Then widen. | Not started |
 
 **When a section is ready to split out:** it is Frozen, and it needs detail that people don't need to read day to day. `spec.md` keeps a short summary and a link; the component file adds detail underneath and never contradicts it.
 
