@@ -1,0 +1,13 @@
+seed = 7
+eval_seed = 20261116
+
+[tables]
+train = "r0__white50__points"
+eval = ["r0__white50__points"]
+
+[env]
+sigma_us = 20.0
+step_limit = 50
+declare_scale = 1000.0
+step_cost = 1.0
+train_start_rule = "uniform"

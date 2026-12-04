@@ -1,0 +1,212 @@
+{
+  "AT2": {
+    "result": "pass",
+    "summary": "index/degree/radian round trips and all 1,600 wrapped distances correct"
+  },
+  "AT7": {
+    "result": "pass",
+    "summary": "signed_steps, error_steps and apply_action follow the sign convention for all 1,600 pairs"
+  },
+  "AT8": {
+    "result": "pass",
+    "summary": "episode draws repeat, depend on seed/split/episode, keep no state, ignore the agent stream",
+    "reference_draws_seed20261116_test_ep0": [
+      29,
+      38,
+      0.9827150184347255,
+      0.3405990927036164,
+      0.5455500156714012,
+      -0.2106153115492673
+    ]
+  },
+  "AT9": {
+    "result": "pass",
+    "summary": "val and test: every block of 40 episodes covers each starting direction once; headings vary"
+  },
+  "AT10": {
+    "result": "pass",
+    "summary": "known delays recovered, largest error 0.016 us (limit 1 us)",
+    "errors_us": {
+      "0.0": 0.0,
+      "100.0": 0.0010182171827892716,
+      "123.4": 0.0038976745133965096,
+      "-371.0": 0.01590250443706509,
+      "500.0": -0.005719438768949203
+    }
+  },
+  "AT11": {
+    "result": "pass",
+    "summary": "inverted copy delayed 200 us reads 170.2 us, not 200 (negative peak ignored)",
+    "estimate_us": 170.1934497802087
+  },
+  "itd_function_ms_per_call": 1.3145200000144541,
+  "AT1": {
+    "result": "pass",
+    "summary": "echo-free table vs formula: largest error 0.48 us at relative direction 126 deg (limit 20.8 us; 2 us target met); mean error 0.18 us; largest burst-to-burst spread in a cell 0.001 us",
+    "max_err_us": 0.4817449668318545,
+    "mean_err_us": 0.17751052902853154,
+    "max_cell_std_us": 0.0005261559487164854
+  },
+  "AT4": {
+    "result": "pass",
+    "summary": "echo-free cells with the same relative direction agree within 0.0014 us (limit 2 us)",
+    "max_disagreement_us": 0.0014474487305733419
+  },
+  "AT6": {
+    "result": "pass",
+    "summary": "R0 cell medians within 1 sample of echo-free: 100.00% of cells (limit 95%); largest deviation 3.5 us; cells on the wrong side of zero by more than 1 sample: 0",
+    "fraction_within_1_sample": 1.0,
+    "max_abs_dev_us": 3.487232818603502,
+    "median_abs_dev_us": 0.5799373626708757,
+    "rms_dev_us": 0.9937566121610849,
+    "within_cell_std_us_median": 0.2781346396998876,
+    "within_cell_std_us_max": 5.072023498808795,
+    "frac_readings_off_by_more_than_1_sample": 6.25e-06,
+    "worst_cells": [
+      {
+        "heading_idx": 0,
+        "source_idx": 27,
+        "relative_deg": -117,
+        "echo_free_us": -467.1,
+        "r0_median_us": -463.7,
+        "deviation_us": 3.5
+      },
+      {
+        "heading_idx": 19,
+        "source_idx": 27,
+        "relative_deg": 72,
+        "echo_free_us": 499.1,
+        "r0_median_us": 502.6,
+        "deviation_us": 3.5
+      },
+      {
+        "heading_idx": 39,
+        "source_idx": 27,
+        "relative_deg": -108,
+        "echo_free_us": -499.1,
+        "r0_median_us": -502.5,
+        "deviation_us": -3.5
+      },
+      {
+        "heading_idx": 20,
+        "source_idx": 27,
+        "relative_deg": 63,
+        "echo_free_us": 467.1,
+        "r0_median_us": 463.7,
+        "deviation_us": -3.5
+      },
+      {
+        "heading_idx": 9,
+        "source_idx": 8,
+        "relative_deg": -9,
+        "echo_free_us": -82.0,
+        "r0_median_us": -85.5,
+        "deviation_us": -3.4
+      },
+      {
+        "heading_idx": 29,
+        "source_idx": 8,
+        "relative_deg": 171,
+        "echo_free_us": 82.0,
+        "r0_median_us": 85.4,
+        "deviation_us": 3.4
+      },
+      {
+        "heading_idx": 33,
+        "source_idx": 29,
+        "relative_deg": -36,
+        "echo_free_us": -308.0,
+        "r0_median_us": -304.9,
+        "deviation_us": 3.1
+      },
+      {
+        "heading_idx": 13,
+        "source_idx": 29,
+        "relative_deg": 144,
+        "echo_free_us": 308.0,
+        "r0_median_us": 304.9,
+        "deviation_us": -3.1
+      }
+    ]
+  },
+  "AT13": {
+    "result": "pass",
+    "summary": "both tables: float32 (40, 40, 200), finite, largest |ITD| 525.39 us (lag limit 524.78 us), metadata complete, loader rejects 4 broken files",
+    "r0_max_abs_us": 525.390625,
+    "anechoic_max_abs_us": 524.9237060546875,
+    "r0_rt60_measured_s": 0.4900980138411262,
+    "r0_sha256": "ae1ead5bc513fc467e92eb758f4605f41fbd5aaea5e23f1c73315f4b12102f50",
+    "anechoic_sha256": "f4b81001bce52a53447c714a6f964545fd4bac00707d509ac6554c19152e67b2"
+  },
+  "AT3 (environment part)": {
+    "result": "pass",
+    "summary": "same seed, episode and actions give identical readings; a new seed changes the starts"
+  },
+  "AT14": {
+    "result": "pass",
+    "summary": "example configs load; unknown and missing keys are named in the error; loaded config is read-only"
+  },
+  "AT15": {
+    "result": "pass",
+    "summary": "oracle return exactly 1000 - (d + 1) from all 1,600 start cells, mean 989.0000; declare at once mean 499.0000 (largest rounding difference from the closed form 1.1e-13); 50 listens return -50; one step off returns 949",
+    "oracle_mean": 989.0,
+    "declare_now_mean": 499.0
+  },
+  "AT16": {
+    "result": "pass",
+    "summary": "readings follow actions: initial, left, right and listen read the right cell; table reading at step t is itd_us[heading][source][floor(u[t] * K)]"
+  },
+  "AT17": {
+    "result": "pass",
+    "summary": "noise at sigma 40 is twice the noise at sigma 20 to within 5.7e-14 us (not bit-exact); over 20,000 training episodes at sigma 20 the initial noise has mean -0.210 us and standard deviation 20.094 us",
+    "noise_mean_us": -0.21013503098886543,
+    "noise_std_us": 20.094019964812297,
+    "twice_gap_us": 5.684341886080802e-14
+  },
+  "AT18": {
+    "result": "pass",
+    "summary": "bad actions raise ValueError; step before reset or after the end raises RuntimeError; 5 invalid settings raise ValueError"
+  },
+  "reward 100": {
+    "result": "pass",
+    "summary": "400 episodes run with declare_scale 100 give the return recomputed from (error, actions)"
+  },
+  "env_speed_table_front_end": {
+    "check rule, sigma 20": {
+      "env_steps_per_s": 309067.363628025,
+      "episodes_per_s": 27801.953235255358,
+      "mean_actions": 11.11675
+    },
+    "no-memory rule, sigma 20": {
+      "env_steps_per_s": 298576.66494347056,
+      "episodes_per_s": 28224.32481717702,
+      "mean_actions": 10.5787
+    },
+    "50 listens per episode (env only, no rule)": {
+      "env_steps_per_s": 800231.6670616163,
+      "episodes_per_s": 16004.633341232327
+    },
+    "reset_only_us_per_call": 17.722118747769855
+  },
+  "AT12": {
+    "result": "pass",
+    "summary": "small table (RT60 0.2 s, 8 readings per cell): two builds identical, 1 worker = 3 workers (bit for bit, metadata too), new seed changes 100.0% of readings; one build 47 s on 1 worker",
+    "fraction_changed_by_seed": 1.0,
+    "rt60_measured_s": 0.1927625585394156,
+    "build_s_one_worker": 47.33387087500887
+  },
+  "build_timing__r0__white50__points": {
+    "jobs": 3,
+    "wall_s": 189.96747541602235,
+    "sum_worker_wall_s": 553.6461679981439,
+    "sum_worker_cpu_s": 590.456823,
+    "sum_rir_wall_s": 82.79088858288014
+  },
+  "build_timing__anechoic__white50__points": {
+    "jobs": 3,
+    "wall_s": 134.9144372920273,
+    "sum_worker_wall_s": 389.7796070819022,
+    "sum_worker_cpu_s": 383.014702,
+    "sum_rir_wall_s": 2.0003637489280663
+  }
+}

@@ -1,0 +1,6 @@
+# Per-run JSON files are large (about 20 MB in all). The compact copies are
+# results/main_curves.npz and the *_summary.json files. Rerunning
+# run_experiment.py recreates the per-run files.
+results/main/
+results/scan1/
+results/scan2/
