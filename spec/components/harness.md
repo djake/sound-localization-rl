@@ -8,7 +8,7 @@
 
 The harness runs experiments. It trains an agent from a run config, checks it on validation episodes as it learns, keeps the best version, scores that version on every room's test episodes, and writes everything to disk. It also runs whole experiments (many runs across seeds, noise levels, and settings) and computes the summary numbers the hypotheses need, including the room-effect test for H5.
 
-It knows agents only through the interface in [agents.md](agents.md) §2, so it trains the team's algorithms, the throwaway ones, and the hand-written rules the same way.
+It knows agents only through the interface in [agents.md](agents.md) §2, so it trains the learning agents and the hand-written rules the same way.
 
 Anything marked **New** was first written down here and especially needs review.
 
@@ -122,7 +122,7 @@ The experiment summary writes the test's inputs and result in one place, so the 
 
 ### AT27. Runs are repeatable
 - **Covers:** `train.py`, `experiments.py`
-- **Setup:** a short run (2,000 training episodes, validation every 500, test passes of 400 episodes) with a throwaway learner and the formula front end.
+- **Setup:** a short run (2,000 training episodes, validation every 500, test passes of 400 episodes) with a Q-learning agent and the formula front end.
 - **Pass:**
   1. Running the same config twice gives byte-identical training summaries, evaluation files, and policies. Timing fields are excluded.
   2. An experiment of 4 such runs gives identical results with 1 worker and with 3.
@@ -156,6 +156,6 @@ The experiment summary writes the test's inputs and result in one place, so the 
 
 ## Out of scope
 
-- The learning update rules (the team, D24).
+- The learning update rules ([agents.md](agents.md) §5).
 - Plots and report tables (analysis component file, next).
 - Building tables (`acoustic_table.md`).

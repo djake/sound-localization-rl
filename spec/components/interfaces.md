@@ -30,7 +30,7 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/table.py` | Loads a table file and checks it against §3 below | [acoustic_table.md](acoustic_table.md) |
 | `soundloc/config.py` | Loads and validates configs (§2 below) | This file |
 | `soundloc/env.py` | Episode rules, rewards, and the formula front end | [environment.md](environment.md) |
-| Agents, harness, baselines | Not specified yet | Later component files. The team writes the learning algorithms (D24). |
+| `soundloc/agents/`, `soundloc/harness/`, `soundloc/analysis/` | Agents and baselines, runs and evaluation, figures | [agents.md](agents.md), [harness.md](harness.md), [analysis.md](analysis.md) |
 
 **Argument order (New).** Any function that takes both a heading index and a source index takes them as keyword-only arguments (`heading_idx=`, `source_idx=`). Positional order is too easy to swap, and AT4 would not catch a swap.
 

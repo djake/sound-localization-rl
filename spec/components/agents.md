@@ -8,15 +8,7 @@
 
 An agent receives readings and rewards and chooses actions. This file fixes the one interface every agent implements, so the harness can train and evaluate hand-written rules and learning algorithms the same way. It also specifies the parts that every learning agent shares: the state builders, the schedules, and the saved-policy format.
 
-**Who writes what (D24).**
-
-| Part | Written by |
-|---|---|
-| The agent interface, state builders, schedules, saved-policy format, hand-written baselines, random agent | AI agents (scaffolding) |
-| The tabular Q-learning and SARSA agents | **The team** |
-| A throwaway Q-learning and SARSA, to test the scaffolding before the team's versions exist | AI agents. Kept in their own folder and deleted once the team's versions pass the same tests. |
-
-So this file specifies the **boundary** the team's algorithms must meet, not their update rules.
+**Who writes what (D43).** AI agents write everything in this file, the tabular Q-learning and SARSA agents included. The team reviews every pull request; the learners deserve the closest reading, since they carry the results. (This replaces D24, under which the team wrote the learners.)
 
 Anything marked **New** was first written down here and especially needs review. Most details come from the spikes' scaffolding (`spikes/ild_window/scaffold/`), which ran the full pipeline.
 
@@ -24,14 +16,13 @@ Anything marked **New** was first written down here and especially needs review.
 
 | Module | Holds | Written by |
 |---|---|---|
-| `soundloc/agents/api.py` | The `Agent` base class and the contract below | Scaffolding |
-| `soundloc/agents/states.py` | State builders for Options B + ILD, B, and A | Scaffolding |
-| `soundloc/agents/schedules.py` | Linear schedules for the learning rate and ε | Scaffolding |
-| `soundloc/agents/baselines.py` | Random agent and the hand-written rules (§4.9) | Scaffolding |
-| `soundloc/agents/policy_io.py` | Saving and loading learned policies (R2) | Scaffolding |
-| `soundloc/agents/factory.py` | `make_agent(agent_config, env_config, rng)` | Scaffolding |
-| `soundloc/agents/learners/` | `q_learning.py`, `sarsa.py` | **The team** |
-| `soundloc/agents/throwaway/` | Throwaway learners, with a README saying so | Scaffolding; deleted later |
+| `soundloc/agents/api.py` | The `Agent` base class and the contract below | Agents |
+| `soundloc/agents/states.py` | State builders for Options B + ILD, B, and A | Agents |
+| `soundloc/agents/schedules.py` | Linear schedules for the learning rate and ε | Agents |
+| `soundloc/agents/baselines.py` | Random agent and the hand-written rules (§4.9) | Agents |
+| `soundloc/agents/policy_io.py` | Saving and loading learned policies (R2) | Agents |
+| `soundloc/agents/factory.py` | `make_agent(agent_config, env_config, rng)` | Agents |
+| `soundloc/agents/learners/` | `q_learning.py`, `sarsa.py` | Agents |
 
 ## 2. The agent interface (`soundloc/agents/api.py`)
 
@@ -138,14 +129,14 @@ alpha.value(n_training_episodes_begun)      # start at 0, end from `steps` on, l
 
 The learner advances its schedules once per **training** episode, in `begin_episode`. Greedy episodes don't advance them.
 
-**What the team's learners must do (the boundary).**
+**What the learners must do.**
 - Implement §2's interface with a tabular Q of shape `(n_states, 4)`, float64, every entry starting at `q_init`.
 - Choose actions ε-greedily in training, using the agent's generator; greedily in evaluation, ties to the lowest code.
 - Use γ = 1, and treat timeouts as terminal.
 - Q-learning and SARSA as defined in Sutton & Barto (2nd ed.), §6.5 and §6.4. SARSA's next action is the one its behavior policy actually takes next.
 - Pass AT22, AT24, AT25, and AT26.
 
-How they update their tables is up to the team.
+The update rules follow the textbook; the spec does not restate them.
 
 ## 6. Saved policies (`soundloc/agents/policy_io.py`)
 
@@ -189,7 +180,7 @@ The definitions are in spec §4.9. The details below are pinned, because at high
   3. Over 10,000 episodes, the random agent's action shares are each within 1 percentage point of 25%.
 
 ### AT24. Agents keep the contract
-- **Covers:** every agent, including the team's learners. Run as one shared test that loops over agent kinds.
+- **Covers:** every agent, learners included. Run as one shared test that loops over agent kinds.
 - **Pass:**
   1. A greedy episode changes neither the agent's Q table nor its random generator's state (except the random agent).
   2. Training 2,000 episodes with an evaluation pass after every 500 gives exactly the same Q table as training 2,000 episodes with no evaluation.
@@ -201,12 +192,11 @@ The definitions are in spec §4.9. The details below are pinned, because at high
 - **Pass:** after saving and loading, `q` is bit-identical, the greedy action matches in every reachable state, and a 1,120-episode greedy evaluation gives the same return to the last digit.
 
 ### AT26. A learner learns (smoke test)
-- **Covers:** the throwaway learners now; the team's learners when they exist.
+- **Covers:** the Q-learning and SARSA agents.
 - **Setup:** formula front end, σ_ITD = 20 µs, ρ = 0.025, state B + ILD, the default learning settings above, 400,000 episodes, 4 seeds per algorithm.
 - **Pass:** for both Q-learning and SARSA, at least 3 of 4 seeds end within 3 points of the check rule's return on the same 1,120 validation episodes. On the room tables the pilots' learners ended within about 1 point of the best rule at σ = 20 µs. Each run takes about 25 s.
 
 ## Out of scope
 
-- The learning update rules (the team, D24).
 - The training loop, evaluation schedule, logging, and checkpoint choice (harness component file, next).
 - Function approximation and algorithms other than tabular Q-learning and SARSA (D29).

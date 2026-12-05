@@ -38,7 +38,7 @@ We are defining the problem and writing the spec at the same time, and the first
 
 ## The path to agent-written code
 
-The team intends for AI agents to write the scaffolding from this spec: the table builder, environment, baselines, harness, evaluation, and plots. **The team writes the learning algorithms themselves** (D24), so that we learn them. An agent may write throwaway algorithms to test the scaffolding early. Those are kept in their own folder and deleted once the scaffolding is trusted.
+The team intends for AI agents to write the code from this spec: the table builder, environment, agents, baselines, harness, evaluation, and plots. Agents also write the learning algorithms (D43, which reverses D24). The team reviews every pull request, the algorithms included.
 
 | Step | What happens | State (2026-12-05) |
 |---|---|---|
@@ -47,7 +47,7 @@ The team intends for AI agents to write the scaffolding from this spec: the tabl
 | 3 | Problem formulation: every parameter with a default | Drafted (§4), updated with the team's decisions of 2026-12-04 and the spikes (D25–D40) |
 | — | **Team review by PR.** Sections move from Draft to Agreed. | **Next** |
 | 4 | Component specs, one file each under `components/`: acoustic table builder, ITD/ILD function, environment, agents, harness and evaluation, analysis and plots. Each has a purpose, interfaces, parameters, acceptance tests, and an out-of-scope list. | All seven drafted ahead of the Frozen step (D23) |
-| 5 | Tasks and build order. Thin end-to-end slice first: environment → baselines → tabular Q-learning (a throwaway version first, then the team's own) → one learning-curve plot, then real tables. Then widen. | Drafted in [tasks.md](tasks.md) |
+| 5 | Tasks and build order. Thin end-to-end slice first: environment → baselines → tabular Q-learning and SARSA → one learning-curve plot, then real tables. Then widen. | Drafted in [tasks.md](tasks.md) |
 
 **When a section is ready to split out:** it is Frozen, and it needs detail that people don't need to read day to day. `spec.md` keeps a short summary and a link; the component file adds detail underneath and never contradicts it.
 
