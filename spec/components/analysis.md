@@ -47,7 +47,7 @@ python -m soundloc.analysis --experiments experiments/E2_noise_sweep experiments
 | F9 | Test return in each training and held-out room at each noise level, median and range across seeds | E2 test files | H4 | Main text |
 | F10 | Room effect at σ 80 µs: test return per room against measured RT60, both algorithms, with the paired echo-free − T4 gap and its interval | E2 test files, `stats.py` | H5 | Main text |
 | F11 | E4 heatmaps: median validation return over the 4 × 4 grid of starting learning rate and ε, one panel per algorithm, the chosen cell marked | E4 | Algorithm comparison (D44) | Comparison section |
-| F12 | Two or three example trajectories (heading and readings over time) for a start near dead behind, at low and high noise | E2 test files | H2, strategy analysis | Appendix |
+| F12 | Two or three example trajectories (heading and readings over time) for a start near dead behind, at low and high noise | E2 test files, trajectory subset | H2, strategy analysis | Appendix |
 | F13 | Q-learning against SARSA: learning curves at base noise, and test return across noise levels, with the best rule for reference | E2 | Algorithm comparison (D44) | Comparison section |
 
 **The featured agent (D44).** F3–F10, F12, and T1–T4 show the featured agent only, alongside the rules. The other algorithm appears in F11, F13, and the appendix versions of those tables. Which agent is featured is read from the harness's experiment summary ([harness.md](harness.md) §5), never chosen in the analysis.

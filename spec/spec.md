@@ -99,7 +99,7 @@ Training draws one of four rooms with different wall materials for each episode 
 | **R1** | Every run is fully described by a config: rooms, noise level, agent, seed. | All |
 | **R2** | Every trained policy is saved so it can be evaluated again later. | E3 |
 | **R3** | Each room has a fixed, seeded set of evaluation episodes, so every agent faces the same starts and noise draws. | E1–E3 |
-| **R4** | Each episode's full trajectory is logged (actions, readings, hidden state including the room), not only its return. | H2, strategy analysis |
+| **R4** | Every evaluation episode is logged with a summary (start, room, actions taken, outcome, return), and a balanced subset of test episodes (1,000 per room) with its full trajectory: actions, readings, and hidden state. Training episodes get a one-row summary (D49). | H2, strategy analysis |
 | **R5** | **Matched environments across agents.** For a given seed, every agent faces the same environment in training and in validation. Details below. | Fair comparison of algorithms, all experiments |
 
 **R5 in detail.** Environment randomness and agent randomness come from separate random streams, so nothing an agent does can change what the environment would have produced.

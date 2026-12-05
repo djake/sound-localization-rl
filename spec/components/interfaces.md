@@ -19,7 +19,7 @@ Anything marked **New** was first written down here and especially needs review.
 | Package | `soundloc/` | **New.** Replaces the old `sim/` code, which was deleted (D46). |
 | Python | 3.11 or later | **New.** Needed for the built-in TOML reader. `pyproject.toml` currently says 3.9. |
 | Pinned versions | numpy and pyroomacoustics (0.10.1) | The seeding recipe needs a fixed numpy; the 100 ms shortcut uses a pyroomacoustics internal (§4.12). |
-| Tests | `tests/`, run with pytest | Each acceptance test maps to at least one test function whose name contains its ID, e.g. `test_at1_...`. |
+| Tests | `tests/`, run with pytest | Each acceptance test maps to at least one test function whose name contains its ID, e.g. `test_at1_...`. Tests that build tables or train for minutes carry `@pytest.mark.slow`; CI runs the rest ([tasks.md](../tasks.md)). |
 
 | Module | Holds | Component file |
 |---|---|---|
@@ -202,23 +202,33 @@ itd_us, ild_db = front_end.reading(heading_idx=h, source_idx=s, u=u)
 | `eval/test__<table_id>.npz` | One file per room for the final evaluation |
 | Saved policies (R2) | Format to be set in the agents component file. Q tables are saved at full precision; the pilots' rounded tables shifted one seed's re-scored return by 8.6 points. |
 
-**Evaluation file.** Full trajectories (R4). Arrays have one row per episode. Per-step arrays have `step_limit + 1` columns: column 0 is the state at the start, and column t is the state after action t. Unused columns are filled with −1 for integers and NaN for floats.
+**Evaluation file (D49).** Two parts. Every episode gets a summary row. Only a subset gets a full trajectory: none in validation files, and episodes 0 … `trajectory_episodes` − 1 in test files (1,000 per room, which is 25 balanced blocks of 40). Saving every trajectory would have needed about 250 GB across the experiments.
+
+*Episode summaries,* one row per episode:
 
 | Entry | Type and shape | Meaning |
 |---|---|---|
 | `episode_idx` | int32 `(E,)` | |
 | `room` | int8 `(E,)` | Index into the run's table list. Hidden. |
-| `source_idx` | int8 `(E,)` | Hidden. Fixed within an episode. |
-| `heading_idx` | int8 `(E, T+1)` | Hidden. |
-| `reading_itd_us`, `reading_ild_db` | float32 `(E, T+1)` | Hidden. The raw table reading r_t. |
-| `obs_itd_us`, `obs_ild_db` | float32 `(E, T+1)` | What the agent saw, o_t. |
-| `action` | int8 `(E, T+1)` | Column 0 is −1. |
-| `n_actions` | int8 `(E,)` | Actions taken, including declare |
+| `start_dir` | int8 `(E,)` | Starting direction, source relative to the nose, 0 … 39. Hidden. |
+| `first_obs_itd_us`, `first_obs_ild_db` | float32 `(E,)` | The initial observation |
+| `n_actions`, `n_turns`, `n_listens` | int8 `(E,)` | Actions taken in total, including declare; turns; listens |
+| `turned_before_declare` | bool `(E,)` | At least one turn before declaring (false if not declared) |
 | `declared` | bool `(E,)` | False means the step limit was reached |
 | `error_steps` | int8 `(E,)` | Grid steps between the source and the declared heading, the short way round. −1 if not declared. |
-| `episode_return` | float32 `(E,)` | |
+| `episode_return`, `oracle_return` | float32 `(E,)` | |
 
-**Training summary (New, for review).** `room`, `n_actions`, `declared`, `error_steps`, and `episode_return` for every training episode, with no per-step data. Keeping full trajectories only for evaluation episodes is a narrowing of R4: H2 and the strategy analysis use evaluation episodes.
+*Trajectories,* one row per episode in the subset (`traj_episode_idx` gives which). Per-step arrays have `step_limit + 1` columns: column 0 is the state at the start, and column t is the state after action t. Unused columns are −1 for integers and NaN for floats.
+
+| Entry | Type and shape | Meaning |
+|---|---|---|
+| `traj_episode_idx` | int32 `(S,)` | |
+| `heading_idx` | int8 `(S, T+1)` | Hidden. |
+| `reading_itd_us`, `reading_ild_db` | float32 `(S, T+1)` | Hidden. The raw table reading r_t. |
+| `obs_itd_us`, `obs_ild_db` | float32 `(S, T+1)` | What the agent saw, o_t. |
+| `action` | int8 `(S, T+1)` | Column 0 is −1. |
+
+**Training summary.** `room`, `n_actions`, `declared`, `error_steps`, and `episode_return` for every training episode, with no per-step data. Together with the evaluation format above, this narrows R4 (spec §3.4).
 
 ## Acceptance tests
 

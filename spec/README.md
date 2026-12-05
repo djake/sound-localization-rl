@@ -35,6 +35,7 @@ We are defining the problem and writing the spec at the same time, and the first
 - **Any other decision:** change `spec.md` to the new current state and add one line to `decisions.md` saying what changed and why. If it reverses an earlier decision, say which.
 - **Every testable requirement gets an acceptance test** in Section 6, written so a machine can check it.
 - **All changes go through a pull request** on a new branch. Jake, Rachel, and Harris review by PR, sometimes with a call; whatever a call decides still lands as a PR.
+- **Code review is different** (D49): agents review and merge most build PRs themselves, with a human reading the science-heavy ones the same day and two short blocking checkpoints. See [tasks.md](tasks.md).
 
 ## The path to agent-written code
 

@@ -26,9 +26,9 @@ Anything marked **New** was first written down here and especially needs review.
 
 1. **Set up.** Load and validate the run config. Load every table it names and record their SHA-256 in `tables.json`. Build the environment and the agent (`make_agent`, with `agent_rng(seed)`). Write the resolved `config.toml`.
 2. **Train.** For training episode i = 0 … N − 1: `run_episode(env, agent, "train", i, greedy=False)`. Append one row to the training summary ([interfaces.md](interfaces.md) §5).
-3. **Validate** before the first training episode, then after every 1,000 training episodes up to 20,000, then after every 5,000 (§4.8). A validation pass is 1,120 greedy episodes on the `"val"` split, one room per block of 40. Write `eval/val__<n>.npz`. For learners, save the policy each time it gives the best mean validation return so far, as `policy_best.npz`. Ties go to the earlier checkpoint (**New**).
+3. **Validate** before the first training episode, then after every 1,000 training episodes up to 20,000, then after every 5,000 (§4.8). A validation pass is 1,120 greedy episodes on the `"val"` split, one room per block of 40. Write `eval/val__<n>.npz` with **episode summaries only** ([interfaces.md](interfaces.md) §5). For learners, save the policy each time it gives the best mean validation return so far, as `policy_best.npz`. Ties go to the earlier checkpoint (**New**).
 4. **Finish training.** Save `policy_final.npz`.
-5. **Test.** Load `policy_best.npz`. For every room in `tables.eval`, run 40,000 greedy episodes on the `"test"` split with that room named, and write `eval/test__<table_id>.npz`. Every room uses the same episodes, so differences between rooms are paired.
+5. **Test.** Load `policy_best.npz`. For every room in `tables.eval`, run 40,000 greedy episodes on the `"test"` split with that room named, and write `eval/test__<table_id>.npz`: episode summaries for all 40,000, and full trajectories for episodes 0–999 only (25 balanced blocks of 40). Every room uses the same episodes, so differences between rooms are paired. Runs with `training.test = false` skip this step; E4 does, because only validation feeds its choice.
 6. **Summarize.** Write `summary.json`: the metrics of §4 for each test room and each validation pass, plus wall time and steps per second.
 
 **Hand-written rules and the random agent** skip steps 2–4. They have nothing to learn, so they get the test passes only.
@@ -40,6 +40,8 @@ Anything marked **New** was first written down here and especially needs review.
 ```toml
 [training]
 episodes = 400000
+test = true                 # false skips step 5 (E4)
+trajectory_episodes = 1000  # test episodes kept with full trajectories, per room
 ```
 
 ## 3. One episode (`episode.py`)
@@ -48,7 +50,7 @@ episodes = 400000
 traj = run_episode(env, agent, split, episode_idx, greedy, room=None)
 ```
 
-It drives the loop in [agents.md](agents.md) §2. For evaluation episodes it records the full trajectory in the format of [interfaces.md](interfaces.md) §5, taking the hidden values from `env.hidden_state()` after each step. Agents never see them. For training episodes it records only the summary row.
+It drives the loop in [agents.md](agents.md) §2. For evaluation episodes it records the episode summary, and for the trajectory subset the full trajectory, in the format of [interfaces.md](interfaces.md) §5, taking the hidden values from `env.hidden_state()` after each step. Agents never see them. For training episodes it records only the summary row.
 
 It also records each evaluation episode's **oracle return**, 1000 − (d + 1) where d is the starting `error_steps` (§4.6). This is how the oracle is "run" without being an agent.
 
@@ -96,14 +98,16 @@ seed = { from = 0, count = 30 }
 
 | Experiment | Runs | Notes |
 |---|---|---|
-| E4 grid | 16 settings × 2 algorithms × 8 seeds = 256, at σ_ITD = 20 µs. Seeds 1000–1007. | Comes first. For each algorithm, the setting with the highest median validation return at the chosen checkpoint wins. Ties go to the smaller learning rate, then the smaller ε. The winning settings are written into the base run config for E1–E3. |
+| E4 grid | 16 settings × 2 algorithms × 8 seeds = 256, at σ_ITD = 20 µs, with `training.test = false`. Seeds 1000–1007. | Comes first. For each algorithm, the setting with the highest median validation return at the chosen checkpoint wins. Ties go to the smaller learning rate, then the smaller ε. The winning settings are written into the base run config for E1–E3. |
 | E1 and E2 | 2 algorithms × 5 noise levels × 30 seeds = 300. Seeds 0–29. | E1 is the σ_ITD = 20 µs slice of E2, not separate runs. E4 uses different seeds, so the choice of settings does not reuse the seeds it is scored on. |
 | E3 | No extra runs | The test passes already cover HO1–HO4 and the echo-free room. |
 | Baselines | 7 rules × 5 noise levels, one run each; the random agent with 30 seeds | Scored on the same test episodes as the agents |
 
 **The featured agent (D44).** After E2, the experiment summary records which algorithm is featured in the report: SARSA, unless Q-learning's median validation return at base noise (E2 at σ_ITD = 20 µs, chosen checkpoints) exceeds SARSA's by more than the larger of their interquartile ranges across seeds. It reads validation files only.
 
-**Cost (estimate).** About 25 s of training per run (Head+ILD pilot), plus test passes of 9 rooms × 40,000 episodes. Roughly 3–5 core-hours for E1–E3 and 2 for E4, so an afternoon on 5 workers.
+**Cost (estimate).** About 25 s of training per run (Head+ILD pilot), plus test passes of 9 rooms × 40,000 episodes. Roughly 5–7 core-hours for E1–E3 and the baselines, and 2–3 for E4 without test passes: about 1–1.5 h and 30–60 min on 5 workers.
+
+**Disk (estimate).** About 20 MB per run with test passes and 3 MB without, so roughly 8 GB for every experiment. Saving every test episode's full trajectory would have needed about 250 GB (D49).
 
 ## 6. Statistics (`stats.py`)
 
@@ -133,8 +137,8 @@ The experiment summary writes the test's inputs and result in one place, so the 
 ### AT28. Evaluation logs are complete and consistent
 - **Covers:** `episode.py`, the evaluation file format
 - **Pass:** for every episode in a test file:
-  1. Replaying the logged actions in a fresh environment with the same split, episode number, and room reproduces the logged readings, observations, and return exactly.
-  2. The logged return equals the sum of the step costs plus the declaration reward computed from `error_steps`.
+  1. For every episode with a full trajectory, replaying the logged actions in a fresh environment with the same split, episode number, and room reproduces the logged readings, observations, and return exactly.
+  2. For every episode, the logged return equals the sum of the step costs plus the declaration reward computed from `error_steps`, and the summary agrees with the trajectory where both exist.
   3. The logged oracle return equals 1000 − (d + 1) for the logged start.
   4. Starting directions are balanced in every block of 40 (AT9).
 
