@@ -2,7 +2,7 @@
 
 Final project for CS 138 (Reinforcement Learning).
 
-A simulated head (the MIT KEMAR dummy head, in pyroomacoustics rooms) turns left and right to find a sound. On each step the agent hears two numbers: the timing difference between the ears (ITD) and the loudness difference (ILD). A sound dead ahead and one dead behind sound the same, so the agent has to turn to tell them apart. We train tabular Q-learning and SARSA agents and study how their strategy (turning, listening, declaring) changes with sensory noise and with how echoey the room is. Everything is simulated; there is no hardware.
+A simulated head (the MIT KEMAR dummy head, in pyroomacoustics rooms) turns left and right to find a sound. On each step the agent hears two numbers: the timing difference between the ears (ITD) and the loudness difference (ILD). A sound dead ahead and one dead behind sound the same, so the agent has to turn to tell them apart. We train a tabular SARSA agent and study whether it finds the source, and how the learning rate, the exploration rate, and the room affect how well it does. Everything is simulated; there is no hardware.
 
 **Status (2026-12-05):** the spec is complete and merged (PR #20). It is awaiting team review, and every section is still Draft. No code has been built yet. The build is planned as one day of agent-written code (`spec/tasks.md`).
 
@@ -17,7 +17,7 @@ A simulated head (the MIT KEMAR dummy head, in pyroomacoustics rooms) turns left
 ## Start here
 
 1. [`spec/README.md`](spec/README.md): how the spec works and where things stand.
-2. [`spec/spec.md`](spec/spec.md): the research question, hypotheses, experiments, and every setting.
+2. [`spec/spec.md`](spec/spec.md): the research question, the experiment, and every setting.
 3. [`spec/tasks.md`](spec/tasks.md): the build plan, the review policy, and briefs for launching coding agents.
 
 Why each choice was made is in [`spec/decisions.md`](spec/decisions.md).

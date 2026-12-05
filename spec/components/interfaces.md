@@ -107,7 +107,7 @@ eval_seed = 20261116                 # validation and final-evaluation episodes
 
 [tables]
 train = ["t1__white50__kemar", "t2__white50__kemar", "t3__white50__kemar", "t4__white50__kemar"]
-eval = ["t1__white50__kemar", "...", "ho4__white50__kemar", "echofree__white50__kemar"]
+eval = ["t1__white50__kemar", "t2__white50__kemar", "t3__white50__kemar", "t4__white50__kemar"]   # D57: training rooms only
 
 [env]
 sigma_us = 20.0

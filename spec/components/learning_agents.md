@@ -8,7 +8,7 @@
 
 An agent receives readings and rewards and chooses actions. This file fixes the one interface every agent implements, so the harness can train and evaluate hand-written rules and learning algorithms the same way. It also specifies the parts that every learning agent shares: the state builders, the schedules, and the saved-policy format.
 
-**Who writes what (D43).** AI agents write everything in this file, the tabular Q-learning and SARSA agents included. The team reviews every pull request; the learners deserve the closest reading, since they carry the results. (This replaces D24, under which the team wrote the learners.)
+**Who writes what (D43).** AI agents write everything in this file, the tabular SARSA agent included. The team reviews every pull request; the learner deserves the closest reading, since it carries the results. (This replaces D24, under which the team wrote the learners.)
 
 Anything marked **New** was first written down here and especially needs review. Most details come from the spikes' scaffolding (`spikes/ild_window/scaffold/`), which ran the full pipeline.
 
@@ -22,7 +22,7 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/agents/baselines.py` | Random agent and the hand-written rules (§4.9) | Agents |
 | `soundloc/agents/policy_io.py` | Saving and loading learned policies (R2) | Agents |
 | `soundloc/agents/factory.py` | `make_agent(agent_config, env_config, rng)` | Agents |
-| `soundloc/agents/learners/` | `q_learning.py`, `sarsa.py` | Agents |
+| `soundloc/agents/learners/` | `sarsa.py` | Agents |
 
 ## 2. The agent interface (`soundloc/agents/api.py`)
 
@@ -60,12 +60,12 @@ The `[agent]` section of the run config ([interfaces.md](interfaces.md) §2), **
 
 ```toml
 [agent]
-kind = "sarsa"            # "q_learning", "sarsa", "random", "no_memory", "check",
+kind = "sarsa"            # "sarsa", "random", "no_memory", "check",
                           # "check_2", "both_cues"
 
 [agent.learning]          # learners only
-alpha_start = 0.01        # from E4
-epsilon_start = 0.1       # from E4
+alpha_start = 0.01        # E1 varies this: 0.01 or 0.1
+epsilon_start = 0.1       # E1 varies this: 0.1 or 0.3
 decay_episodes = 200000   # both fall linearly over this many training episodes
 alpha_end_factor = 0.1    # alpha ends at alpha_start × this
 epsilon_end = 0.01
@@ -112,7 +112,7 @@ tail = 0                                    if no turn yet
 index = itd + 5 · listens + tail + 360 · ild      0 … 1079
 ```
 
-1,080 entries, 660 reachable. Index 362 is "first reading centered on both cues, nothing else known", where the H2 check can be read off a Q table.
+1,080 entries, 660 reachable. Index 362 is "first reading centered on both cues, nothing else known", where the front/back check can be read off a Q table.
 
 ## 5. Schedules and the learner boundary
 
@@ -123,11 +123,11 @@ alpha.value(n_training_episodes_begun)      # start at 0, end from `steps` on, l
 
 The learner advances its schedules once per **training** episode, in `begin_episode`. Greedy episodes don't advance them.
 
-**What the learners must do.**
+**What the learner must do.**
 - Implement §2's interface with a tabular Q of shape `(n_states, 4)`, float64, every entry starting at `q_init`.
 - Choose actions ε-greedily in training, using the agent's generator; greedily in evaluation, ties to the lowest code.
 - Use γ = 1, and treat timeouts as terminal.
-- Q-learning and SARSA as defined in Sutton & Barto (2nd ed.), §6.5 and §6.4. SARSA's next action is the one its behavior policy actually takes next.
+- SARSA as defined in Sutton & Barto (2nd ed.), §6.4. Its next action is the one its behavior policy actually takes next.
 - Pass AT22, AT24, AT25, and AT26.
 
 The update rules follow the textbook; the spec does not restate them.
@@ -185,12 +185,12 @@ The definitions are in spec §4.9; four rules are kept (D52). The details below 
 - **Pass:** after saving and loading, `q` is bit-identical, the greedy action matches in every reachable state, and a 1,120-episode greedy evaluation gives the same return to the last digit.
 
 ### AT26. A learner learns (smoke test)
-- **Covers:** the Q-learning and SARSA agents.
-- **Setup:** formula front end, σ_ITD = 20 µs, ρ = 0.025, state B + ILD, the default learning settings above, 400,000 episodes, 4 seeds per algorithm.
-- **Pass:** for both Q-learning and SARSA, at least 3 of 4 seeds end within 3 points of the check rule's return on the same 1,120 validation episodes. On the room tables the pilots' learners ended within about 1 point of the best rule at σ = 20 µs. Each run takes about 25 s.
+- **Covers:** the SARSA agent.
+- **Setup:** formula front end, σ_ITD = 20 µs, ρ = 0.025, state B + ILD, the default learning settings above, 400,000 episodes, 4 seeds.
+- **Pass:** at least 3 of 4 SARSA seeds end within 3 points of the check rule's return on the same 1,120 validation episodes. On the room tables the pilots' learners ended within about 1 point of the best rule at σ = 20 µs. Each run takes about 25 s.
 
 ## Out of scope
 
 - The training loop, evaluation schedule, logging, and checkpoint choice ([harness.md](harness.md)).
 - State options other than B + ILD (D51).
-- Function approximation and algorithms other than tabular Q-learning and SARSA (D29).
+- Function approximation and algorithms other than tabular SARSA (D57).
