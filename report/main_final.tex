@@ -13,9 +13,10 @@
 \maketitle
 
 \begin{abstract}
-Sound is an important input for robots, just like humans. Here, we explore methods for training an agent to locate a sound in a simulated room using SARSA and Q-learning across various hyperparameters. For evaluation, we measure the rate at which the agent successfully orients itself to the sound source, as well as the average number of actions it requires to do so, normalized for the optimal number of steps necessary for the test environment.
+Sound is an important input for robots, just like humans. Here, we explore methods for training an agent to locate a sound in a simulated room using SARSA across two learning rates and two exploration rates. For evaluation, we measure the rate at which the agent successfully orients itself to the sound source, as well as the average number of actions it requires to do so compared to an oracle. We evaluate the results accross rooms with varying materials to see how that effects performance.
 
-We identify [METHOD] with [HYPERPARAMETERS] as the most optimal algorithm, whose agent successfully oriented itself toward the sound source [X]\% of the time in evaluation; on average it completed the task with [Y]\% of the optimal number of steps required to do so.
+We find that the agent performs optimally with [HYPERPARAMETERS]. The agent successfully oriented itself toward the sound source [X]\% of the time in evaluation; on average it completed the task with [Y]\% of the number of actions the Oracle required. We find that as [material change], the agents performance [some conclusion].
+
 \end{abstract}
 
 \section{Introduction}
