@@ -60,9 +60,10 @@ Computed from one evaluation file, overall and per room. "Within 18°" means sta
 
 | Metric | Definition | Used for |
 |---|---|---|
-| Return | Mean episode return, with its standard error | All |
-| Fraction of oracle | Mean return ÷ mean oracle return on the same episodes | Primary |
 | Completion | Share of episodes declared within 1 step of the source | Primary |
+| Actions relative to the oracle | Mean actions per episode ÷ mean oracle actions (d + 1) on the same episodes. A timeout counts as its 50 actions. | Primary (D58) |
+| Return | Mean episode return, with its standard error | Choosing checkpoints and settings; secondary |
+| Fraction of oracle | Mean return ÷ mean oracle return on the same episodes | Secondary |
 | Timeout rate | Share of episodes that reached the step limit | Reported on its own |
 | Steps before declaring | Mean actions in declared episodes | Secondary |
 | Listening | Listens per episode, and the share of actions that are listens | Secondary |
@@ -70,7 +71,7 @@ Computed from one evaluation file, overall and per room. "Within 18°" means sta
 | By starting direction | Completion, listens, and turns for each of the 40 starting directions | Front–back failures |
 | By room | Return and completion per room | Room comparison (spec §4.8) |
 
-**Learning curves** are the validation returns against training episodes, per run. Experiments summarize them across seeds (§6).
+**Learning curves** are the validation completion, actions relative to the oracle, and return against training episodes, per run. Experiments summarize them across seeds (§6).
 
 **A failed seed** is a run whose test timeout rate is above 5% in any training room (**New**). Failed seeds are listed in the experiment summary and kept in every statistic, not dropped (§4.10).
 

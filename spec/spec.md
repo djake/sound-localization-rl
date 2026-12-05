@@ -40,9 +40,9 @@ We train one algorithm, tabular SARSA, and ask two things: does it find the sour
 
 **Research question:** Can a tabular SARSA agent with a simulated head, hearing timing and level differences, learn to find a sound source, and how do our variables affect how well it does? (D57)
 
-- **Does it find the source?** Completion rate and return on the test episodes, against reference points that give the numbers meaning: random, declaring immediately, the hand-written rules, and the oracle (§4.6, §4.9).
-- **Learning rate and exploration rate.** Return, completion, and learning curves for each of the four settings of E1 (§3.1).
-- **Room.** Return and completion in each training room, T1–T4. Descriptive only: there is no formal test of whether echoier rooms are harder.
+- **Does it find the source?** Completion rate and actions relative to the oracle on the test episodes (§4.8), against reference points that give the numbers meaning: random, declaring immediately, the hand-written rules, and the oracle (§4.6, §4.9).
+- **Learning rate and exploration rate.** Completion, actions relative to the oracle, and learning curves for each of the four settings of E1 (§3.1).
+- **Room.** Completion and actions relative to the oracle in each training room, T1–T4. Descriptive only: there is no formal test of whether echoier rooms are harder.
 
 Noise is held fixed at the base level (§4.4). It is not a variable.
 
@@ -241,6 +241,12 @@ The values are computed once from the training-room tables, recorded in the run 
 - **Declaring immediately** averages **499, which is 50% of the oracle.** Values near this mean nothing has been learned.
 - **Running out the step limit** returns −50.
 
+**Reference action counts** (σ = 0), for the headline metric (§4.8):
+- **Oracle:** d + 1 actions from a start d turns away. Averaged over random starts, **11 actions.**
+- **Declaring immediately:** 1 action, but completes only the 3 starts in 40 within one turn of the source (7.5%).
+
+**The reward is a training signal, not a result** (D58). Its scale was chosen so that listening can pay off (below). Results are reported as completion and actions relative to the oracle, which don't depend on that choice.
+
 **Why 1000 and not 100?** Under the proposal's 100, one action cost as much as 1.8° of error, so a listen could never pay for itself. On the head with ITD and ILD, one more reading gains about 6 points at σ = 40 µs and 14 points at σ = 80 µs under 1000, and loses at every noise level under 100 (Head+ILD pilot). Under 1000, listening can be worth it.
 
 ### 4.7 Agent state
@@ -281,9 +287,9 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 | Checkpoint choice | Chosen on validation, reported on test | D37 | Validation is shared by every run, so a score chosen on it is optimistic. |
 | Hand-written rules | Scored on the same test episodes as the agents | D35 | The success bar compares like with like. |
 | Completion | The agent declares within one turn of the source (Δθ ≤ 9°) | P | Timeouts and wider misses count as failures. The timeout rate is reported separately. |
-| Primary metrics | **Return** (and fraction of oracle return) · learning curve (greedy validation return vs. training episodes, median and spread across seeds) · completion rate | P, D8, D45 | Return leads; completion is reported beside it. |
-| Secondary metrics | Angular error at declaration · steps before declaring · fraction of steps spent listening · completion and listens by starting direction and by room | P, D20, HW3 | The by-direction breakdown shows front–back failures. |
-| Success, base condition | At least 99% completion and a learning curve that levels off. Return is **compared** with the best hand-written rule (§4.9) as the paired difference per seed on the same test episodes, median and 95% interval, with no pass/fail margin. | P, D35, D45 | |
+| Primary metrics | **Completion rate** · **actions relative to the oracle**: the agent's mean actions per episode ÷ the oracle's mean actions (d + 1) on the same episodes, with a timeout counted as its 50 actions, reported as a multiple (e.g. 2.3×) · learning curves of both against training episodes (greedy validation, median and spread across seeds) | P, D8, D58 | Two numbers, because speed alone rewards declaring at once and completion alone ignores wasted actions. Return is used for choosing checkpoints and settings (§4.10, [harness.md](components/harness.md)), not as a result. |
+| Secondary metrics | Return and fraction of oracle return · angular error at declaration · steps before declaring · fraction of steps spent listening · completion and listens by starting direction and by room | P, D20, HW3 | The by-direction breakdown shows front–back failures. |
+| Success, base condition | At least 99% completion and a learning curve that levels off. Completion and actions relative to the oracle are **compared** with the best hand-written rule (§4.9) as paired differences per seed on the same test episodes, median and 95% interval, with no pass/fail margin. | P, D35, D45, D58 | |
 | Room comparison | Return and completion in each of T1–T4, median and spread across seeds. Paired, since every room is scored on the same episodes. Descriptive: no pass/fail test. | D57 | Replaces the room-effect test (D31). |
 
 ### 4.9 Baselines
@@ -297,7 +303,7 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 | Both cues | Each cue gives a side: left, right, or centered (ITD edge ±40 µs, ILD edge from §4.4). The ILD side wins unless ILD is centered, then the ITD side decides. Not centered: turn toward that side. Both centered: declare if it has already turned, otherwise turn toward the sign of ILD (then ITD, then left). | Head+ILD pilot, D35, D52 |
 | Oracle | Knows θ. An upper bound only, not a target. | P |
 
-**Agents are compared with the best rule at base noise.** In the pilots, both cues was best at σ = 20 µs (about 988.5). Check + 4 and the gathering versions of both cues were dropped (D52): none was ever the best rule, and both cues + 2 collapsed at σ = 80 µs. It requires ILD to read centered before declaring, so it is sensitive to the edge-to-noise ratio, which the rule in §4.4 holds fixed.
+**Agents are compared with the best rule at base noise:** the rule with the highest completion, ties broken by fewer actions. In the pilots, both cues was best at σ = 20 µs. Check + 4 and the gathering versions of both cues were dropped (D52): none was ever the best rule, and both cues + 2 collapsed at σ = 80 µs. It requires ILD to read centered before declaring, so it is sensitive to the edge-to-noise ratio, which the rule in §4.4 holds fixed.
 
 The proposal's strategy, one extra turn every episode, is replaced by check (D35). Turning toward the reading already brings a source behind the head round to the front (HW3).
 
@@ -448,4 +454,4 @@ None are open as of 2026-12-05. The last five were settled by D44–D48.
 | OQ6 | Are harder acoustic conditions needed? | D47: no |
 | OQ10 | Moving source design | D48: no moving source; S1 retired |
 | OQ12 | What to do with the old `sim/` code? | D46: deleted |
-| OQ17 | What margin counts as matching the best rule, and which metric leads? | D45: return leads; a paired comparison with its interval, not a pass/fail margin |
+| OQ17 | What margin counts as matching the best rule, and which metric leads? | D45: a paired comparison with its interval, not a pass/fail margin. D58: completion and actions relative to the oracle lead, not return |

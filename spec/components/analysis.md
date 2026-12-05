@@ -38,10 +38,10 @@ python -m soundloc.analysis --experiments experiments/E1_main \
 |---|---|---|---|---|
 | F1 | ITD and ILD against relative direction for the echo-free head table, with the raw KEMAR values overlaid | Echo-free table | E0: the head is simulated correctly | Appendix |
 | F2 | ILD against relative direction in each training room at 50 ms, with the echo-free curve | Room tables | E0, and how the rooms differ | Appendix, or methods |
-| F3 | Learning curves: median validation return and IQR against training episodes, one line per E1 setting, with the best rule's test return as a line | E1 | Does it find the source; learning rate and ε | Main text |
+| F3 | Learning curves: median validation completion and actions relative to the oracle, with IQR, against training episodes, one line per E1 setting, with the best rule's test values as lines | E1 | Does it find the source; learning rate and ε | Main text |
 | F4 | Completion by starting direction (all 40), the setting shown alone and the rules, with the starts within 18° of dead ahead and dead behind marked | E1 test files | Does it find the source; where it fails | Main text |
-| F9 | Test return and completion in each training room, median and range across seeds, every E1 setting | E1 test files | Room | Main text |
-| F11 | Median test return over the 2 × 2 grid of starting learning rate and ε, with completion in each cell | E1 | Learning rate and ε | Main text |
+| F9 | Test completion and actions relative to the oracle in each training room, median and range across seeds, every E1 setting | E1 test files | Room | Main text |
+| F11 | Median test completion and actions relative to the oracle over the 2 × 2 grid of starting learning rate and ε | E1 | Learning rate and ε | Main text |
 | F12 | Two or three example trajectories (heading and readings over time) for a start near dead behind | E1 test files, trajectory subset | How it behaves | Appendix |
 
 Retired (D57): F5–F8, F10, F13. The IDs are not reused.
@@ -54,8 +54,8 @@ F12's episodes are picked by a fixed rule, the lowest episode numbers that match
 
 | ID | Table | Answers |
 |---|---|---|
-| T1 | Every E1 setting and every rule: test return, fraction of oracle, completion, timeout rate, listens per episode. Training rooms pooled. | Does it find the source; learning rate and ε |
-| T2 | Each E1 setting against the best rule: the paired difference in return per seed, median and 95% interval | Does it find the source (D45) |
+| T1 | Every E1 setting and every rule: completion, actions relative to the oracle, timeout rate, listens per episode, and return. Training rooms pooled. | Does it find the source; learning rate and ε |
+| T2 | Each E1 setting against the best rule: the paired differences in completion and in actions relative to the oracle per seed, median and 95% interval | Does it find the source (D45, D58) |
 | T5 | Failed seeds: run, timeout rate, and room | §4.10 |
 | T6 | Rooms: materials, measured RT60, and ILD at 90° at 50 ms | Methods |
 
