@@ -406,6 +406,11 @@ These keep their AT numbers but are written out in the component file they belon
 | AT18 | Misuse fails loudly | [environment.md](components/environment.md) |
 | AT19 | Rooms are drawn and balanced as specified | [grid_and_seeding.md](components/grid_and_seeding.md) |
 | AT21 | The ILD estimator measures known level differences | [acoustic_table.md](components/acoustic_table.md) |
+| AT22 | State builders match the definitions | [agents.md](components/agents.md) |
+| AT23 | Baselines behave as specified | [agents.md](components/agents.md) |
+| AT24 | Agents keep the contract | [agents.md](components/agents.md) |
+| AT25 | Saved policies round-trip exactly | [agents.md](components/agents.md) |
+| AT26 | A learner learns (smoke test) | [agents.md](components/agents.md) |
 
 ## 7. Open questions
 

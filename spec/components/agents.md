@@ -1,0 +1,212 @@
+# Component: agents
+
+*Status: Draft, written ahead of the Frozen step (D23). Do not build from this file until the sections it depends on are Frozen.*
+
+**Depends on:** [spec.md](../spec.md) §3.4 (R2, R5), §4.4 (bins), §4.6, §4.7, §4.9, §4.10, and the component files [interfaces.md](interfaces.md), [grid_and_seeding.md](grid_and_seeding.md), and [environment.md](environment.md).
+
+## What this component is for
+
+An agent receives readings and rewards and chooses actions. This file fixes the one interface every agent implements, so the harness can train and evaluate hand-written rules and learning algorithms the same way. It also specifies the parts that every learning agent shares: the state builders, the schedules, and the saved-policy format.
+
+**Who writes what (D24).**
+
+| Part | Written by |
+|---|---|
+| The agent interface, state builders, schedules, saved-policy format, hand-written baselines, random agent | AI agents (scaffolding) |
+| The tabular Q-learning and SARSA agents | **The team** |
+| A throwaway Q-learning and SARSA, to test the scaffolding before the team's versions exist | AI agents. Kept in their own folder and deleted once the team's versions pass the same tests. |
+
+So this file specifies the **boundary** the team's algorithms must meet, not their update rules.
+
+Anything marked **New** was first written down here and especially needs review. Most details come from the spikes' scaffolding (`spikes/ild_window/scaffold/`), which ran the full pipeline.
+
+## 1. Code layout
+
+| Module | Holds | Written by |
+|---|---|---|
+| `soundloc/agents/api.py` | The `Agent` base class and the contract below | Scaffolding |
+| `soundloc/agents/states.py` | State builders for Options B + ILD, B, and A | Scaffolding |
+| `soundloc/agents/schedules.py` | Linear schedules for the learning rate and ε | Scaffolding |
+| `soundloc/agents/baselines.py` | Random agent and the hand-written rules (§4.9) | Scaffolding |
+| `soundloc/agents/policy_io.py` | Saving and loading learned policies (R2) | Scaffolding |
+| `soundloc/agents/factory.py` | `make_agent(agent_config, env_config, rng)` | Scaffolding |
+| `soundloc/agents/learners/` | `q_learning.py`, `sarsa.py` | **The team** |
+| `soundloc/agents/throwaway/` | Throwaway learners, with a README saying so | Scaffolding; deleted later |
+
+## 2. The agent interface (`soundloc/agents/api.py`)
+
+The harness drives one episode like this:
+
+```python
+obs = env.reset(split, episode_idx)
+agent.begin_episode(obs, greedy)
+done = False
+while not done:
+    action = agent.act()
+    obs, reward, done = env.step(action)
+    agent.observe(reward, obs, done)
+```
+
+| Method | Contract |
+|---|---|
+| `begin_episode(obs, greedy)` | Called once per episode with the first reading, a pair `(itd_us, ild_db)`. `greedy=False` is a training episode: explore and learn. `greedy=True` is an evaluation episode (below). |
+| `act() -> int` | The action for the current step: 0 turn left, 1 turn right, 2 listen, 3 declare. Called exactly once per step, after `begin_episode` or after an `observe` with `done=False`. Must return a Python `int`. |
+| `observe(reward, obs, done)` | The result of the action just returned. If `done` is false, `obs` is the new reading. If `done` is true, `obs` is `None` and the episode is over, either because the agent declared or because it used its last allowed action (a timeout). The agent can tell which from its own last action. |
+| `save_policy(path)`, `load_policy(path)` | Learning agents only (§6). |
+
+**Rules.**
+1. **Evaluation must not change training (R5).** In a greedy episode the agent does not explore, does not learn, and does not draw from its random generator. How often the harness evaluates can then never change what is learned. (Learning pilot.)
+2. **Greedy ties go to the lowest action code**, with no randomness. With an optimistic start, ties are common early on.
+3. **Timeouts end the episode for learning purposes.** There is nothing after a terminal step to bootstrap from, whichever way the episode ended (§4.6).
+4. **The agent sees only `obs`, `reward`, and `done`.** It never receives the room, heading, source, or step counter. It may count its own steps.
+5. **Randomness comes only from the generator given at construction:** `agent_rng(seed)` from [grid_and_seeding.md](grid_and_seeding.md). The random agent is the one exception to rule 1: it has nothing to learn, so it draws from its generator in every episode.
+
+**The oracle is not an agent.** It needs the hidden source direction, which no agent may see. The harness computes its return from the hidden state (spec §4.6).
+
+## 3. Configuration
+
+The `[agent]` section of the run config ([interfaces.md](interfaces.md) §2), **New**:
+
+```toml
+[agent]
+kind = "sarsa"            # "q_learning", "sarsa", "random", "no_memory", "check",
+                          # "check_k", "both_cues", "both_cues_k"
+state = "B_ILD"           # learners only: "B_ILD" (core), "B", or "A"
+k = 2                     # check_k and both_cues_k only
+
+[agent.learning]          # learners only
+alpha_start = 0.01        # from E4
+epsilon_start = 0.1       # from E4
+decay_episodes = 200000   # both fall linearly over this many training episodes
+alpha_end_factor = 0.1    # alpha ends at alpha_start × this
+epsilon_end = 0.01
+q_init = 1000.0
+```
+
+`make_agent(agent_config, env_config, rng)` builds the agent. Rules and state builders take the ITD edges from spec §4.4 and the ILD edge from `env_config.ild_edge_db`, so an agent and the run it is in can never disagree about the bins.
+
+## 4. State builders (`soundloc/agents/states.py`)
+
+A state builder turns the history of readings and actions into one integer index. The learners use one; the baselines do not.
+
+```python
+sb = make_state_builder("B_ILD", ild_edge_db=1.0)
+s = sb.reset(obs)              # index for the first step
+s = sb.update(action, obs)     # index after a non-terminal action
+sb.n_states                    # size of the table
+sb.describe(s)                 # readable text, for logs and Q-table inspection
+```
+
+**Bins.**
+
+| ITD bin | 0 far right | 1 right | 2 center | 3 left | 4 far left |
+|---|---|---|---|---|---|
+| Range (µs) | o < −260 | −260 ≤ o < −40 | −40 ≤ o ≤ 40 | 40 < o ≤ 260 | o > 260 |
+
+| ILD bin | 0 right | 1 center | 2 left |
+|---|---|---|---|
+| Range (dB), e = `ild_edge_db` | o < −e | −e ≤ o ≤ e | o > e |
+
+**Option B + ILD (core).** Kept since the last turn: the sum and count of ITD readings, the sum of ILD readings, and the listen count. Rules (§4.7):
+
+- **Reset:** sums and count start from the first reading (count 1), listens 0, previous bin none, last turn none.
+- **Listen:** add the new reading to the sums and count; listens += 1, capped at 3. The means keep using every reading after the cap.
+- **Turn:** the previous bin becomes the ITD bin of the mean just before the turn; the last turn becomes the turn's direction; sums and count restart from the reading on arrival (count 1); listens 0.
+
+Index (**New**, matching the spikes so their results stay comparable):
+
+```
+itd = ITD bin of (ITD sum / count)          0–4
+ild = ILD bin of (ILD sum / count)          0–2
+tail = 0                                    if no turn yet
+     = 20 · (prev_bin + 1) + 120 · d        otherwise, d = 1 after turn left, 2 after turn right
+index = itd + 5 · listens + tail + 360 · ild      0 … 1079
+```
+
+1,080 entries, 660 reachable. Index 362 is "first reading centered on both cues, nothing else known", where the H2 check can be read off a Q table.
+
+**Option B.** The same without the ILD part: `index = itd + 5 · listens + tail`, 360 entries, 220 reachable.
+
+**Option A.** `index = bin(o_t) + 5 · p + 30 · a`, where p is 0 for no previous reading or `bin(o_{t−1}) + 1`, and a is 0 for no previous action or `action + 1` for turn left, turn right, or listen. Declare is never a previous action. 120 entries, 80 reachable.
+
+## 5. Schedules and the learner boundary
+
+```python
+alpha = LinearSchedule(start=alpha_start, end=alpha_start * alpha_end_factor, steps=decay_episodes)
+alpha.value(n_training_episodes_begun)      # start at 0, end from `steps` on, linear between
+```
+
+The learner advances its schedules once per **training** episode, in `begin_episode`. Greedy episodes don't advance them.
+
+**What the team's learners must do (the boundary).**
+- Implement §2's interface with a tabular Q of shape `(n_states, 4)`, float64, every entry starting at `q_init`.
+- Choose actions ε-greedily in training, using the agent's generator; greedily in evaluation, ties to the lowest code.
+- Use γ = 1, and treat timeouts as terminal.
+- Q-learning and SARSA as defined in Sutton & Barto (2nd ed.), §6.5 and §6.4. SARSA's next action is the one its behavior policy actually takes next.
+- Pass AT22, AT24, AT25, and AT26.
+
+How they update their tables is up to the team.
+
+## 6. Saved policies (`soundloc/agents/policy_io.py`)
+
+A learned policy is saved as `policy.npz` in the run folder (R2), **New**:
+
+| Entry | Content |
+|---|---|
+| `q` | float64 `(n_states, 4)`, full precision. The pilots rounded Q tables to two decimals, which moved one seed's re-scored return by 8.6 points. |
+| `meta_json` | Agent config, state option, bin edges, training episodes completed, schedule values at save time, and package versions |
+
+Loading a policy recreates an agent that acts greedily exactly as the saved one did. Hand-written rules have no policy file; their config is enough.
+
+## 7. Hand-written baselines (`soundloc/agents/baselines.py`)
+
+The definitions are in spec §4.9. The details below are pinned, because at high noise they move results by 8–16 points (Room recheck). Every rule works on the raw readings with its own small memory, not on a state builder.
+
+- **Centered** means |ITD| ≤ 40 µs (edges included), and for ILD |ILD| ≤ e.
+- **No memory:** declare if centered, otherwise turn toward the reading's sign (positive turns left).
+- **Check:** as no memory, but before the first turn a centered reading turns toward its sign instead of declaring. Exactly 0 turns left.
+- **Check + k:** whenever a reading at a heading looks centered, gather k readings there: the centered one counts, so k − 1 listens, with no early stop. Then apply check's rule to their mean and start afresh. This repeats at every heading where a reading looks centered.
+- **Both cues:** each cue gives a side, +1 left, −1 right, or 0 centered. The side is the ILD side unless ILD is centered, in which case it is the ITD side. A non-zero side turns toward it. Side 0 declares if the agent has already turned. Otherwise it turns toward the sign of ILD, then ITD if ILD is exactly 0, then left.
+- **Both cues + k:** gathers as check + k whenever the side is 0, then applies both cues' rule to the means of ITD and ILD.
+- **Random:** uniform over the four actions, from the agent's generator.
+
+## Acceptance tests
+
+### AT22. State builders match the definitions
+- **Covers:** `soundloc/agents/states.py`
+- **Pass:**
+  1. Scripted sequences give the expected indices, including: a centered first reading on both cues gives 362 (B + ILD) and 2 (B); a listen after a centered reading moves the index by 5; a fourth listen leaves the listen count at 3 but still updates the means; after turn left from a centered heading, `tail` is 20 · 3 + 120.
+  2. Exhaustive enumeration of every reachable state finds exactly 660 (B + ILD), 220 (B), and 80 (A). No index falls outside 0 … `n_states` − 1.
+  3. Readings exactly on a bin edge fall in the center bin.
+  4. `describe` returns distinct text for every reachable index.
+
+### AT23. Baselines behave as specified
+- **Covers:** `soundloc/agents/baselines.py`
+- **Setup:** the formula front end ([environment.md](environment.md) §3), σ = 0, the 1,600 start cells reached with `_reset_to`.
+- **Pass:**
+  1. Check, check + 2, check + 4, both cues, and both cues + 2 complete 100% of episodes. No memory completes 97.5%: it declares at once when the source starts directly behind (Head+ILD pilot).
+  2. Scripted readings reproduce each tie-break in §7: an exactly-zero reading before the first turn turns left; a gather stops after exactly k − 1 listens; both cues follows ILD when the two cues point opposite ways.
+  3. Over 10,000 episodes, the random agent's action shares are each within 1 percentage point of 25%.
+
+### AT24. Agents keep the contract
+- **Covers:** every agent, including the team's learners. Run as one shared test that loops over agent kinds.
+- **Pass:**
+  1. A greedy episode changes neither the agent's Q table nor its random generator's state (except the random agent).
+  2. Training 2,000 episodes with an evaluation pass after every 500 gives exactly the same Q table as training 2,000 episodes with no evaluation.
+  3. With all Q values equal, the greedy action is 0.
+  4. `act` always returns a Python `int` in 0 … 3.
+
+### AT25. Saved policies round-trip exactly
+- **Covers:** `soundloc/agents/policy_io.py`
+- **Pass:** after saving and loading, `q` is bit-identical, the greedy action matches in every reachable state, and a 1,120-episode greedy evaluation gives the same return to the last digit.
+
+### AT26. A learner learns (smoke test)
+- **Covers:** the throwaway learners now; the team's learners when they exist.
+- **Setup:** formula front end, σ_ITD = 20 µs, ρ = 0.025, state B + ILD, the default learning settings above, 400,000 episodes, 4 seeds per algorithm.
+- **Pass:** for both Q-learning and SARSA, at least 3 of 4 seeds end within 3 points of the check rule's return on the same 1,120 validation episodes. On the room tables the pilots' learners ended within about 1 point of the best rule at σ = 20 µs. Each run takes about 25 s.
+
+## Out of scope
+
+- The learning update rules (the team, D24).
+- The training loop, evaluation schedule, logging, and checkpoint choice (harness component file, next).
+- Function approximation and algorithms other than tabular Q-learning and SARSA (D29).
