@@ -17,7 +17,7 @@ Anything marked **New** was first written down here and especially needs review.
 | Module | Holds | Written by |
 |---|---|---|
 | `soundloc/agents/api.py` | The `Agent` base class and the contract below | Agents |
-| `soundloc/agents/states.py` | State builders for Options B + ILD, B, and A | Agents |
+| `soundloc/agents/states.py` | The state builder for Option B + ILD | Agents |
 | `soundloc/agents/schedules.py` | Linear schedules for the learning rate and ε | Agents |
 | `soundloc/agents/baselines.py` | Random agent and the hand-written rules (§4.9) | Agents |
 | `soundloc/agents/policy_io.py` | Saving and loading learned policies (R2) | Agents |
@@ -61,9 +61,7 @@ The `[agent]` section of the run config ([interfaces.md](interfaces.md) §2), **
 ```toml
 [agent]
 kind = "sarsa"            # "q_learning", "sarsa", "random", "no_memory", "check",
-                          # "check_k", "both_cues", "both_cues_k"
-state = "B_ILD"           # learners only: "B_ILD" (core), "B", or "A"
-k = 2                     # check_k and both_cues_k only
+                          # "check_2", "both_cues"
 
 [agent.learning]          # learners only
 alpha_start = 0.01        # from E4
@@ -78,10 +76,10 @@ q_init = 1000.0
 
 ## 4. State builders (`soundloc/agents/states.py`)
 
-A state builder turns the history of readings and actions into one integer index. The learners use one; the baselines do not.
+A state builder turns the history of readings and actions into one integer index. The learners use it; the baselines do not. Only Option B + ILD is built (D51); spec §4.7 records the options that were considered.
 
 ```python
-sb = make_state_builder("B_ILD", ild_edge_db=1.0)
+sb = StateBuilder(ild_edge_db=1.0)
 s = sb.reset(obs)              # index for the first step
 s = sb.update(action, obs)     # index after a non-terminal action
 sb.n_states                    # size of the table
@@ -98,7 +96,7 @@ sb.describe(s)                 # readable text, for logs and Q-table inspection
 |---|---|---|---|
 | Range (dB), e = `ild_edge_db` | o < −e | −e ≤ o ≤ e | o > e |
 
-**Option B + ILD (core).** Kept since the last turn: the sum and count of ITD readings, the sum of ILD readings, and the listen count. Rules (§4.7):
+**Option B + ILD.** Kept since the last turn: the sum and count of ITD readings, the sum of ILD readings, and the listen count. Rules (§4.7):
 
 - **Reset:** sums and count start from the first reading (count 1), listens 0, previous bin none, last turn none.
 - **Listen:** add the new reading to the sums and count; listens += 1, capped at 3. The means keep using every reading after the cap.
@@ -115,10 +113,6 @@ index = itd + 5 · listens + tail + 360 · ild      0 … 1079
 ```
 
 1,080 entries, 660 reachable. Index 362 is "first reading centered on both cues, nothing else known", where the H2 check can be read off a Q table.
-
-**Option B.** The same without the ILD part: `index = itd + 5 · listens + tail`, 360 entries, 220 reachable.
-
-**Option A.** `index = bin(o_t) + 5 · p + 30 · a`, where p is 0 for no previous reading or `bin(o_{t−1}) + 1`, and a is 0 for no previous action or `action + 1` for turn left, turn right, or listen. Declare is never a previous action. 120 entries, 80 reachable.
 
 ## 5. Schedules and the learner boundary
 
@@ -151,14 +145,13 @@ Loading a policy recreates an agent that acts greedily exactly as the saved one 
 
 ## 7. Hand-written baselines (`soundloc/agents/baselines.py`)
 
-The definitions are in spec §4.9. The details below are pinned, because at high noise they move results by 8–16 points (Room recheck). Every rule works on the raw readings with its own small memory, not on a state builder.
+The definitions are in spec §4.9; four rules are kept (D52). The details below are pinned, because at high noise they move results by 8–16 points (Room recheck). Every rule works on the raw readings with its own small memory, not on a state builder.
 
 - **Centered** means |ITD| ≤ 40 µs (edges included), and for ILD |ILD| ≤ e.
 - **No memory:** declare if centered, otherwise turn toward the reading's sign (positive turns left).
 - **Check:** as no memory, but before the first turn a centered reading turns toward its sign instead of declaring. Exactly 0 turns left.
-- **Check + k:** whenever a reading at a heading looks centered, gather k readings there: the centered one counts, so k − 1 listens, with no early stop. Then apply check's rule to their mean and start afresh. This repeats at every heading where a reading looks centered.
+- **Check + 2:** whenever a reading at a heading looks centered, gather 2 readings there: the centered one counts, so 1 listen, with no early stop. Then apply check's rule to their mean and start afresh. This repeats at every heading where a reading looks centered.
 - **Both cues:** each cue gives a side, +1 left, −1 right, or 0 centered. The side is the ILD side unless ILD is centered, in which case it is the ITD side. A non-zero side turns toward it. Side 0 declares if the agent has already turned. Otherwise it turns toward the sign of ILD, then ITD if ILD is exactly 0, then left.
-- **Both cues + k:** gathers as check + k whenever the side is 0, then applies both cues' rule to the means of ITD and ILD.
 - **Random:** uniform over the four actions, from the agent's generator.
 
 ## Acceptance tests
@@ -166,8 +159,8 @@ The definitions are in spec §4.9. The details below are pinned, because at high
 ### AT22. State builders match the definitions
 - **Covers:** `soundloc/agents/states.py`
 - **Pass:**
-  1. Scripted sequences give the expected indices, including: a centered first reading on both cues gives 362 (B + ILD) and 2 (B); a listen after a centered reading moves the index by 5; a fourth listen leaves the listen count at 3 but still updates the means; after turn left from a centered heading, `tail` is 20 · 3 + 120.
-  2. Exhaustive enumeration of every reachable state finds exactly 660 (B + ILD), 220 (B), and 80 (A). No index falls outside 0 … `n_states` − 1.
+  1. Scripted sequences give the expected indices, including: a centered first reading on both cues gives 362; a listen after a centered reading moves the index by 5; a fourth listen leaves the listen count at 3 but still updates the means; after turn left from a centered heading, `tail` is 20 · 3 + 120.
+  2. Exhaustive enumeration of every reachable state finds exactly 660. No index falls outside 0 … 1079.
   3. Readings exactly on a bin edge fall in the center bin.
   4. `describe` returns distinct text for every reachable index.
 
@@ -175,8 +168,8 @@ The definitions are in spec §4.9. The details below are pinned, because at high
 - **Covers:** `soundloc/agents/baselines.py`
 - **Setup:** the formula front end ([environment.md](environment.md) §3), σ = 0, the 1,600 start cells reached with `_reset_to`.
 - **Pass:**
-  1. Check, check + 2, check + 4, both cues, and both cues + 2 complete 100% of episodes. No memory completes 97.5%: it declares at once when the source starts directly behind (Head+ILD pilot).
-  2. Scripted readings reproduce each tie-break in §7: an exactly-zero reading before the first turn turns left; a gather stops after exactly k − 1 listens; both cues follows ILD when the two cues point opposite ways.
+  1. Check, check + 2, and both cues complete 100% of episodes. No memory completes 97.5%: it declares at once when the source starts directly behind (Head+ILD pilot).
+  2. Scripted readings reproduce each tie-break in §7: an exactly-zero reading before the first turn turns left; a gather stops after exactly 1 listen; both cues follows ILD when the two cues point opposite ways.
   3. Over 10,000 episodes, the random agent's action shares are each within 1 percentage point of 25%.
 
 ### AT24. Agents keep the contract
@@ -198,5 +191,6 @@ The definitions are in spec §4.9. The details below are pinned, because at high
 
 ## Out of scope
 
-- The training loop, evaluation schedule, logging, and checkpoint choice (harness component file, next).
+- The training loop, evaluation schedule, logging, and checkpoint choice ([harness.md](harness.md)).
+- State options other than B + ILD (D51).
 - Function approximation and algorithms other than tabular Q-learning and SARSA (D29).

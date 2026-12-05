@@ -32,7 +32,7 @@ We are building a simulated head that can turn left and right, and training rein
 
 The paper is about the localization behavior. We train two algorithms, tabular Q-learning and SARSA. One section of the report compares them, with their sensitivity to the learning rate and exploration rate; the rest of the report shows one featured agent (§2, D44). AI agents write the code, including the learning algorithms, and the team reviews every piece (D43).
 
-**How the system works, in one paragraph:** A room simulator (pyroomacoustics) produces what each ear of a measured dummy head (the MIT KEMAR) records for every combination of head direction and source direction. Two signal-processing steps turn each pair of recordings into readings: GCC-PHAT on the first 5 ms of sound gives the ITD, and the energy ratio over the first 50 ms gives the ILD. We do this once per room and store the results in a table. Training draws one of four rooms with different wall materials for each episode. Each step looks up a stored reading, adds a controlled amount of random noise to each number, and gives the pair to the agent. This keeps training fast enough to run many seeds on a laptop.
+**How the system works, in one paragraph:** A room simulator (pyroomacoustics) produces what each ear of a measured dummy head (the MIT KEMAR) records for every combination of head direction and source direction. Two signal-processing steps turn each pair of recordings into readings: GCC-PHAT on the first 5 ms of sound gives the ITD, and the energy ratio over the first 50 ms gives the ILD. We do this once per room and store the results in a table; the spikes have already built all nine (D50). Training draws one of four rooms with different wall materials for each episode. Each step looks up a stored reading, adds a controlled amount of random noise to each number, and gives the pair to the agent. This keeps training fast enough to run many seeds on a laptop.
 
 ## 2. Research question and hypotheses
 
@@ -90,6 +90,7 @@ Training draws one of four rooms with different wall materials for each episode 
 | Sounds other than white noise | The core uses a 50 ms white-noise burst (D40). |
 | Algorithms other than tabular Q-learning and SARSA | D29, kept tight by D44. Can be revisited by a new decision: tabular variants need no design change; function-approximation methods need their own features, policy format, and grid. |
 | A moving source | D48. |
+| Building new tables | D50. The nine tables from the spikes are used. |
 | Harder acoustic conditions (farther source, other sounds) | D47. The ~5-point room effect at the current settings stands. |
 
 ### 3.4 What the experiments require from the code
@@ -136,7 +137,7 @@ Every setting of the problem, with its default value.
 | Measured RT60 | The mean of the 500 Hz–4 kHz octave-band T30 values, from the simulated responses. Each octave is also recorded. | Head+ILD pilot | Broadband RT60 is dominated by 125 Hz and runs much longer. Image-source rooms measure longer than the Sabine estimate, by 4–6× when absorption is uneven across surfaces. |
 | Head position | Off-center, (2.6, 2.2, 1.2) m in the training rooms | D10 | Off-center avoids symmetric reflections. In echoey rooms it also shifts ILD for a source dead ahead by up to 1.4 dB at 50 ms (ILD window). That is part of what makes those rooms harder. |
 | Rotation | Left-right only (yaw), about a vertical axis through the head center | P, D9 | |
-| Receiver | Simulated head: MIT KEMAR (§4.12) | D25 | Point mics (b = 0.18 m) remain a table-builder setting, used for AT1 and tests only. |
+| Receiver | Simulated head: MIT KEMAR (§4.12) | D25, D50 | Point mics are no longer used for tables. The formula front end for unit tests still uses τ(φ) with b = 0.18 m. |
 | Source distance | 1.75 m from head center, at ear height | D10 | Horizontal plane only. Every room must leave a minimum clearance between the source circle and the walls ([acoustic_table.md](components/acoustic_table.md)). |
 | Source azimuth grid | 40 values, 9° apart, **on the same grid as the headings** | D14 | |
 | Source motion | Static within an episode | P, D48 | A moving source is out of scope. |
@@ -179,7 +180,8 @@ o_t = (r_ITD + σ_ITD · z_t,  r_ILD + σ_ILD · z'_t)         (internal noise, 
 
 | Parameter | Default | Source | Notes |
 |---|---|---|---|
-| Acoustic pipeline | One pipeline: pyroomacoustics recordings at each ear → onset detection → ITD and ILD | D4, D25 | The formula τ(φ) is used only to explain the point-mic case and in AT1. |
+| Acoustic pipeline | One pipeline: pyroomacoustics recordings at each ear → onset detection → ITD and ILD | D4, D25 | |
+| Tables | The nine tables the spikes built with this pipeline, converted to the project's file format ([acoustic_table.md](components/acoustic_table.md)) | D50 | No table builder is written. New rooms would need one. |
 | Table shape | 40 headings × 40 source azimuths per room, indexed `[heading_idx][source_idx]`, each reading a pair (ITD, ILD) | D7, D14 | One table per combination of room, sound, and receiver. |
 | Readings per cell K | 200, each from a different random noise burst | D7 | |
 | Onset | The first sample where the combined short-time level of both ears (RMS over the last 0.5 ms, root-sum-square of the two ears) reaches 10% of its maximum, then step back 0.5 ms | Head follow-up | Found from the signal itself, not from the known emission time. |
@@ -263,21 +265,21 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 - **"Previous heading"** is the final ITD mean just before the last turn.
 - **First step:** the means are the initial reading, listens 0, previous none, last turn none.
 
-**Other options, for reference.**
+**Options considered, not built (D51).**
 
 | Option | Definition | Size | Status |
 |---|---|---|---|
-| A. Proposal | (ITD bin of o_t, ITD bin of o_{t−1} or none, previous action or none) | 120 entries, 80 can occur (declare is never a previous action) | Not core. Learned to match the check rule fastest but did not learn to listen more under noise (Learning pilot). |
-| B. Evidence summary | Option B above without the ILD part | 360 entries, 220 can occur | The ITD-only comparison point. The only memory that learned to listen more as noise rose (Learning pilot). |
-| Minimal | Current ITD bin plus a "have I turned?" bit | 10 | Dropped: unreliable in the Learning pilot. |
+| A. Proposal | (ITD bin of o_t, ITD bin of o_{t−1} or none, previous action or none) | 120 entries, 80 can occur (declare is never a previous action) | Learned to match the check rule fastest but did not learn to listen more under noise (Learning pilot). |
+| B. Evidence summary | Option B above without the ILD part | 360 entries, 220 can occur | The only ITD-only memory that learned to listen more as noise rose (Learning pilot). No experiment needs an ITD-only agent. |
+| Minimal | Current ITD bin plus a "have I turned?" bit | 10 | Unreliable in the Learning pilot. |
 
 ### 4.8 Evaluation
 
 | Parameter | Default | Source | Notes |
 |---|---|---|---|
 | Training rooms | T1–T4, one drawn per episode | D28 | |
-| Final evaluation ("test") | 40,000 episodes per room: 1,000 from each of the 40 starting directions (the source direction relative to the nose at the start), starting heading drawn at random. Greedy policy, fixed seeds. **Every room is scored on the same episodes**, so differences between rooms are paired. | D20, D37 | R3. Rooms: T1–T4, HO1–HO4, and the echo-free room. |
-| Validation during training | 1,120 episodes per pass on the training rooms, one room per block of 40 episodes, 7 blocks per room, so starts stay balanced within each room. Every 1,000 training episodes up to 20,000, then every 5,000. | D37, Head+ILD pilot | 1,120 is a multiple of 160, so blocks split evenly across 4 rooms (New). |
+| Final evaluation ("test") | 20,000 episodes per room: 500 from each of the 40 starting directions (the source direction relative to the nose at the start), starting heading drawn at random. Greedy policy, fixed seeds. **Every room is scored on the same episodes**, so differences between rooms are paired. | D20, D37, D53 | R3. Rooms: T1–T4, HO1–HO4, and the echo-free room. With 30 seeds, the spread between seeds outweighs the episode count. |
+| Validation during training | 1,120 episodes per pass on the training rooms, one room per block of 40 episodes, 7 blocks per room, so starts stay balanced within each room. Before training, then every 5,000 training episodes. | D37, D53, Head+ILD pilot | 1,120 is a multiple of 160, so blocks split evenly across 4 rooms (New). |
 | Checkpoint choice | Chosen on validation, reported on test | D37 | Validation is shared by every run, so a score chosen on it is optimistic. |
 | Hand-written rules | Scored on the same test episodes as the agents | D35 | The success bar compares like with like. |
 | Completion | The agent declares within one turn of the source (Δθ ≤ 9°) | P | Timeouts and wider misses count as failures. The timeout rate is reported separately. |
@@ -293,11 +295,11 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 | Random | Uniform over the 4 actions | P |
 | No memory | Turn toward the side the ITD reading points to. Declare when it is centered (\|o_ITD\| ≤ 40 µs, edges included). | HW3, D35 |
 | Check | As no memory, but it never declares before it has turned at least once. A centered reading before the first turn turns toward its sign (exactly 0 turns left). | HW3, D35 |
-| Check + k readings | As check, but whenever a reading looks centered it gathers k readings at that heading (the centered one counts, so k − 1 listens) and decides on their mean, then starts afresh. k ∈ {2, 4}. | HW3, D35 |
-| Both cues (+ k) | Each cue gives a side: left, right, or centered (ITD edge ±40 µs, ILD edge from §4.4). The ILD side wins unless ILD is centered, then the ITD side decides. Not centered: turn toward that side. Both centered: declare if it has already turned, otherwise turn toward the sign of ILD (then ITD, then left). The k version gathers as check + k and applies the same logic to the means. | Head+ILD pilot, D35 |
+| Check + 2 readings | As check, but whenever a reading looks centered it gathers 2 readings at that heading (the centered one counts, so 1 listen) and decides on their mean, then starts afresh. | HW3, D35, D52 |
+| Both cues | Each cue gives a side: left, right, or centered (ITD edge ±40 µs, ILD edge from §4.4). The ILD side wins unless ILD is centered, then the ITD side decides. Not centered: turn toward that side. Both centered: declare if it has already turned, otherwise turn toward the sign of ILD (then ITD, then left). | Head+ILD pilot, D35, D52 |
 | Oracle | Knows θ. An upper bound only, not a target. | P |
 
-**H1 compares agents with the best rule at each noise level.** In the pilots, both cues was best at σ = 20 µs (about 988.5) and check + 2 at σ = 80 µs (about 960). Both cues collapses at σ = 160 µs (21% timeouts), and its k = 2 version already collapses at σ = 80 µs. It requires ILD to read centered before declaring, so it is sensitive to the edge-to-noise ratio, which the rule in §4.4 holds fixed.
+**H1 compares agents with the best rule at each noise level.** In the pilots, both cues was best at σ = 20 µs (about 988.5) and check + 2 at σ = 80 µs (about 960). Both cues collapses at σ = 160 µs (21% timeouts). Check + 4 and the gathering versions of both cues were dropped (D52): none was ever the best rule, and both cues + 2 collapsed at σ = 80 µs. It requires ILD to read centered before declaring, so it is sensitive to the edge-to-noise ratio, which the rule in §4.4 holds fixed.
 
 The proposal's strategy, one extra turn every episode, is replaced by check (D35). Turning toward the reading already brings a source behind the head round to the front (HW3).
 
@@ -310,12 +312,11 @@ The proposal's strategy, one extra turn every episode, is replaced by check (D35
 | E4 grid | Starting learning rate {0.003, 0.01, 0.03, 0.1} × starting ε {0.05, 0.1, 0.2, 0.3}, at base noise, both algorithms, 8 seeds per cell, trained on T1–T4. The best cell per algorithm on validation is used for E1–E3. | D30, New | 256 runs. |
 | Initial values | Q = 1000 for every entry (optimistic) | Learning pilot | |
 | Seeds | 30 per configuration in E1–E3; 8 per cell in E4 | D37 | 30 also meets the ≥ 20 the room-effect test needs. |
-| Cost | About 25 s per 400,000-episode run on this laptop | Head+ILD pilot | Tables: about 17 core-minutes per material room (§4.12). |
+| Cost | About 25 s per 400,000-episode run on this laptop | Head+ILD pilot | Experiments use up to 8 workers (D54). The tables already exist (D50). |
 | Failed seeds | Reported, not dropped | D37 | One Q-learning seed in the Head+ILD pilot collapsed into timeouts (return 832): a greedy policy looping on "listen". |
 
 ### 4.11 Acoustic front end
 
-- **One ITD/ILD function.** It takes the two ear signals and returns the reading pair. The table builder uses it for every receiver.
 - **Swappable acoustic front end.** The environment asks a front end for a reading at the current geometry. The table front end draws from a table. A formula front end, used only for fast unit tests, returns τ(φ) for ITD and a synthetic ILD (D39). Episode logic, agents, and the harness don't know which one is in use.
 - Hardware is dropped (D27), so the settings no longer need to match a physical rig.
 
@@ -330,7 +331,7 @@ The receiver is a table-builder setting. The environment, agents, reward, and ha
 | ITD range | Up to about 770 µs, near 108° (just behind the ear) | Head follow-up | Point mics peak at 525 µs at 90°. The curve is bumpier than a sine. The reference for tests is KEMAR's own echo-free table read with the same estimator. |
 | ILD range | Up to about 18 dB, with a dip to about 12 dB at 90° | Head+ILD pilot | It gives the side, not the angle. One turn from dead ahead gives 3.55 dB at 5 ms; one turn from dead behind only 1.45 dB. |
 | Front/back from one reading | With the 50 ms ILD window, one continuous ITD + ILD reading tells front from back 78% of the time at base noise in the training mix (79–87% per room; 92% at σ = 0, which is not in the sweep). Binned, as a tabular agent sees it, 53%, where 50% is chance. Dead ahead against dead behind stays at 50%. Near the sides, ITD alone separates mirror pairs (up to 227 µs apart), but they fall in the same bin. | Head follow-up, OQ22/HO4 spike, D41 | Measured with a nearest-mean classifier per mirror pair (φ against 180° − φ), features scaled by their within-class spread, readings pooled over all headings, averaged over all 19 pairs. These choices matter: they moved the answer between 54% and 95% in the pilots. |
-| Table build time | About 17–21 core-minutes per material room (the upper end with 110 ms of stored responses); 5–6 for a single absorption value; about 3 for echo-free | Head+ILD pilot, OQ22/HO4 spike | Named materials make pyroomacoustics simulate each octave band. Uses the 100 ms shortcut (only echoes arriving within 100 ms are simulated), which relies on a pyroomacoustics internal: pin pyroomacoustics 0.10.1. |
+| Table build time | Already built (D50). For a new room: about 17–21 core-minutes per material room (the upper end with 110 ms of stored responses); 5–6 for a single absorption value; about 3 for echo-free | Head+ILD pilot, OQ22/HO4 spike | Named materials make pyroomacoustics simulate each octave band. Uses the 100 ms shortcut (only echoes arriving within 100 ms are simulated), which relies on a pyroomacoustics internal: pin pyroomacoustics 0.10.1. |
 | Extra dependencies | `python-sofa`, `netCDF4` (with `cftime`, `certifi`), and the KEMAR SOFA file | Head follow-up | The standard download path works. It fetches all of pyroomacoustics' SOFA files (125 MB) unless `PYROOMACOUSTICS_DATA_PATH` is set. |
 
 ## 5. Conventions
@@ -350,10 +351,8 @@ Rules that apply to every component (D16).
 
 Each test is implemented as an automated test and must pass before the component it covers counts as done. In tests that compare cells, the 80 cells whose source is dead ahead or dead behind have no "wrong side" and are excluded from sign checks.
 
-### AT1. The echo-free point-mic table matches the ITD formula
-- **Covers:** table builder and ITD estimator (§4.4), with the point-mic receiver
-- **Setup:** point mics, room with no reflections, no mic noise, no internal noise, default b, fs, and signal, the §4.4 estimator.
-- **Pass:** for every cell, the median table reading is within **2 µs** of τ(φ) = (b/c)·sin φ, using the sign convention in §4.1.
+### AT1. Retired
+Retired with the point-mic table builder (D50). The ID is not reused.
 
 ### AT2. Grid-index conversions round-trip and wrap correctly
 - **Covers:** shared angle/grid utilities used by all components (§5)
@@ -370,7 +369,7 @@ Each test is implemented as an automated test and must pass before the component
   4. Changing the seed changes the episode starts.
 
 ### AT4. An echo-free table depends only on the relative direction
-- **Covers:** how the table builder turns the receiver (§4.2, §4.12). Applies to every receiver.
+- **Covers:** the echo-free table: whether the head was turned correctly when it was built (§4.2, §4.12).
 - **Setup:** room with no reflections, no mic noise, no internal noise.
 - **Pass:** any two cells with the same (source_idx − heading_idx) mod 40 have **median** readings within 5 µs (ITD) and 0.7 dB (ILD) of each other. Medians, because each cell has its own random bursts and the estimator has rare outliers. This catches a head rotated the wrong way or about the wrong point.
 
@@ -392,24 +391,20 @@ Each test is implemented as an automated test and must pass before the component
 
 ### Tests defined in component files
 
-These keep their AT numbers but are written out in the component file they belong to. All are drafts (D23).
+These keep their AT numbers but are written out in the component file they belong to. All are drafts (D23). AT1, AT10, AT11, AT12, and AT21 were retired with the table builder (D50).
 
 | ID | Test | File |
 |---|---|---|
 | AT7 | Left, right, and turning follow the sign convention | [grid_and_seeding.md](components/grid_and_seeding.md) |
 | AT8 | Episode draws are fixed in advance | [grid_and_seeding.md](components/grid_and_seeding.md) |
 | AT9 | Evaluation starts are balanced | [grid_and_seeding.md](components/grid_and_seeding.md) |
-| AT10 | The ITD function recovers known delays | [acoustic_table.md](components/acoustic_table.md) |
-| AT11 | The ITD function ignores a negative peak | [acoustic_table.md](components/acoustic_table.md) |
-| AT12 | Building a table is repeatable | [acoustic_table.md](components/acoustic_table.md) |
-| AT13 | The table file follows the contract | [acoustic_table.md](components/acoustic_table.md) |
+| AT13 | The converted table files follow the contract | [acoustic_table.md](components/acoustic_table.md) |
 | AT14 | Configs are validated | [interfaces.md](components/interfaces.md) |
 | AT15 | Rewards and endings match §4.6 | [environment.md](components/environment.md) |
 | AT16 | Readings follow actions | [environment.md](components/environment.md) |
 | AT17 | Internal noise is added as specified | [environment.md](components/environment.md) |
 | AT18 | Misuse fails loudly | [environment.md](components/environment.md) |
 | AT19 | Rooms are drawn and balanced as specified | [grid_and_seeding.md](components/grid_and_seeding.md) |
-| AT21 | The ILD estimator measures known level differences | [acoustic_table.md](components/acoustic_table.md) |
 | AT22 | State builders match the definitions | [agents.md](components/agents.md) |
 | AT23 | Baselines behave as specified | [agents.md](components/agents.md) |
 | AT24 | Agents keep the contract | [agents.md](components/agents.md) |

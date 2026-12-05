@@ -18,16 +18,15 @@ Anything marked **New** was first written down here and especially needs review.
 |---|---|---|
 | Package | `soundloc/` | **New.** Replaces the old `sim/` code, which was deleted (D46). |
 | Python | 3.11 or later | **New.** Needed for the built-in TOML reader. `pyproject.toml` currently says 3.9. |
-| Pinned versions | numpy and pyroomacoustics (0.10.1) | The seeding recipe needs a fixed numpy; the 100 ms shortcut uses a pyroomacoustics internal (§4.12). |
+| Pinned versions | numpy and pyroomacoustics (0.10.1) | The seeding recipe needs a fixed numpy. pyroomacoustics is needed only for the AT5 check, through the spike's estimator ([acoustic_table.md](acoustic_table.md) §3). |
 | Tests | `tests/`, run with pytest | Each acceptance test maps to at least one test function whose name contains its ID, e.g. `test_at1_...`. Tests that build tables or train for minutes carry `@pytest.mark.slow`; CI runs the rest ([tasks.md](../tasks.md)). |
 
 | Module | Holds | Component file |
 |---|---|---|
 | `soundloc/grid.py` | Angle and grid-index helpers | [grid_and_seeding.md](grid_and_seeding.md) |
 | `soundloc/seeding.py` | Random streams for environment and agents | [grid_and_seeding.md](grid_and_seeding.md) |
-| `soundloc/cues.py` | The one ITD/ILD function (§4.4, §4.11) | [acoustic_table.md](acoustic_table.md) |
-| `soundloc/table_builder.py` | Builds a lookup table from a table config | [acoustic_table.md](acoustic_table.md) |
 | `soundloc/table.py` | Loads a table file and checks it against §3 below | [acoustic_table.md](acoustic_table.md) |
+| `tools/convert_spike_tables.py` | Converts the spikes' nine tables to the format in §3 (D50) | [acoustic_table.md](acoustic_table.md) |
 | `soundloc/config.py` | Loads and validates configs (§2 below) | This file |
 | `soundloc/env.py` | Episode rules, rewards, and the formula front end | [environment.md](environment.md) |
 | `soundloc/agents/`, `soundloc/harness/`, `soundloc/analysis/` | Agents and baselines, runs and evaluation, figures | [agents.md](agents.md), [harness.md](harness.md), [analysis.md](analysis.md) |
@@ -36,19 +35,18 @@ Anything marked **New** was first written down here and especially needs review.
 
 ## 2. Configs
 
-R1 says a run is fully described by its config. There are two kinds, both TOML files (**New**).
+R1 says a run is fully described by its config. A **run config** is a TOML file (**New**). It names the tables to use and never repeats what is in them.
 
-- A **table config** describes one lookup table: a room, a sound, a receiver, and the estimators. It is all the table builder needs.
-- A **run config** describes one training or evaluation run. It names the tables to use and never repeats what is in them.
+A **table description** records how one table was made: room, sound, receiver, and estimators. The tables are converted from the spikes rather than built (D50), so this is not a config anyone loads. The converter writes it into each table's `meta_json` as `config`, in the shape below.
 
-Rules for both:
+Rules for the run config:
 
 - Names carry units and angles are in degrees or grid indices (§5).
 - An unknown key is an error. A missing key with no default is an error. Nothing is silently ignored.
 - Numbers may be written as integers or floats. Keys that take a number or a special string (`mic_snr_db = "none"`) accept exactly those.
 - The loader returns a frozen (read-only) object. Each run writes the fully resolved config it used into its output folder.
 
-### Table config
+### Table description (written by the converter)
 
 ```toml
 table_id = "t4__white50__kemar"      # used as the file name; letters, digits, _ only
@@ -68,7 +66,7 @@ south = "chairs_unoccupied_plastic"
 north = "smooth_brickwork_10mm_pointing"
 
 [receiver]
-kind = "kemar"                       # or "point_mics", which also needs mic_spacing_m
+kind = "kemar"
 
 [source]
 distance_m = 1.75
@@ -90,7 +88,6 @@ max_lag_us = 1000
 upsample = 16
 ild_window_ms = 50
 ild_taper = "rect"
-response_ms = 110                    # length of each stored response
 
 [build]
 fs_hz = 48000
@@ -99,7 +96,7 @@ readings_per_cell = 200
 seed = 138
 ```
 
-An echo-free table sets `max_order = 0` and gives no absorption description.
+An echo-free table has `max_order = 0` and no absorption description.
 
 ### Run config
 
@@ -135,7 +132,6 @@ One table is one NumPy `.npz` file named `<table_id>.npz`. It must load with `al
 |---|---|---|
 | `itd_us` | float32, `(n_directions, n_directions, readings_per_cell)` | Indexed `[heading_idx][source_idx][k]` (§4.4). ITD in µs; a source on the left is positive. |
 | `ild_db` | float32, same shape and index | ILD in dB from the same burst k; a source on the left is positive. |
-| `responses` | float32, `(n_directions, n_directions, 2, n_samples)` | The raw responses at the left (0) and right (1) ear, the first `response_ms`. Kept so new estimator windows can be computed without a rebuild. |
 | `meta_json` | one UTF-8 string | A JSON object, described below. |
 
 `meta_json` must contain:
@@ -143,17 +139,17 @@ One table is one NumPy `.npz` file named `<table_id>.npz`. It must load with `al
 | Key | Content |
 |---|---|
 | `schema_version` | `2` |
-| `table_id` | As in the config |
-| `config` | The fully resolved table config, as a nested object |
+| `table_id` | The table's name, e.g. `t4__white50__kemar` |
+| `config` | The table description (§2), as a nested object |
 | `estimators` | A text description of the onset rule and both estimators (window, taper, band, energy weighting) |
 | `rt60_measured_s` | The mean of the 500 Hz–4 kHz octave-band T30 values (§4.2), or `null` when there are no reflections |
 | `rt60_by_octave_s` | Each octave's T30, or `null` |
 | `max_lag_us` | The lag limit actually used, as a number |
-| `versions` | Versions of Python, numpy, scipy, and pyroomacoustics used for the build |
-| `build_cpu_s` | CPU seconds spent on the build |
-| `created_utc` | Build time. With `build_cpu_s`, the only entries allowed to differ between two builds of the same config. |
+| `versions` | Package versions recorded by the spike that built it, where available |
+| `source` | For each spike file the table came from: its path and SHA-256 |
+| `created_utc` | Conversion time. The only entry allowed to differ between two conversions. |
 
-**Where tables live (New).** Tables are built into `.cache/tables/`, which git already ignores. They are not committed. A material table is about 70 MB, mostly the stored responses. Each run records the SHA-256 of every table file it used. Whether simulated tables are bit-identical across laptops is untested; if they are not, the team builds each table once and shares the file.
+**Where tables live (New).** The converter writes tables into `.cache/tables/`, which git ignores. Each is about 3 MB. Each run records the SHA-256 of every table file it used, so two runs can be checked to have used identical tables.
 
 ## 4. Environment interface
 
@@ -235,11 +231,10 @@ itd_us, ild_db = front_end.reading(heading_idx=h, source_idx=s, u=u)
 ### AT14. Configs are validated
 - **Covers:** `soundloc/config.py`
 - **Pass:**
-  1. The example table config (with materials, and again with `rt60_target_s` instead) and the example run config load without error.
-  2. Adding an unknown key to either raises an error that names the key.
+  1. The example run config loads without error.
+  2. Adding an unknown key raises an error that names the key.
   3. Removing a required key raises an error that names the key.
-  4. Giving both `rt60_target_s` and `[room.materials]`, or neither with `max_order` > 0, raises an error.
-  5. The loaded object cannot be modified.
+  4. The loaded object cannot be modified.
 
 ## Out of scope for this file
 

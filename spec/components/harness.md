@@ -26,9 +26,9 @@ Anything marked **New** was first written down here and especially needs review.
 
 1. **Set up.** Load and validate the run config. Load every table it names and record their SHA-256 in `tables.json`. Build the environment and the agent (`make_agent`, with `agent_rng(seed)`). Write the resolved `config.toml`.
 2. **Train.** For training episode i = 0 … N − 1: `run_episode(env, agent, "train", i, greedy=False)`. Append one row to the training summary ([interfaces.md](interfaces.md) §5).
-3. **Validate** before the first training episode, then after every 1,000 training episodes up to 20,000, then after every 5,000 (§4.8). A validation pass is 1,120 greedy episodes on the `"val"` split, one room per block of 40. Write `eval/val__<n>.npz` with **episode summaries only** ([interfaces.md](interfaces.md) §5). For learners, save the policy each time it gives the best mean validation return so far, as `policy_best.npz`. Ties go to the earlier checkpoint (**New**).
+3. **Validate** before the first training episode, then after every 5,000 training episodes (§4.8, D53). A validation pass is 1,120 greedy episodes on the `"val"` split, one room per block of 40. Write `eval/val__<n>.npz` with **episode summaries only** ([interfaces.md](interfaces.md) §5). For learners, save the policy each time it gives the best mean validation return so far, as `policy_best.npz`. Ties go to the earlier checkpoint (**New**).
 4. **Finish training.** Save `policy_final.npz`.
-5. **Test.** Load `policy_best.npz`. For every room in `tables.eval`, run 40,000 greedy episodes on the `"test"` split with that room named, and write `eval/test__<table_id>.npz`: episode summaries for all 40,000, and full trajectories for episodes 0–999 only (25 balanced blocks of 40). Every room uses the same episodes, so differences between rooms are paired. Runs with `training.test = false` skip this step; E4 does, because only validation feeds its choice.
+5. **Test.** Load `policy_best.npz`. For every room in `tables.eval`, run 20,000 greedy episodes on the `"test"` split with that room named (D53), and write `eval/test__<table_id>.npz`: episode summaries for all 20,000, and full trajectories for episodes 0–999 only (25 balanced blocks of 40). Every room uses the same episodes, so differences between rooms are paired. Runs with `training.test = false` skip this step; E4 does, because only validation feeds its choice.
 6. **Summarize.** Write `summary.json`: the metrics of §4 for each test room and each validation pass, plus wall time and steps per second.
 
 **Hand-written rules and the random agent** skip steps 2–4. They have nothing to learn, so they get the test passes only.
@@ -82,7 +82,7 @@ An experiment file lists the runs as a product of settings over a base run confi
 ```toml
 name = "E2_noise_sweep"
 base = "configs/base_run.toml"
-workers = 5
+workers = 8
 
 [vary]
 "agent.kind" = ["q_learning", "sarsa"]
@@ -90,7 +90,7 @@ workers = 5
 seed = { from = 0, count = 30 }
 ```
 
-- Each run is one process. Results do not depend on the number of workers or on the order runs finish.
+- Each run is one process using one core and little memory, so experiments use up to 8 workers on the laptop (D54). Results do not depend on the number of workers or on the order runs finish.
 - A run whose folder already holds a complete `summary.json` is skipped, so an interrupted experiment resumes where it stopped.
 - The experiment writes `experiments/<name>/index.json` (every run's settings and folder) and `experiments/<name>/summary.json` (§6).
 
@@ -101,13 +101,13 @@ seed = { from = 0, count = 30 }
 | E4 grid | 16 settings × 2 algorithms × 8 seeds = 256, at σ_ITD = 20 µs, with `training.test = false`. Seeds 1000–1007. | Comes first. For each algorithm, the setting with the highest median validation return at the chosen checkpoint wins. Ties go to the smaller learning rate, then the smaller ε. The winning settings are written into the base run config for E1–E3. |
 | E1 and E2 | 2 algorithms × 5 noise levels × 30 seeds = 300. Seeds 0–29. | E1 is the σ_ITD = 20 µs slice of E2, not separate runs. E4 uses different seeds, so the choice of settings does not reuse the seeds it is scored on. |
 | E3 | No extra runs | The test passes already cover HO1–HO4 and the echo-free room. |
-| Baselines | 7 rules × 5 noise levels, one run each; the random agent with 30 seeds | Scored on the same test episodes as the agents |
+| Baselines | 4 rules × 5 noise levels, one run each; the random agent with 30 seeds | Scored on the same test episodes as the agents |
 
 **The featured agent (D44).** After E2, the experiment summary records which algorithm is featured in the report: SARSA, unless Q-learning's median validation return at base noise (E2 at σ_ITD = 20 µs, chosen checkpoints) exceeds SARSA's by more than the larger of their interquartile ranges across seeds. It reads validation files only.
 
-**Cost (estimate).** About 25 s of training per run (Head+ILD pilot), plus test passes of 9 rooms × 40,000 episodes. Roughly 5–7 core-hours for E1–E3 and the baselines, and 2–3 for E4 without test passes: about 1–1.5 h and 30–60 min on 5 workers.
+**Cost (estimate).** About 25 s of training per run (Head+ILD pilot), plus 80 validation passes and test passes of 9 rooms × 20,000 episodes. Roughly 4–5 core-hours for E1–E3 and the baselines, and about 2 for E4 without test passes: about 45–60 min and 15–30 min on 8 workers. The laptop's extra cores are slower efficiency cores, so 8 workers is not 8× one.
 
-**Disk (estimate).** About 20 MB per run with test passes and 3 MB without, so roughly 8 GB for every experiment. Saving every test episode's full trajectory would have needed about 250 GB (D49).
+**Disk (estimate).** About 15 MB per run with test passes and 3 MB without, so roughly 6 GB for every experiment. Saving every test episode's full trajectory would have needed about 250 GB (D49).
 
 ## 6. Statistics (`stats.py`)
 
@@ -117,7 +117,7 @@ seed = { from = 0, count = 30 }
 
 **The room-effect test for H5** (§4.8), fixed before the final runs:
 1. Take the E2 runs at σ_ITD = 80 µs.
-2. For each algorithm and each seed, compute g = mean test return in the echo-free room − mean test return in T4. Both are measured on the same 40,000 episodes.
+2. For each algorithm and each seed, compute g = mean test return in the echo-free room − mean test return in T4. Both are measured on the same 20,000 episodes.
 3. Compute the mean of g over seeds and its 95% t-interval. The test requires at least 20 seeds; E2 has 30.
 4. **H5 holds if the interval's lower end is above zero for both algorithms.** Report the intervals either way.
 5. Alongside, report the Spearman rank correlation between each room's median test return and its measured RT60, over all nine rooms (echo-free counts as RT60 0).
