@@ -4,7 +4,7 @@ Final project for CS 138 (Reinforcement Learning).
 
 A simulated head (the MIT KEMAR dummy head, in pyroomacoustics rooms) turns left and right to find a sound. On each step the agent hears two numbers: the timing difference between the ears (ITD) and the loudness difference (ILD). A sound dead ahead and one dead behind sound the same, so the agent has to turn to tell them apart. We train tabular Q-learning and SARSA agents and study how their strategy (turning, listening, declaring) changes with sensory noise and with how echoey the room is. Everything is simulated; there is no hardware.
 
-**Status (2026-12-05):** the spec is complete and under team review in PR #20. No code has been built yet. The build is planned as one day of agent-written code (`spec/tasks.md`).
+**Status (2026-12-05):** the spec is complete and merged (PR #20). It is awaiting team review, and every section is still Draft. No code has been built yet. The build is planned as one day of agent-written code (`spec/tasks.md`).
 
 ## Team
 
