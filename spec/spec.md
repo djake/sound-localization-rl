@@ -405,11 +405,11 @@ These keep their AT numbers but are written out in the component file they belon
 | AT17 | Internal noise is added as specified | [environment.md](components/environment.md) |
 | AT18 | Misuse fails loudly | [environment.md](components/environment.md) |
 | AT19 | Rooms are drawn and balanced as specified | [grid_and_seeding.md](components/grid_and_seeding.md) |
-| AT22 | State builders match the definitions | [agents.md](components/agents.md) |
-| AT23 | Baselines behave as specified | [agents.md](components/agents.md) |
-| AT24 | Agents keep the contract | [agents.md](components/agents.md) |
-| AT25 | Saved policies round-trip exactly | [agents.md](components/agents.md) |
-| AT26 | A learner learns (smoke test) | [agents.md](components/agents.md) |
+| AT22 | State builders match the definitions | [learning_agents.md](components/learning_agents.md) |
+| AT23 | Baselines behave as specified | [learning_agents.md](components/learning_agents.md) |
+| AT24 | Agents keep the contract | [learning_agents.md](components/learning_agents.md) |
+| AT25 | Saved policies round-trip exactly | [learning_agents.md](components/learning_agents.md) |
+| AT26 | A learner learns (smoke test) | [learning_agents.md](components/learning_agents.md) |
 | AT27 | Runs are repeatable | [harness.md](components/harness.md) |
 | AT28 | Evaluation logs are complete and consistent | [harness.md](components/harness.md) |
 | AT29 | Metrics are computed correctly | [harness.md](components/harness.md) |

@@ -34,6 +34,38 @@ Every PR is reviewed before it merges, but most reviews are done by an agent, no
 
 Spec changes still go through the normal review (README, "How to make a change").
 
+## How to launch a task
+
+Anyone on the team can run build day. Start one coding agent per track, each in its own git worktree, and give it the task's brief. When its PR is up, start a separate reviewer agent on that PR. Fill in the bracketed parts from the task tables below.
+
+**Author brief (template).**
+
+```
+You are building task [W#: name] for the sound-localization RL project.
+Read spec/spec.md, spec/components/[component file], and spec/tasks.md (ground rules
+and review policy). Build only what the task's row asks for, from Frozen sections. If the
+spec doesn't answer something, stop and say so; don't guess.
+Write the code under soundloc/ (or tools/), with tests named after their acceptance tests
+([AT list]), so each test name contains its ID. Mark tests that train for minutes or need the
+KEMAR data with @pytest.mark.slow and run them yourself.
+Open a pull request on branch task/[w#]-[short-name]. In its description: what you built,
+the acceptance tests and their results (paste slow-test output), and anything you were
+unsure of. Do not merge until a reviewer agent has reviewed it (below).
+```
+
+**Reviewer brief (template).**
+
+```
+Review pull request #[n] (task [W#]) for the sound-localization RL project. You did not
+write it. Check it against spec/spec.md and spec/components/[component file]: does it
+do what the spec says, do its tests really check the acceptance tests [AT list], and
+could anything give wrong results silently? Run the fast tests. Report findings ranked
+by severity (serious / minor), each with the file, the line, and why it matters.
+Do not fix the code yourself.
+```
+
+The author fixes every serious finding, then merges once the gate in "Review policy" is met. Tier 2 tasks also get a human read the same day.
+
 ## Phase 0: before build day
 
 | Task | What | Who | Blocks |
@@ -59,9 +91,9 @@ Spec changes still go through the normal review (README, "How to make a change")
 | W1 | Package skeleton and config loader | [interfaces.md](components/interfaces.md) §1–§2 | AT14 | W0e | 1 |
 | W2 | Grid helpers and random streams | [grid_and_seeding.md](components/grid_and_seeding.md) | AT2, AT7, AT8, AT9, AT19 | W1 | 1 |
 | W4 | Environment with the formula front end | [environment.md](components/environment.md) | AT3 (items 2–4), AT15, AT16 (items 1–4), AT17, AT18 | W2 | 1 |
-| W5 | Agent interface, state builder, schedules, baselines, random agent, policy files | [agents.md](components/agents.md) §1–§4, §6, §7 | AT22, AT23, AT25 | W4 | 1 |
+| W5 | Agent interface, state builder, schedules, baselines, random agent, policy files | [learning_agents.md](components/learning_agents.md) §1–§4, §6, §7 | AT22, AT23, AT25 | W4 | 1 |
 | W6 | Harness: one episode, one run, metrics | [harness.md](components/harness.md) §1–§4 | AT27 (item 1), AT28, AT29 | W5 | 1 |
-| W7 | Tabular Q-learning and SARSA | [agents.md](components/agents.md) §5 | AT24, AT26 | W5 | 2 |
+| W7 | Tabular Q-learning and SARSA | [learning_agents.md](components/learning_agents.md) §5 | AT24, AT26 | W5 | 2 |
 | W8 | One learning-curve figure (F3) from a short run | [analysis.md](components/analysis.md) | (none; a visual check) | W6, W7, W15 | 1 |
 
 **Milestone M1:** the whole pipeline runs end to end on the formula front end, and AT3 passes with two agents.

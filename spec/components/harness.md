@@ -2,13 +2,13 @@
 
 *Status: Draft, written ahead of the Frozen step (D23). Do not build from this file until the sections it depends on are Frozen.*
 
-**Depends on:** [spec.md](../spec.md) §3.1 (E1–E4), §3.4 (R1–R5), §4.6, §4.8, §4.10, and the component files [interfaces.md](interfaces.md), [environment.md](environment.md), and [agents.md](agents.md).
+**Depends on:** [spec.md](../spec.md) §3.1 (E1–E4), §3.4 (R1–R5), §4.6, §4.8, §4.10, and the component files [interfaces.md](interfaces.md), [environment.md](environment.md), and [learning_agents.md](learning_agents.md).
 
 ## What this component is for
 
 The harness runs experiments. It trains an agent from a run config, checks it on validation episodes as it learns, keeps the best version, scores that version on every room's test episodes, and writes everything to disk. It also runs whole experiments (many runs across seeds, noise levels, and settings) and computes the summary numbers the hypotheses need, including the room-effect test for H5.
 
-It knows agents only through the interface in [agents.md](agents.md) §2, so it trains the learning agents and the hand-written rules the same way.
+It knows agents only through the interface in [learning_agents.md](learning_agents.md) §2, so it trains the learning agents and the hand-written rules the same way.
 
 Anything marked **New** was first written down here and especially needs review.
 
@@ -50,7 +50,7 @@ trajectory_episodes = 1000  # test episodes kept with full trajectories, per roo
 traj = run_episode(env, agent, split, episode_idx, greedy, room=None)
 ```
 
-It drives the loop in [agents.md](agents.md) §2. For evaluation episodes it records the episode summary, and for the trajectory subset the full trajectory, in the format of [interfaces.md](interfaces.md) §5, taking the hidden values from `env.hidden_state()` after each step. Agents never see them. For training episodes it records only the summary row.
+It drives the loop in [learning_agents.md](learning_agents.md) §2. For evaluation episodes it records the episode summary, and for the trajectory subset the full trajectory, in the format of [interfaces.md](interfaces.md) §5, taking the hidden values from `env.hidden_state()` after each step. Agents never see them. For training episodes it records only the summary row.
 
 It also records each evaluation episode's **oracle return**, 1000 − (d + 1) where d is the starting `error_steps` (§4.6). This is how the oracle is "run" without being an agent.
 
@@ -163,6 +163,6 @@ The experiment summary writes the test's inputs and result in one place, so the 
 
 ## Out of scope
 
-- The learning update rules ([agents.md](agents.md) §5).
+- The learning update rules ([learning_agents.md](learning_agents.md) §5).
 - Plots and report tables (analysis component file, next).
 - Building tables (`acoustic_table.md`).
