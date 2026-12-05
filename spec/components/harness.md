@@ -60,7 +60,7 @@ Computed from one evaluation file, overall and per room. "Within 18°" means sta
 
 | Metric | Definition | Used for |
 |---|---|---|
-| Completion | Share of episodes declared within 1 step of the source | Primary |
+| Completion | Share of episodes declared while facing the source exactly (`error_steps` = 0) | Primary |
 | Actions relative to the oracle | Mean actions per episode ÷ mean oracle actions (d + 1) on the same episodes. A timeout counts as its 50 actions. | Primary (D58) |
 | Return | Mean episode return, with its standard error | Choosing checkpoints and settings; secondary |
 | Fraction of oracle | Mean return ÷ mean oracle return on the same episodes | Secondary |

@@ -243,7 +243,7 @@ The values are computed once from the training-room tables, recorded in the run 
 
 **Reference action counts** (σ = 0), for the headline metric (§4.8):
 - **Oracle:** d + 1 actions from a start d turns away. Averaged over random starts, **11 actions.**
-- **Declaring immediately:** 1 action, but completes only the 3 starts in 40 within one turn of the source (7.5%).
+- **Declaring immediately:** 1 action, but completes only the 1 start in 40 that already faces the source (2.5%).
 
 **The reward is a training signal, not a result** (D58). Its scale was chosen so that listening can pay off (below). Results are reported as completion and actions relative to the oracle, which don't depend on that choice.
 
@@ -286,10 +286,10 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 | Validation during training | 1,120 episodes per pass on the training rooms, one room per block of 40 episodes, 7 blocks per room, so starts stay balanced within each room. Before training, then every 5,000 training episodes. | D37, D53, Head+ILD pilot | 1,120 is a multiple of 160, so blocks split evenly across 4 rooms (New). |
 | Checkpoint choice | Chosen on validation, reported on test | D37 | Validation is shared by every run, so a score chosen on it is optimistic. |
 | Hand-written rules | Scored on the same test episodes as the agents | D35 | The success bar compares like with like. |
-| Completion | The agent declares within one turn of the source (Δθ ≤ 9°) | P | Timeouts and wider misses count as failures. The timeout rate is reported separately. |
+| Completion | The agent declares while facing the source exactly (Δθ = 0) | D59 | The source is always on a heading, so this is always possible. Timeouts and any miss, one step included, count as failures. The timeout rate is reported separately. |
 | Primary metrics | **Completion rate** · **actions relative to the oracle**: the agent's mean actions per episode ÷ the oracle's mean actions (d + 1) on the same episodes, with a timeout counted as its 50 actions, reported as a multiple (e.g. 2.3×) · learning curves of both against training episodes (greedy validation, median and spread across seeds) | P, D8, D58 | Two numbers, because speed alone rewards declaring at once and completion alone ignores wasted actions. Return is used for choosing checkpoints and settings (§4.10, [harness.md](components/harness.md)), not as a result. |
 | Secondary metrics | Return and fraction of oracle return · angular error at declaration · steps before declaring · fraction of steps spent listening · completion and listens by starting direction and by room | P, D20, HW3 | The by-direction breakdown shows front–back failures. |
-| Success, base condition | At least 99% completion and a learning curve that levels off. Completion and actions relative to the oracle are **compared** with the best hand-written rule (§4.9) as paired differences per seed on the same test episodes, median and 95% interval, with no pass/fail margin. | P, D35, D45, D58 | |
+| Success, base condition | At least 99% completion and a learning curve that levels off. (The 99% bar was set when a one-step miss still counted; revisit it if the rules can't reach it under the exact rule.) Completion and actions relative to the oracle are **compared** with the best hand-written rule (§4.9) as paired differences per seed on the same test episodes, median and 95% interval, with no pass/fail margin. | P, D35, D45, D58 | |
 | Room comparison | Return and completion in each of T1–T4, median and spread across seeds. Paired, since every room is scored on the same episodes. Descriptive: no pass/fail test. | D57 | Replaces the room-effect test (D31). |
 
 ### 4.9 Baselines
