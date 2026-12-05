@@ -342,6 +342,7 @@ Rules that apply to every component (D16).
 
 - **Grid indices in code.** Head headings and source azimuths are stored as **integer grid indices 0–39** (9° per step), not as float angles. Convert to radians only where the physics needs it (table builder, reward calculation). Convert to degrees only for logs, plots, and the report.
 - **Units in names.** Variable and config names carry their units, e.g. `turn_size_deg`, `azimuth_rad`, `itd_us`, `ild_db`, `sigma_us`, `heading_idx`.
+- **Descriptive names** (D56, New). Names say what the thing is: `readings_by_source`, not `rd`; `room_table`, not `tbl`. No abbreviations beyond the unit suffixes above and the cue names ITD and ILD. Exceptions: short loop indices (`i`, `k`) and symbols that match a formula in this document (`q`, `alpha`, `epsilon`, `gamma`).
 - **Config files use degrees or grid indices.** Angles in a config are in degrees (or indices) and are converted once, at load time.
 - **ITD is passed between components in µs and ILD in dB.** A reading is the pair `(itd_us, ild_db)`, in that order, everywhere: table entries, observations, and logs.
 
