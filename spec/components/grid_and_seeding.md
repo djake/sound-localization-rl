@@ -84,7 +84,7 @@ Step 0 is the initial reading. Step t ≥ 1 is the reading after the t-th action
 Two consequences worth knowing:
 
 - Two agents that take the same actions get identical readings. Once their actions differ they are at different headings, so `u[t]` picks from different table cells and their readings differ, as R5 intends.
-- Runs at different noise levels share the same `z` and `z_ild`. The noise sweep (E2) therefore uses the same noise pattern scaled up or down, which removes one source of chance difference between noise levels. **New.**
+- Runs at different noise levels share the same `z` and `z_ild`. A run at another noise level (none is planned; D57) would therefore use the same noise pattern scaled up or down, which removes one source of chance difference between noise levels. **New.**
 
 ### Agent stream
 

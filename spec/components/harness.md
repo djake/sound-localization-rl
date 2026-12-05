@@ -2,11 +2,11 @@
 
 *Status: Draft, written ahead of the Frozen step (D23). Do not build from this file until the sections it depends on are Frozen.*
 
-**Depends on:** [spec.md](../spec.md) §3.1 (E1–E4), §3.4 (R1–R5), §4.6, §4.8, §4.10, and the component files [interfaces.md](interfaces.md), [environment.md](environment.md), and [learning_agents.md](learning_agents.md).
+**Depends on:** [spec.md](../spec.md) §3.1 (E1), §3.4 (R1–R5), §4.6, §4.8, §4.10, and the component files [interfaces.md](interfaces.md), [environment.md](environment.md), and [learning_agents.md](learning_agents.md).
 
 ## What this component is for
 
-The harness runs experiments. It trains an agent from a run config, checks it on validation episodes as it learns, keeps the best version, scores that version on every room's test episodes, and writes everything to disk. It also runs whole experiments (many runs across seeds, noise levels, and settings) and computes the summary numbers the hypotheses need, including the room-effect test for H5.
+The harness runs experiments. It trains an agent from a run config, checks it on validation episodes as it learns, keeps the best version, scores that version on every room's test episodes, and writes everything to disk. It also runs whole experiments (many runs across seeds and settings) and computes the summary numbers the report needs.
 
 It knows agents only through the interface in [learning_agents.md](learning_agents.md) §2, so it trains the learning agents and the hand-written rules the same way.
 
@@ -20,7 +20,7 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/harness/train.py` | One run: training, validation, checkpoint choice, test passes. Command: `python -m soundloc.harness.train <run_config.toml>` |
 | `soundloc/harness/metrics.py` | Metrics from evaluation files (§4) |
 | `soundloc/harness/experiments.py` | Many runs from an experiment file, in parallel (§5). Command: `python -m soundloc.harness.experiments <experiment.toml> --workers N` |
-| `soundloc/harness/stats.py` | Seed summaries, confidence intervals, the room-effect test (§6) |
+| `soundloc/harness/stats.py` | Seed summaries and confidence intervals (§6) |
 
 ## 2. One run (`train.py`)
 
@@ -33,14 +33,14 @@ Anything marked **New** was first written down here and especially needs review.
 
 **Hand-written rules and the random agent** skip steps 2–4. They have nothing to learn, so they get the test passes only.
 
-**Test episodes never inform a choice.** Checkpoint choice (step 3) and the E4 setting choice (§5) read validation files only. Validation is shared by every run, so a score chosen on it is optimistic; the reported number comes from test (§4.8).
+**Test episodes never inform a choice.** Checkpoint choice (step 3) and the choice of the setting shown alone (§5) read validation files only. Validation is shared by every run, so a score chosen on it is optimistic; the reported number comes from test (§4.8).
 
 **Training length** comes from the `[training]` section (**New**):
 
 ```toml
 [training]
 episodes = 400000
-test = true                 # false skips step 5 (E4)
+test = true                 # false skips step 5
 trajectory_episodes = 1000  # test episodes kept with full trajectories, per room
 ```
 
@@ -60,18 +60,19 @@ Computed from one evaluation file, overall and per room. "Within 18°" means sta
 
 | Metric | Definition | Used for |
 |---|---|---|
-| Return | Mean episode return, with its standard error | All |
-| Fraction of oracle | Mean return ÷ mean oracle return on the same episodes | Primary |
-| Completion | Share of episodes declared within 1 step of the source | Primary |
+| Completion | Share of episodes declared while facing the source exactly (`error_steps` = 0) | Primary |
+| Actions relative to the oracle | Mean actions per episode ÷ mean oracle actions (d + 1) on the same episodes. A timeout counts as its 50 actions. | Primary (D58) |
+| Return | Mean episode return, with its standard error | Choosing checkpoints and settings; secondary |
+| Fraction of oracle | Mean return ÷ mean oracle return on the same episodes | Secondary |
 | Timeout rate | Share of episodes that reached the step limit | Reported on its own |
 | Steps before declaring | Mean actions in declared episodes | Secondary |
-| Listening | Listens per episode, and the share of actions that are listens | H3 |
+| Listening | Listens per episode, and the share of actions that are listens | Secondary |
 | Angular error | Mean error at declaration, in degrees | Secondary |
 | By starting direction | Completion, listens, and turns for each of the 40 starting directions | Front–back failures |
-| H2 measures | For starts within 18° of dead ahead and of dead behind: completion, and the share of declared episodes that turned at least once before declaring. The same share for episodes whose first ITD reading was centered. | H2 |
-| By room | Return and completion per room | H4, H5 |
+| Front/back measures | For starts within 18° of dead ahead and of dead behind: completion, and the share of declared episodes that turned at least once before declaring. The same share for episodes whose first ITD reading was centered. | Descriptive; ties the results to the literature on front/back confusion (D60) |
+| By room | Return and completion per room | Room comparison (spec §4.8) |
 
-**Learning curves** are the validation returns against training episodes, per run. Experiments summarize them across seeds (§6).
+**Learning curves** are the validation completion, actions relative to the oracle, and return against training episodes, per run. Experiments summarize them across seeds (§6).
 
 **A failed seed** is a run whose test timeout rate is above 5% in any training room (**New**). Failed seeds are listed in the experiment summary and kept in every statistic, not dropped (§4.10).
 
@@ -80,13 +81,13 @@ Computed from one evaluation file, overall and per room. "Within 18°" means sta
 An experiment file lists the runs as a product of settings over a base run config (**New**):
 
 ```toml
-name = "E2_noise_sweep"
+name = "E1_main"
 base = "configs/base_run.toml"
 workers = 8
 
 [vary]
-"agent.kind" = ["q_learning", "sarsa"]
-"env.sigma_us" = [10, 20, 40, 80, 160]
+"agent.learning.alpha_start" = [0.01, 0.1]
+"agent.learning.epsilon_start" = [0.1, 0.3]
 seed = { from = 0, count = 30 }
 ```
 
@@ -98,37 +99,28 @@ seed = { from = 0, count = 30 }
 
 | Experiment | Runs | Notes |
 |---|---|---|
-| E4 grid | 16 settings × 2 algorithms × 8 seeds = 256, at σ_ITD = 20 µs, with `training.test = false`. Seeds 1000–1007. | Comes first. For each algorithm, the setting with the highest median validation return at the chosen checkpoint wins. Ties go to the smaller learning rate, then the smaller ε. The winning settings are written into the base run config for E1–E3. |
-| E1 and E2 | 2 algorithms × 5 noise levels × 30 seeds = 300. Seeds 0–29. | E1 is the σ_ITD = 20 µs slice of E2, not separate runs. E4 uses different seeds, so the choice of settings does not reuse the seeds it is scored on. |
-| E3 | No extra runs | The test passes already cover HO1–HO4 and the echo-free room. |
-| Baselines | 4 rules × 5 noise levels, one run each; the random agent with 30 seeds | Scored on the same test episodes as the agents |
+| E1 | SARSA, 4 settings (learning rate {0.01, 0.1} × ε {0.1, 0.3}) × 30 seeds = 120, at σ_ITD = 80 µs. Seeds 0–29. | Test passes on T1–T4. |
+| Baselines | 4 rules, one run each; the random agent with 30 seeds | Scored on the same test episodes as the agents |
 
-**The featured agent (D44).** After E2, the experiment summary records which algorithm is featured in the report: SARSA, unless Q-learning's median validation return at base noise (E2 at σ_ITD = 20 µs, chosen checkpoints) exceeds SARSA's by more than the larger of their interquartile ranges across seeds. It reads validation files only.
+**The setting shown alone.** Figures that show one agent (by direction, by room, example trajectories) use the E1 setting with the highest median validation return at the chosen checkpoints. Ties go to the smaller learning rate, then the smaller ε. The experiment summary records the choice, and it reads validation files only. Every setting still appears in the main results.
 
-**Cost (estimate).** About 25 s of training per run (Head+ILD pilot), plus 80 validation passes and test passes of 9 rooms × 20,000 episodes. Roughly 4–5 core-hours for E1–E3 and the baselines, and about 2 for E4 without test passes: about 45–60 min and 15–30 min on 8 workers. The laptop's extra cores are slower efficiency cores, so 8 workers is not 8× one.
+**Cost (estimate).** About 25 s of training per run (Head+ILD pilot), plus 80 validation passes and test passes of 4 rooms × 20,000 episodes. Roughly 1–2 core-hours for E1 and the baselines: about 15–25 min on 8 workers. The laptop's extra cores are slower efficiency cores, so 8 workers is not 8× one.
 
-**Disk (estimate).** About 15 MB per run with test passes and 3 MB without, so roughly 6 GB for every experiment. Saving every test episode's full trajectory would have needed about 250 GB (D49).
+**Disk (estimate).** About 7 MB per run with test passes on 4 rooms, so roughly 1 GB for E1. Saving every test episode's full trajectory would have needed about 250 GB (D49).
 
 ## 6. Statistics (`stats.py`)
 
 - **Across seeds,** each metric is reported as the median with minimum and maximum, and the mean with a 95% confidence interval from the t-distribution with n − 1 degrees of freedom.
 - **Learning curves** are the median and interquartile range across seeds at each validation point.
-- **Paired comparisons** use the same test episodes. An agent against a rule is the per-seed difference on those episodes. Two rooms are the per-seed difference between their test returns.
+- **Paired comparisons** use the same test episodes. An agent against a rule is the per-seed difference on those episodes. Two rooms are the per-seed difference between their test returns. These are descriptive; there is no formal hypothesis test (D57).
 
-**The room-effect test for H5** (§4.8), fixed before the final runs:
-1. Take the E2 runs at σ_ITD = 80 µs.
-2. For each algorithm and each seed, compute g = mean test return in the echo-free room − mean test return in T4. Both are measured on the same 20,000 episodes.
-3. Compute the mean of g over seeds and its 95% t-interval. The test requires at least 20 seeds; E2 has 30.
-4. **H5 holds if the interval's lower end is above zero for both algorithms.** Report the intervals either way.
-5. Alongside, report the Spearman rank correlation between each room's median test return and its measured RT60, over all nine rooms (echo-free counts as RT60 0).
-
-The experiment summary writes the test's inputs and result in one place, so the claim in the report can be traced to a file.
+The experiment summary writes every number the report quotes in one place, so each claim can be traced to a file.
 
 ## Acceptance tests
 
 ### AT27. Runs are repeatable
 - **Covers:** `train.py`, `experiments.py`
-- **Setup:** a short run (2,000 training episodes, validation every 500, test passes of 400 episodes) with a Q-learning agent and the formula front end.
+- **Setup:** a short run (2,000 training episodes, validation every 500, test passes of 400 episodes) with a SARSA agent and the formula front end.
 - **Pass:**
   1. Running the same config twice gives byte-identical training summaries, evaluation files, and policies. Timing fields are excluded.
   2. An experiment of 4 such runs gives identical results with 1 worker and with 3.
@@ -144,22 +136,17 @@ The experiment summary writes the test's inputs and result in one place, so the 
 
 ### AT29. Metrics are computed correctly
 - **Covers:** `metrics.py`
-- **Pass:** on a small hand-built evaluation file with known answers, every metric in §4 matches to 1e-9, including the H2 measures and the by-direction breakdowns. On a real test file, completion by direction averaged over the 40 directions equals overall completion.
+- **Pass:** on a small hand-built evaluation file with known answers, every metric in §4 matches to 1e-9, including the front/back measures and the by-direction breakdowns. On a real test file, completion by direction averaged over the 40 directions equals overall completion.
 
 ### AT30. Choices never read test results
-- **Covers:** checkpoint choice and the E4 choice
+- **Covers:** checkpoint choice and the choice of the setting shown alone (§5)
 - **Pass:**
-  1. Deleting every test file and re-running the choices gives the same checkpoint and the same E4 setting.
+  1. Deleting every test file and re-running the choices gives the same checkpoint and the same setting.
   2. With two checkpoints tied on validation return, the earlier one is chosen.
-  3. With two E4 settings tied, the one with the smaller learning rate is chosen.
-  4. The featured-agent choice is the same with every test file deleted, and picks SARSA when the two algorithms' validation returns are equal.
+  3. With two E1 settings tied, the one with the smaller learning rate is chosen.
 
-### AT31. The room-effect test computes what §6 says
-- **Covers:** `stats.py`
-- **Pass:** on synthetic per-seed returns:
-  1. Gaps drawn around +5 with SD 2 for 30 seeds, for both algorithms, give a passing test, with intervals matching a hand computation to 1e-9.
-  2. The same with one algorithm's gaps centered on 0 gives a failing test.
-  3. Fewer than 20 seeds raises an error rather than reporting a result.
+### AT31. Retired
+Retired with the room-effect test (D57). The ID is not reused.
 
 ## Out of scope
 

@@ -4,7 +4,7 @@
 
 This turns the spec and the seven component files into ordered tasks. Coding agents write all of it, the learning algorithms included (D43). The order builds a **thin slice first**: a fast end-to-end pipeline on the formula front end. Then the real tables, the full harness, and the experiments.
 
-**Target (D49):** working code and every figure within one day of starting the build. The estimate is about 8–9 hours of wall time, 11–12 with buffer. Four things make that possible:
+**Target (D49):** working code and every figure within one day of starting the build. The estimate is about 8 hours of wall time, 10–11 with buffer. Four things make that possible:
 - agents review and merge most of their own work;
 - two agents work in parallel;
 - the tables come ready-made from the spikes and are committed (D50, D55);
@@ -29,8 +29,8 @@ Every PR is reviewed before it merges, but most reviews are done by an agent, no
 | Tier | Who merges | Human role | Tasks |
 |---|---|---|---|
 | **1. Agent-merged** | The author agent, after the gate | None required. Anyone may read it later. | W0e, W1, W2, W4, W5, W6, W8, W12, W13, W15 |
-| **2. Agent-merged, human read the same day** | The author agent, after the gate | A team member reads it within the day, without blocking the build. A problem means a revert or a fix PR. | W7 (Q-learning and SARSA), W14 (statistics and the room-effect test), W21 (the tables' checks). These carry the science. |
-| **Checkpoints** | A team member, about 15 minutes each | These block. | **C1** after milestone M2: does the pipeline on the real tables reproduce the spikes? Only then spend compute on E4 and E2. **C2** at the end: do the figures make sense? |
+| **2. Agent-merged, human read the same day** | The author agent, after the gate | A team member reads it within the day, without blocking the build. A problem means a revert or a fix PR. | W7 (SARSA), W14 (statistics and the setting choice), W21 (the tables' checks). These carry the science. |
+| **Checkpoints** | A team member, about 15 minutes each | These block. | **C1** after milestone M2: does the pipeline on the real tables reproduce the spikes? Only then spend compute on E1. **C2** at the end: do the figures make sense? |
 
 Spec changes still go through the normal review (README, "How to make a change").
 
@@ -76,7 +76,7 @@ The author fixes every serious finding, then merges once the gate in "Review pol
 | W0d | ~~Decide what happens to `sim/`~~ Deleted 2026-12-05 (D46) | — | — |
 | W0e | Repository setup: `pyproject.toml` to Python 3.11 with the `soundloc` package, pin numpy and pyroomacoustics 0.10.1, add the fast pytest run to CI with the `slow` marker, ignore `runs/` and `.cache/` | Agent | W1 |
 
-**Sections each phase needs Frozen.** Phase 1: §4.1, §4.4–§4.7, §4.9, §5. Phase 2: §4.2, §4.3, §4.12. Phases 3–5: §2, §3.1, §4.8, §4.10.
+**Sections each phase needs Frozen.** Phase 1: §4.1, §4.4–§4.7, §4.9, §5. Phase 2: §4.2, §4.3, §4.12. Phases 3 and 5: §2, §3.1, §4.8, §4.10.
 
 **The day before (checklist).**
 - [ ] #20 is merged and the sections above are Frozen.
@@ -93,7 +93,7 @@ The author fixes every serious finding, then merges once the gate in "Review pol
 | W4 | Environment with the formula front end | [environment.md](components/environment.md) | AT3 (items 2–4), AT15, AT16 (items 1–4), AT17, AT18 | W2 | 1 |
 | W5 | Agent interface, state builder, schedules, baselines, random agent, policy files | [learning_agents.md](components/learning_agents.md) §1–§4, §6, §7 | AT22, AT23, AT25 | W4 | 1 |
 | W6 | Harness: one episode, one run, metrics | [harness.md](components/harness.md) §1–§4 | AT27 (item 1), AT28, AT29 | W5 | 1 |
-| W7 | Tabular Q-learning and SARSA | [learning_agents.md](components/learning_agents.md) §5 | AT24, AT26 | W5 | 2 |
+| W7 | Tabular SARSA | [learning_agents.md](components/learning_agents.md) §5 | AT24, AT26 | W5 | 2 |
 | W8 | One learning-curve figure (F3) from a short run | [analysis.md](components/analysis.md) | (none; a visual check) | W6, W7, W15 | 1 |
 
 **Milestone M1:** the whole pipeline runs end to end on the formula front end, and AT3 passes with two agents.
@@ -108,13 +108,13 @@ The author fixes every serious finding, then merges once the gate in "Review pol
 
 Retired with the table builder (D50): W3 (cue function), W9 (point-mic builder), W10 (head receiver), W11 (building tables). The IDs are not reused.
 
-**Milestone M2:** the thin slice runs on the real tables and reproduces the spikes within noise. Targets: the check rule near 988 at σ 20 µs, and the B + ILD learners near the ILD window spike's 50 ms numbers at σ 80 µs (SARSA about 967–973 across rooms). Then checkpoint **C1**.
+**Milestone M2:** the thin slice runs on the real tables and reproduces the spikes within noise. Targets: the check rule near 988 at σ 20 µs, and SARSA with state B + ILD near the ILD window spike's 50 ms numbers at σ 80 µs (about 967–973 across rooms). The experiments also use σ 80 µs (D60). Then checkpoint **C1**.
 
 ## Phase 3: the full harness
 
 | Task | What | Component file | Tests | Depends on | Tier |
 |---|---|---|---|---|---|
-| W14 | Experiment runner, resuming, seed statistics, the room-effect test, the featured-agent rule | [harness.md](components/harness.md) §5–§6 | AT27 (items 2–3), AT30, AT31 | W6 | 2 |
+| W14 | Experiment runner, resuming, seed statistics, the choice of the setting shown alone | [harness.md](components/harness.md) §5–§6 | AT27 (items 2–3), AT30 | W6 | 2 |
 | W15 | All figures and tables, built first against a fake experiment in the harness's formats and checked against real output at W20 | [analysis.md](components/analysis.md) | AT32, AT33 | W1 | 1 |
 
 ## Phase 4: retired
@@ -125,9 +125,10 @@ W16 and W17 (the team writing its own learners, then swapping out throwaway ones
 
 | Task | What | Compute (estimate) | Depends on |
 |---|---|---|---|
-| W18 | Run E4 (validation only, no test passes) and write the chosen settings into the base run config | 15–30 min on 8 workers | W12, W13, W14, W7, C1 |
-| W19 | Run E1–E3 (the E2 sweep) and the baselines | 45–60 min on 8 workers | W18 |
-| W20 | Build the figures and tables, run the room-effect test, then checkpoint **C2** | Minutes | W15, W19 |
+| W18 | Run E1 (SARSA, 4 settings × 30 seeds) and the baselines | 15–25 min on 8 workers | W12, W13, W14, W7, C1 |
+| W20 | Build the figures and tables, then checkpoint **C2** | Minutes | W15, W18 |
+
+W19 (the old E1–E3 run) was folded into W18 (D57). The ID is not reused.
 
 ## Build day: two tracks
 
@@ -139,8 +140,7 @@ Two agents work in parallel, each in its own worktree. Hours are from the start 
 | 1–3.5 | W2, W4 | W21, W12, then W15 against fake data |
 | 3.5–6 | W5, then W7 | W6 once W5 lands, then W13 |
 | 6–7 | M1 | W14, then M2 and checkpoint C1 |
-| 7–7.5 | | W18: E4 |
-| 7.5–8.5 | | W19: E2 and baselines |
-| 8.5–9 | | W20 and checkpoint C2 |
+| 7–7.5 | | W18: E1 and baselines |
+| 7.5–8 | | W20 and checkpoint C2 |
 
 **What could slip.** A failed check at C1 means debugging before any experiments run. With the tables ready-made, the likely causes are the environment, the state builder, or the learners, all of which have exact tests.

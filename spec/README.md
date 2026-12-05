@@ -43,12 +43,12 @@ The team intends for AI agents to write the code from this spec: the table build
 
 | Step | What happens | State (2026-12-05) |
 |---|---|---|
-| 1 | Research question and hypotheses | Drafted (§2) |
+| 1 | Research question | Drafted (§2); narrowed to the 12-04 call by D57 |
 | 2 | Experiment plan | Drafted (§3) |
 | 3 | Problem formulation: every parameter with a default | Drafted (§4), updated with the team's decisions of 2026-12-04 and the spikes (D25–D40) |
 | — | **Team review by PR.** Sections move from Draft to Agreed. | **Next** |
 | 4 | Component specs, one file each under `components/`: acoustic table builder, ITD/ILD function, environment, agents, harness and evaluation, analysis and plots. Each has a purpose, interfaces, parameters, acceptance tests, and an out-of-scope list. | All seven drafted ahead of the Frozen step (D23) |
-| 5 | Tasks and build order. Thin end-to-end slice first: environment → baselines → tabular Q-learning and SARSA → one learning-curve plot, then real tables. Then widen. | Drafted in [tasks.md](tasks.md) |
+| 5 | Tasks and build order. Thin end-to-end slice first: environment → baselines → tabular SARSA → one learning-curve plot, then real tables. Then widen. | Drafted in [tasks.md](tasks.md) |
 
 **When a section is ready to split out:** it is Frozen, and it needs detail that people don't need to read day to day. `spec.md` keeps a short summary and a link; the component file adds detail underneath and never contradicts it.
 
