@@ -152,7 +152,7 @@ Every setting of the problem, with its default value.
 | HO3 | Held out: 5.2 × 4.4 × 2.7 m, head at (2.4, 2.1, 1.3) m | audience_floor | curtains_glass_mat | blinds_half_open | curtains_cotton_0.33 | curtains_cotton_0.33 | 0.41 |
 | HO4 | Held out | To be chosen and built | | | | | ≥ 0.6 (New) |
 
-HO4 uses materials, or a single absorption value, not used in training. HO3 places the source 0.35 m from a wall; whether that meets the clearance rule is checked when the rule is written.
+HO4 uses materials, or a single absorption value, not used in training. HO3's nearest source position is 0.35 m from a wall, which meets the 0.3 m minimum clearance the builder enforces ([acoustic_table.md](components/acoustic_table.md)).
 
 ### 4.3 Source signal
 

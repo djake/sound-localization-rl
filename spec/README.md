@@ -8,9 +8,9 @@ Read this first if you are new to the `spec/` folder, whether you are a teammate
 |---|---|---|
 | [spec.md](spec.md) | The one living document. It holds only what is true **now**: research question, experiments, problem formulation, conventions, acceptance tests, open questions. | Everyone |
 | [decisions.md](decisions.md) | History. One line per decision: what, why, what it changed. Append-only. | Anyone asking "why did we do it this way?" |
-| [`components/`](components/) | Build-level detail for one component each: interfaces, file formats, tests, tasks. Four drafts so far: shared interfaces, grid helpers and random streams, the ITD function with the table builder, and the environment. | Coding agents, and whoever reviews their work |
+| [`components/`](components/) | Build-level detail for one component each: interfaces, file formats, tests, tasks. Four drafts so far: shared interfaces, grid helpers and random streams, the ITD/ILD function with the table builder, and the environment. | Coding agents, and whoever reviews their work |
 
-Supporting evidence lives outside this folder: the calibration test in [`spikes/reverb_itd/RESULTS.md`](../spikes/reverb_itd/RESULTS.md), the findings from Harris's Homework 3 in [`spikes/hw3_formula/FINDINGS.md`](../spikes/hw3_formula/FINDINGS.md), the simulated-head test in [`spikes/kemar_head/RESULTS.md`](../spikes/kemar_head/RESULTS.md), and the original proposal in `report/main_proposal.tex`. The proposal is non-binding; where it differs from `spec.md`, the spec wins.
+Supporting evidence lives outside this folder, in [`spikes/`](../spikes/): the calibration test, the findings from Harris's Homework 3, the first simulated-head test and its follow-up, the room recheck, the learning pilot, the head-plus-loudness pilot, and the loudness-window follow-up. spec.md's "How to read" section links each one. The original proposal is `report/main_proposal.tex`. The proposal is non-binding; where it differs from `spec.md`, the spec wins.
 
 ## The strategy
 
@@ -39,14 +39,14 @@ We are defining the problem and writing the spec at the same time, and the first
 
 The team intends for AI agents to write the scaffolding from this spec: the table builder, environment, baselines, harness, evaluation, and plots. **The team writes the learning algorithms themselves** (D24), so that we learn them. An agent may write throwaway algorithms to test the scaffolding early. Those are kept in their own folder and deleted once the scaffolding is trusted.
 
-| Step | What happens | State (2026-11-13) |
+| Step | What happens | State (2026-12-05) |
 |---|---|---|
 | 1 | Research question and hypotheses | Drafted (§2) |
 | 2 | Experiment plan | Drafted (§3) |
-| 3 | Problem formulation: every parameter with a default | Drafted (§4) |
+| 3 | Problem formulation: every parameter with a default | Drafted (§4), updated with the team's decisions of 2026-12-04 and the spikes (D25–D40) |
 | — | **Team review by PR.** Sections move from Draft to Agreed. | **Next** |
-| 4 | Component specs, one file each under `components/`: acoustic table builder, ITD function, environment, agents, harness and evaluation, analysis and plots. Each has a purpose, interfaces, parameters, acceptance tests, and an out-of-scope list. | Four drafts written ahead of the Frozen step (D23) |
-| 5 | Tasks and build order. Thin end-to-end slice first: table → environment → random and hand-written baselines → tabular Q-learning (a throwaway version first, then the team's own) → one learning-curve plot. Then widen. | Not started |
+| 4 | Component specs, one file each under `components/`: acoustic table builder, ITD/ILD function, environment, agents, harness and evaluation, analysis and plots. Each has a purpose, interfaces, parameters, acceptance tests, and an out-of-scope list. | Four drafts written ahead of the Frozen step (D23), updated for the head, ILD, and rooms |
+| 5 | Tasks and build order. Thin end-to-end slice first: table → environment → random and hand-written baselines → tabular Q-learning (a throwaway version first, then the team's own) → one learning-curve plot. Then widen. | Not started. The spikes' scaffolding shows the slice works end to end. |
 
 **When a section is ready to split out:** it is Frozen, and it needs detail that people don't need to read day to day. `spec.md` keeps a short summary and a link; the component file adds detail underneath and never contradicts it.
 
@@ -54,9 +54,10 @@ The team intends for AI agents to write the scaffolding from this spec: the tabl
 
 ## Pending threads
 
-- **Hardware discussion** (OQ11): parts, owner, and whether a demo is expected. Not yet had.
+- **Team review** of the 2026-12-05 update (D25–D40): all sections are still Draft.
 - **Teaching team check** (OQ1): how central the algorithm comparison should be.
-- **Team conversations** flagged for Jake and Rachel: the source sound (OQ14) and a reverb sweep (OQ13).
-- **Agent state and choice of algorithms** (OQ2, OQ3): needed before the agents component spec.
-- **Simulated head** (OQ21): whether to use it, and which of five options. Needs a team conversation.
-- **Homework 3 follow-ups** (OQ17–OQ20): how H1 is worded, whether the front–back check is too rare to study as planned, the new baselines and balanced evaluation, and whether the formula-only environment can be used for tests and pilots.
+- **The echoey held-out room HO4:** choose and build it (§4.2).
+- **One short spike** (OQ22): does one reading still leave front/back unresolved with the 50 ms ILD window?
+- **Matching margin and headline metric** (OQ17), before running E1.
+- **Harder acoustic conditions** (OQ6): only if the team wants a bigger spread between rooms.
+- **Old `sim/` code** (OQ12): Jake.

@@ -2,111 +2,119 @@
 
 *Status: Draft, written ahead of the Frozen step (D23). Do not build from this file until the sections it depends on are Frozen.*
 
-**Depends on:** [spec.md](../spec.md) §3.4 (R3–R5), §4.4–§4.6, §4.8, §4.11, test AT3, and the component files [interfaces.md](interfaces.md) and [grid_and_seeding.md](grid_and_seeding.md).
+**Depends on:** [spec.md](../spec.md) §3.4 (R3–R5), §4.2, §4.4–§4.6, §4.8, §4.11, test AT3, and the component files [interfaces.md](interfaces.md) and [grid_and_seeding.md](grid_and_seeding.md).
 
 **Module:** `soundloc/env.py`. It uses numpy, `soundloc/grid.py`, and `soundloc/seeding.py`. It does not import pyroomacoustics.
 
 ## What this component is for
 
-The environment runs one episode at a time. It keeps track of where the head is pointing and where the source is, hands the agent one timing reading after each action, and works out the reward. It is the same for every agent, and it never tells the agent anything except the reading, the reward, and whether the episode is over.
+The environment runs one episode at a time. It keeps track of the room, where the head is pointing, and where the source is, hands the agent one reading pair (ITD, ILD) after each action, and works out the reward. It is the same for every agent, and it never tells the agent anything except the reading, the reward, and whether the episode is over.
 
-It gets its raw readings from an acoustic front end ([interfaces.md](interfaces.md) §4), so the same environment runs on a lookup table, on hardware, or on the formula.
+It gets its raw readings from one acoustic front end per room ([interfaces.md](interfaces.md) §4), so the same environment runs on tables or on the formula front end.
 
 Anything marked **New** was first written down here and especially needs review.
 
 ## 1. Construction
 
 ```python
-env = SoundEnv(front_end, env_config, seed, eval_seed, n_directions=40)
+env = SoundEnv(train_front_ends, env_config, seed, eval_seed, eval_front_ends=None, n_directions=40)
 ```
 
-`env_config` is the `[env]` section of the run config ([interfaces.md](interfaces.md) §2). The values are set in spec.md §4.4 and §4.6.
+- `train_front_ends` is a list of front ends, one per training room, in the order of `tables.train` in the run config. The order fixes the room numbers.
+- `eval_front_ends` maps a room name to a front end, for the `"test"` split. It defaults to the training rooms.
+- `env_config` is the `[env]` section of the run config ([interfaces.md](interfaces.md) §2). The values are set in spec.md §4.4 and §4.6.
 
 | Setting | Meaning | Checked at construction |
 |---|---|---|
-| `sigma_us` | Internal noise σ (§4.4) | ≥ 0 |
+| `sigma_us` | ITD noise σ_ITD (§4.4) | ≥ 0 |
+| `ild_noise_ratio_db_per_us` | ρ, so σ_ILD = ρ · σ_ITD (§4.4) | ≥ 0 |
+| `ild_edge_db` | Recorded for the agents and baselines; not used by the environment | > 0 |
 | `step_limit` | Most actions in one episode (§4.6) | ≥ 1 |
 | `declare_scale` | The reward for a perfect declaration (§4.6) | > 0 |
 | `step_cost` | The cost of each action (§4.6) | ≥ 0 |
-| `train_start_rule` | How training episodes start. Only `"uniform"` is defined (§4.5). | **New.** A place for another rule if OQ18 chooses to start centered more often. |
+| `train_start_rule` | How training episodes start. Only `"uniform"` is defined (§4.5). | |
 
 ## 2. Episode rules
 
-### `reset(split, episode_idx)`
+### `reset(split, episode_idx, room=None)`
 
-1. Get the episode's draws: `episode_draws(s, split, episode_idx, step_limit)`, where `s` is `seed` for `"train"` and `eval_seed` for `"val"` and `"test"`.
-2. Set the starting heading and source from the draws, by the start rule in [grid_and_seeding.md](grid_and_seeding.md) §2.
-3. Set the action count t to 0.
-4. Take the initial reading (below) and return it.
+1. Get the episode's draws: `episode_draws(s, split, episode_idx, step_limit, n_rooms)`, where `s` is `seed` for `"train"` and `eval_seed` for `"val"` and `"test"`, and `n_rooms` is the number of training rooms.
+2. Set the room by the rules in [grid_and_seeding.md](grid_and_seeding.md) §2: drawn for `"train"`, by block for `"val"`, and the named `room` for `"test"`. `room` must be given for `"test"` and must not be given otherwise (`ValueError`).
+3. Set the starting heading and source from the draws, by the start rule in [grid_and_seeding.md](grid_and_seeding.md) §2.
+4. Set the action count t to 0.
+5. Take the initial reading (below) and return it.
+
+**Test-only start (New).** `env._reset_to(heading_idx=…, source_idx=…, room=…, draws=…)` starts an episode in a chosen cell with given draws. Only tests may call it; it lets AT15 and AT16 reach every cell without searching episode numbers.
 
 ### `step(action)`
 
-1. An action that is not 0, 1, 2, or 3 raises `ValueError`. A call after the episode has ended, or before the first `reset`, raises `RuntimeError`.
+1. The action must be a Python `int` or a numpy integer with value 0, 1, 2, or 3. Anything else, including `True` and `1.0`, raises `ValueError`. A call after the episode has ended, or before the first `reset`, raises `RuntimeError`.
 2. Add 1 to t.
-3. **Declare (3).** The reward is `declare_scale · (1 − Δθ/π) − step_cost`, where Δθ is `error_rad(source_idx, heading_idx)`. The episode ends. Return `(None, reward, True)`.
+3. **Declare (3).** The reward is `declare_scale · (1 − Δθ/π) − step_cost`, where Δθ is `error_rad(source_idx, heading_idx)`. The episode ends. Return `(None, reward, True)`. This applies on the last allowed action too: a declare as action `step_limit` earns its declaration reward.
 4. **Any other action.** Update the heading with `apply_action`. The reward is `−step_cost`.
    - If t equals `step_limit`, the episode ends with no declaration reward. Return `(None, reward, True)`.
-   - Otherwise take a reading at the new heading and return `(obs_us, reward, False)`.
+   - Otherwise take a reading at the new heading and return `(obs, reward, False)`.
 
 ### Readings
 
 At step t (0 for the initial reading, otherwise the count of actions so far):
 
 ```
-r_t = front_end.reading_us(heading_idx, source_idx, u[t])
-o_t = r_t + sigma_us · z[t]
+r_itd, r_ild = front_end[room].reading(heading_idx=h, source_idx=s, u=u[t])
+obs = (r_itd + sigma_us · z[t],  r_ild + ild_noise_ratio_db_per_us · sigma_us · z_ild[t])
 ```
 
-`u` and `z` are the episode's draws. The reading is always taken at the heading after the action, so a turn returns the reading at the new heading (§4.5, D15).
+`u`, `z`, and `z_ild` are the episode's draws. Both cues come from the same stored burst. The reading is always taken at the heading after the action, so a turn returns the reading at the new heading (§4.5, D15).
 
 ### `hidden_state()`
 
-Returns `heading_idx`, `source_idx`, the last raw reading `r_t`, and t. It is for the harness's logs only (R4). Nothing in the agent-facing return values carries this information.
+Returns `room`, `heading_idx`, `source_idx`, the last raw reading pair actually taken, and t. After the episode ends, the heading may have changed with no new reading, so the reading returned is the last one taken, not one at the final heading. It is for the harness's logs only (R4).
 
 ## 3. Front ends
 
 | Front end | Where it is defined | Use |
 |---|---|---|
 | Table | `soundloc/table.py` ([acoustic_table.md](acoustic_table.md) §3) | All reported results |
-| Formula | `soundloc/env.py`: returns `formula_itd_us` for the cell and ignores `u` | ⚠ OQ20. Fast tests of the environment that need no table. Whether it may also be used for pilots is the open question. Written fresh from §4.1, not taken from homework code. |
-| Hardware | Not specified (S2) | |
+| Formula | `soundloc/env.py`. Constructor takes `mic_spacing_m` (default 0.18) and `speed_of_sound_m_s` (default 343). Returns `formula_itd_us` for the cell and a synthetic ILD of 10 · sin φ dB (**New**), and ignores `u`. | Unit tests only (D39). Written fresh from §4.1, not taken from homework code. |
 
 ## 4. Speed
 
-The environment handles one episode at a time and is not vectorized (**New**). Its tests print the measured steps per second with the table front end. No target is set yet, because the training budget is open (OQ8).
+The environment handles one episode at a time and is not vectorized. Its tests print the measured speed per episode and per step with the table front end. Per-episode seeding dominates the cost of short episodes (Learning pilot: 61% of a check-rule episode), so steps per second alone misleads. The pilots' environment was fast enough for 400,000-episode runs in about 25 s.
 
 ## Acceptance tests
 
-AT3 in spec.md §6 applies to this component. These add the build-level checks. All use the formula front end unless they say otherwise.
+AT3 in spec.md §6 applies to this component. These add the build-level checks. All use the formula front end with one training room unless they say otherwise.
 
 ### AT15. Rewards and endings match §4.6
-- **Setup:** σ = 0, default settings.
+- **Setup:** σ = 0, default settings, starts set with `_reset_to`.
 - **Pass:**
   1. From each of the 1,600 start cells, turning the short way and then declaring returns exactly `declare_scale − (d + 1)`, where d is `error_steps` at the start. The mean over all cells is 989.
   2. Declaring at once from each start cell returns `declare_scale · (1 − d/20) − 1`. The mean over all cells is 499.
   3. Fifty listens in a row end the episode on the fiftieth with a total return of −50, `done` true, and no reading.
   4. Declaring one step away from the source returns 949.
+  5. Forty-nine listens followed by a declare at the source return 1000 − 50 = 950: the declare on the last allowed action earns its reward.
 
 ### AT16. Readings follow actions
 - **Setup:** σ = 0.
 - **Pass:**
-  1. The initial reading equals the formula at the starting cell.
-  2. After turn left, the reading equals the formula at the cell one heading to the left of the start. The same holds for turn right.
-  3. After listen, the reading equals the formula at the unchanged cell.
-  4. `step` returns exactly three values, and none of them reveals the heading or the source.
-  5. With the table front end and a small test table, the reading at step t is `itd_us[heading][source][floor(u[t] · K)]`.
+  1. The initial reading equals the formula pair at the starting cell.
+  2. After turn left, the reading equals the formula pair at the cell one heading to the left of the start. The same holds for turn right.
+  3. After listen, the reading equals the formula pair at the unchanged cell.
+  4. `step` returns exactly three values: a pair of two floats (or `None` when done), a float, and a bool.
+  5. With the table front end and a small test table, the reading at step t is `(itd_us[h][s][k], ild_db[h][s][k])` with k = floor(u[t] · K), and with two test tables the room follows the draw.
 
 ### AT17. Internal noise is added as specified
 - **Pass:**
-  1. For one episode and one fixed action sequence, the readings at σ = 40 minus those at σ = 0 are exactly twice the readings at σ = 20 minus those at σ = 0.
-  2. Over 20,000 training episodes at σ = 20, the initial reading minus the formula has a mean within 1 µs of 0 and a standard deviation within 5% of 20 µs.
+  1. For one episode and one fixed action sequence, the readings at σ = 40 minus those at σ = 0 equal twice the readings at σ = 20 minus those at σ = 0, to within 1e-9, for both cues.
+  2. Over 20,000 training episodes at σ = 20 µs and ρ = 0.025 dB/µs, the initial reading minus the formula has, for ITD, mean within 1 µs of 0 and standard deviation within 5% of 20 µs, and for ILD, mean within 0.05 dB of 0 and standard deviation within 5% of 0.5 dB.
+  3. The ITD and ILD noise have a correlation below 0.02 in size.
 
 ### AT18. Misuse fails loudly
-- **Pass:** an action outside 0–3 raises `ValueError`. `step` before `reset`, and `step` after the episode has ended, raise `RuntimeError`. Invalid settings raise `ValueError` at construction.
+- **Pass:** an action outside 0–3, `True`, or `1.0` raises `ValueError`. `step` before `reset`, and `step` after the episode has ended, raise `RuntimeError`. `reset("test", …)` without a room, or `reset("train", …, room=…)`, raises `ValueError`. Invalid settings raise `ValueError` at construction.
 
 ## Out of scope
 
 - Logging trajectories and running evaluation passes (harness component file, later).
-- Hand-written baselines (after OQ19).
+- Hand-written baselines (agents component file, later; definitions in spec.md §4.9).
 - Building the agent's state from readings. Each agent does that itself (§4.7).
-- A moving source (S1) and motor errors (S2).
+- A moving source (S1).
