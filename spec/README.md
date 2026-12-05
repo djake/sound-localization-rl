@@ -8,9 +8,10 @@ Read this first if you are new to the `spec/` folder, whether you are a teammate
 |---|---|---|
 | [spec.md](spec.md) | The one living document. It holds only what is true **now**: research question, experiments, problem formulation, conventions, acceptance tests, open questions. | Everyone |
 | [decisions.md](decisions.md) | History. One line per decision: what, why, what it changed. Append-only. | Anyone asking "why did we do it this way?" |
-| `components/` (not created yet) | Build-level detail for one component each: interfaces, file formats, tests, tasks. | Coding agents, and whoever reviews their work |
+| [tasks.md](tasks.md) | Step 5: the ordered build tasks (W0–W20), what each depends on, and which acceptance tests it must pass. | Whoever assigns work, and coding agents |
+| [`components/`](components/) | Build-level detail for one component each: interfaces, file formats, tests, tasks. Seven drafts: shared interfaces, grid helpers and random streams, the lookup tables (the spikes' tables, committed), the environment, the learning agents (`learning_agents.md`, not `agents.md`: on a Mac that name is read as an `AGENTS.md` instruction file by coding tools), the harness, and analysis and plots. | Coding agents, and whoever reviews their work |
 
-Supporting evidence lives outside this folder: the calibration test in [`spikes/reverb_itd/RESULTS.md`](../spikes/reverb_itd/RESULTS.md) and the original proposal in `report/main_proposal.tex`. The proposal is non-binding; where it differs from `spec.md`, the spec wins.
+Supporting evidence lives outside this folder, in [`spikes/`](../spikes/): the calibration test, the findings from Harris's Homework 3, the first simulated-head test and its follow-up, the room recheck, the learning pilot, the head-plus-loudness pilot, and the loudness-window follow-up. spec.md's "How to read" section links each one. The original proposal is `report/main_proposal.tex`. The team's decision briefs from November, now each marked with what was decided, are in a shared doc: https://claude.ai/artifact/KmEL3u42ZHXeAoC1qG2rr3. They are history; the decisions themselves are in decisions.md. The proposal is non-binding; where it differs from `spec.md`, the spec wins.
 
 ## The strategy
 
@@ -18,7 +19,7 @@ We are defining the problem and writing the spec at the same time, and the first
 
 1. **One document while things are still moving.** People lose the thread when they have to jump between many files. Everything current goes in `spec.md`, short and skimmable.
 2. **Current state and history are kept apart.** `spec.md` says what is true. `decisions.md` says why. Nobody should have to replay a list of decisions to learn the current plan.
-3. **Split only when a section has settled.** Detail is added as certainty grows, not before.
+3. **Split only when a section has settled.** Detail is added as certainty grows, not before. One exception (D23): component files for parts that no open question touches may be drafted early, marked Draft. Nothing is built from them until the sections they depend on are Frozen.
 
 ## Rules that keep the later split cheap
 
@@ -34,19 +35,20 @@ We are defining the problem and writing the spec at the same time, and the first
 - **Any other decision:** change `spec.md` to the new current state and add one line to `decisions.md` saying what changed and why. If it reverses an earlier decision, say which.
 - **Every testable requirement gets an acceptance test** in Section 6, written so a machine can check it.
 - **All changes go through a pull request** on a new branch. Jake, Rachel, and Harris review by PR, sometimes with a call; whatever a call decides still lands as a PR.
+- **Code review is different** (D49): agents review and merge most build PRs themselves, with a human reading the science-heavy ones the same day and two short blocking checkpoints. See [tasks.md](tasks.md).
 
 ## The path to agent-written code
 
-The team intends for AI agents to write all or almost all of the code, working from this spec.
+The team intends for AI agents to write the code from this spec: the table builder, environment, agents, baselines, harness, evaluation, and plots. Agents also write the learning algorithms (D43, which reverses D24). The team reviews every pull request, the algorithms included.
 
-| Step | What happens | State (2026-11-13) |
+| Step | What happens | State (2026-12-05) |
 |---|---|---|
 | 1 | Research question and hypotheses | Drafted (§2) |
 | 2 | Experiment plan | Drafted (§3) |
-| 3 | Problem formulation: every parameter with a default | Drafted (§4) |
+| 3 | Problem formulation: every parameter with a default | Drafted (§4), updated with the team's decisions of 2026-12-04 and the spikes (D25–D40) |
 | — | **Team review by PR.** Sections move from Draft to Agreed. | **Next** |
-| 4 | Component specs, one file each under `components/`: acoustic table builder, ITD function, environment, agents, harness and evaluation, analysis and plots. Each has a purpose, interfaces, parameters, acceptance tests, and an out-of-scope list. | Not started |
-| 5 | Tasks and build order. Thin end-to-end slice first: table → environment → random and hand-written baselines → tabular Q-learning → one learning-curve plot. Then widen. | Not started |
+| 4 | Component specs, one file each under `components/`: acoustic table builder, ITD/ILD function, environment, agents, harness and evaluation, analysis and plots. Each has a purpose, interfaces, parameters, acceptance tests, and an out-of-scope list. | All seven drafted ahead of the Frozen step (D23) |
+| 5 | Tasks and build order. Thin end-to-end slice first: environment → baselines → tabular Q-learning and SARSA → one learning-curve plot, then real tables. Then widen. | Drafted in [tasks.md](tasks.md) |
 
 **When a section is ready to split out:** it is Frozen, and it needs detail that people don't need to read day to day. `spec.md` keeps a short summary and a link; the component file adds detail underneath and never contradicts it.
 
@@ -54,7 +56,4 @@ The team intends for AI agents to write all or almost all of the code, working f
 
 ## Pending threads
 
-- **Hardware discussion** (OQ11): parts, owner, and whether a demo is expected. Not yet had.
-- **Teaching team check** (OQ1): how central the algorithm comparison should be.
-- **Team conversations** flagged for Jake and Rachel: the source sound (OQ14) and a reverb sweep (OQ13).
-- **Agent state and choice of algorithms** (OQ2, OQ3): needed before the agents component spec.
+- **Team review** of the 2026-12-05 update (D25–D40): all sections are still Draft.

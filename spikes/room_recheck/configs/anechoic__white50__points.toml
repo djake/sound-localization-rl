@@ -1,0 +1,30 @@
+table_id = "anechoic__white50__points"   # R0 geometry with no reflections
+
+[room]
+size_m = [6.0, 5.0, 3.0]
+rt60_target_s = 0.0
+head_position_m = [2.6, 2.2, 1.2]
+
+[receiver]
+kind = "point_mics"
+mic_spacing_m = 0.18
+
+[source]
+distance_m = 1.75
+signal = "white_noise"
+burst_ms = 50
+mic_snr_db = "none"
+
+[grid]
+n_directions = 40
+
+[estimator]
+window_ms = 100
+max_lag_us = "b_over_c"
+upsample = 16
+
+[build]
+fs_hz = 48000
+speed_of_sound_m_s = 343.0
+readings_per_cell = 200
+seed = 138

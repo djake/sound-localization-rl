@@ -1,0 +1,76 @@
+{
+ "candidate": "c43",
+ "materials": {
+  "floor": "microperforated_glass_sheets",
+  "ceiling": "microperforated_glass_sheets",
+  "west": "carpet_soft_10mm",
+  "east": "carpet_soft_10mm",
+  "south": "carpet_soft_10mm",
+  "north": "ceiling_metal_panel"
+ },
+ "size_m": [
+  6.0,
+  5.0,
+  3.0
+ ],
+ "head_m": [
+  2.6,
+  2.2,
+  1.2
+ ],
+ "rt60_500_4k_s": 0.7111129558850592,
+ "rt60_broadband_s": 1.2116325837199025,
+ "rt60_by_octave_s": {
+  "125": 1.9910003335222806,
+  "250": 1.9833131878313708,
+  "500": 0.8099866626963201,
+  "1000": 0.4849368699758754,
+  "2000": 0.67697229871224,
+  "4000": 0.8725559921558014,
+  "8000": 1.2490641081946277
+ },
+ "sabine_by_octave_s": {
+  "125": 0.692,
+  "250": 0.32,
+  "500": 0.191,
+  "1000": 0.344,
+  "2000": 0.608,
+  "4000": 0.582,
+  "8000": 0.582
+ },
+ "excluded_materials": [
+  "acoustical_plaster_25mm",
+  "audience_1_m2",
+  "audience_floor",
+  "blinds_half_open",
+  "blinds_open",
+  "carpet_6mm_closed_cell_foam",
+  "carpet_hairy",
+  "carpet_rubber_5mm",
+  "carpet_thin",
+  "chairs_unoccupied_plastic",
+  "chairs_upholstered_leather",
+  "cocos_fibre_roll_29mm",
+  "curtains_cotton_0.33",
+  "curtains_cotton_0.5",
+  "curtains_densely_woven",
+  "curtains_fabric",
+  "curtains_glass_mat",
+  "curtains_velvet",
+  "facing_brick",
+  "felt_5mm",
+  "hanging_absorber_panels_2",
+  "mineral_wool_50mm_40kgm3",
+  "perforated_veneered_chipboard",
+  "smooth_brickwork_10mm_pointing"
+ ],
+ "t4_for_comparison": {
+  "125": 1.6147206137459138,
+  "250": 1.2340646075543649,
+  "500": 0.9847461442410086,
+  "1000": 0.8122788387130042,
+  "2000": 0.6000153738971921,
+  "4000": 0.4828297189175613,
+  "8000": 0.5404662877414452
+ }
+}
