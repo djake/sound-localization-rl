@@ -40,7 +40,7 @@ python -m soundloc.analysis --experiments experiments/E2_noise_sweep experiments
 | F2 | ILD against relative direction in each room at 50 ms, with the echo-free curve | Room tables | E0 and the setup for H5: echoier rooms wash ILD out | Appendix, or methods |
 | F3 | Learning curves at base noise: median validation return and IQR against training episodes, both algorithms, with the best rule's test return as a line | E2 at σ 20 | H1 | Main text |
 | F4 | Completion by starting direction (all 40), agents and rules at base noise, with the starts within 18° of dead ahead and dead behind marked | E2 at σ 20 test files | H2 | Main text |
-| F5 | Share of declared episodes that turned before declaring: starts within 18° of ahead, within 18° of behind, and the rest, for each noise level | E2 test files | H2 | Main text |
+| F5 | Share of declared episodes that turned before declaring: starts within 18° of ahead, within 18° of behind, and the rest, for each noise level and each room | E2 test files | H2 | Main text |
 | F6 | Return (and fraction of oracle) against noise level, both algorithms and every rule | E2 | H3 | Main text |
 | F7 | Listens per episode against noise level, agents and rules | E2 | H3 | Main text |
 | F8 | Action mix against noise level: shares of turns, listens, and declares | E2 test files | Strategy analysis | Main text or appendix |

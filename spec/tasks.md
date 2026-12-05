@@ -19,7 +19,7 @@ Task IDs (W1…) are local to this file and are not reused.
 | Task | What | Who | Blocks |
 |---|---|---|---|
 | W0a | Review #20 and the component files. Move sections to Agreed, then Frozen. | Team | Everything |
-| W0b | Settle OQ22 (one-reading front/back at 50 ms) and choose HO4. A spike is running. | Claude, then team | Freezing §2 and §4.2 |
+| W0b | ~~Settle OQ22 and choose HO4~~ Done 2026-12-05 (D41, D42) | — | — |
 | W0c | Settle OQ17 (the matching margin and headline metric) | Team | Running E1 (W19) |
 | W0d | Decide what happens to `sim/` (OQ12) | Jake | W1 |
 | W0e | Repository setup: `pyproject.toml` to Python 3.11, pin numpy and pyroomacoustics 0.10.1, add pytest to CI, ignore `runs/` and `.cache/` | Agent | W1 |

@@ -88,7 +88,7 @@ Within a cell, burst k is drawn before burst k + 1, and for each burst the sourc
 ### Size and speed
 
 - Readings: 40 × 40 × 200 × 2 float32 values, about 2.6 MB. Stored responses add about 68 MB at 110 ms.
-- Measured on this laptop (Head+ILD pilot, machine shared, so upper bounds): about 17 core-minutes per material room, 24.5 for the smaller HO3, about 3 for echo-free. A single absorption value takes an estimated 5–6.
+- Measured on this laptop (Head+ILD pilot, machine shared, so upper bounds): about 17 core-minutes per material room, 24.5 for the smaller HO3, about 3 for echo-free. Storing 110 ms of responses adds about 20% (HO4: 20.5). A single absorption value takes an estimated 5–6.
 - Memory is about 1.3 GB per worker. `--jobs N` splits headings across N processes and must not change the result.
 - The builder prints progress at least once per heading, and prints the measured RT60 and the output path at the end.
 

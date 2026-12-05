@@ -57,8 +57,6 @@ The team intends for AI agents to write the scaffolding from this spec: the tabl
 
 - **Team review** of the 2026-12-05 update (D25–D40): all sections are still Draft.
 - **Teaching team check** (OQ1): how central the algorithm comparison should be.
-- **The echoey held-out room HO4:** choose and build it (§4.2).
-- **One short spike** (OQ22): does one reading still leave front/back unresolved with the 50 ms ILD window?
 - **Matching margin and headline metric** (OQ17), before running E1.
 - **Harder acoustic conditions** (OQ6): only if the team wants a bigger spread between rooms.
 - **Old `sim/` code** (OQ12): Jake.

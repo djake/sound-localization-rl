@@ -19,6 +19,7 @@ This is the one document that describes what we are building. It holds only what
   - **Learning pilot** = the [first Q-learning and SARSA pilot](../spikes/learning_pilot/RESULTS.md)
   - **Head+ILD pilot** = the [head, loudness and multi-room pilot](../spikes/head_ild_pilot/RESULTS.md)
   - **ILD window** = the [loudness-window follow-up](../spikes/ild_window/RESULTS.md)
+  - **OQ22/HO4 spike** = the [front/back recheck and HO4 build](../spikes/oq22_ho4/RESULTS.md)
 - **Build-level detail** (interfaces, file formats, tasks) goes in its own file under [`spec/components/`](components/). This document keeps the summary and links to it. Component files may be drafted before a section is Frozen (D23), but nothing is built from them until it is.
 
 ---
@@ -128,7 +129,7 @@ Every setting of the problem, with its default value.
 | Room model | pyroomacoustics shoebox, 3D, image-source method | D4, Spike | Walls use pyroomacoustics' named materials, whose absorption varies by frequency, or a single absorption value. |
 | Training rooms | T1–T4 (table below): one geometry, four wall-material sets, measured RT60 0.19–0.72 s | D28, Head+ILD pilot | |
 | Room per training episode | Drawn uniformly from T1–T4, from the environment's random stream | D28 | R5 still holds: the room is part of the episode's draws. |
-| Held-out rooms | HO1–HO4 (table below) | D28 | HO4 must be echoier than most training rooms, so H4 is not tested only on easy rooms. |
+| Held-out rooms | HO1–HO4 (table below) | D28, D42 | HO4 is echoey, so H4 is not tested only on easy rooms. At σ 80 µs, learners scored about 0.6 points lower in HO4 than in T4 in every seed, and about 6 points lower than echo-free. |
 | Echo-free room | The training geometry with no reflections | New | The reference for tests (AT4–AT6) and for H5. |
 | Measured RT60 | The mean of the 500 Hz–4 kHz octave-band T30 values, from the simulated responses. Each octave is also recorded. | Head+ILD pilot | Broadband RT60 is dominated by 125 Hz and runs much longer. Image-source rooms measure longer than the Sabine estimate, by 4–6× when absorption is uneven across surfaces. |
 | Head position | Off-center, (2.6, 2.2, 1.2) m in the training rooms | D10 | Off-center avoids symmetric reflections. In echoey rooms it also shifts ILD for a source dead ahead by up to 1.4 dB at 50 ms (ILD window). That is part of what makes those rooms harder. |
@@ -141,18 +142,19 @@ Every setting of the problem, with its default value.
 
 **Rooms.** Size 6 × 5 × 3 m and head at (2.6, 2.2, 1.2) m unless stated. Wall names are pyroomacoustics material names. West and east walls share a material.
 
-| Room | Use | Floor | Ceiling | West, east | South | North | RT60 (s) |
-|---|---|---|---|---|---|---|---|
-| T1 | Train | perforated_veneered_chipboard | mineral_wool_50mm_40kgm3 | curtains_cotton_0.5 | chairs_upholstered_leather | carpet_hairy | 0.19 |
-| T2 | Train | carpet_6mm_closed_cell_foam | acoustical_plaster_25mm | facing_brick | curtains_velvet | curtains_velvet | 0.41 |
-| T3 | Train | carpet_6mm_closed_cell_foam | cocos_fibre_roll_29mm | carpet_hairy | smooth_brickwork_10mm_pointing | smooth_brickwork_10mm_pointing | 0.60 |
-| T4 | Train | carpet_thin | felt_5mm | smooth_brickwork_10mm_pointing | chairs_unoccupied_plastic | smooth_brickwork_10mm_pointing | 0.72 |
-| HO1 | Held out | audience_1_m2 | hanging_absorber_panels_2 | curtains_fabric | curtains_densely_woven | curtains_densely_woven | 0.22 |
-| HO2 | Held out | carpet_rubber_5mm | curtains_cotton_0.33 | blinds_open | blinds_open | blinds_open | 0.55 |
-| HO3 | Held out: 5.2 × 4.4 × 2.7 m, head at (2.4, 2.1, 1.3) m | audience_floor | curtains_glass_mat | blinds_half_open | curtains_cotton_0.33 | curtains_cotton_0.33 | 0.41 |
-| HO4 | Held out | To be chosen and built | | | | | ≥ 0.6 (New) |
+| Room | Use | Floor | Ceiling | West, east | South | North | RT60 (s) | ILD at 90°, 50 ms (dB) |
+|---|---|---|---|---|---|---|---|---|
+| T1 | Train | perforated_veneered_chipboard | mineral_wool_50mm_40kgm3 | curtains_cotton_0.5 | chairs_upholstered_leather | carpet_hairy | 0.19 | 9.4 |
+| T2 | Train | carpet_6mm_closed_cell_foam | acoustical_plaster_25mm | facing_brick | curtains_velvet | curtains_velvet | 0.41 | 8.1 |
+| T3 | Train | carpet_6mm_closed_cell_foam | cocos_fibre_roll_29mm | carpet_hairy | smooth_brickwork_10mm_pointing | smooth_brickwork_10mm_pointing | 0.60 | 7.3 |
+| T4 | Train | carpet_thin | felt_5mm | smooth_brickwork_10mm_pointing | chairs_unoccupied_plastic | smooth_brickwork_10mm_pointing | 0.72 | 6.9 |
+| HO1 | Held out | audience_1_m2 | hanging_absorber_panels_2 | curtains_fabric | curtains_densely_woven | curtains_densely_woven | 0.22 | 10.3 |
+| HO2 | Held out | carpet_rubber_5mm | curtains_cotton_0.33 | blinds_open | blinds_open | blinds_open | 0.55 | 8.5 |
+| HO3 | Held out: 5.2 × 4.4 × 2.7 m, head at (2.4, 2.1, 1.3) m | audience_floor | curtains_glass_mat | blinds_half_open | curtains_cotton_0.33 | curtains_cotton_0.33 | 0.41 | 8.6 |
+| HO4 | Held out | microperforated_glass_sheets | microperforated_glass_sheets | carpet_soft_10mm | carpet_soft_10mm | ceiling_metal_panel | 0.71 | 6.5 |
+| Echo-free | Reference | none | | | | | 0 | 11.9 |
 
-HO4 uses materials, or a single absorption value, not used in training. HO3's nearest source position is 0.35 m from a wall, which meets the 0.3 m minimum clearance the builder enforces ([acoustic_table.md](components/acoustic_table.md)).
+Two rooms can share an RT60 and still lose different amounts of ILD (T4 and HO4), so rooms are described by both. HO4 uses materials not used in any other room; unlike T4, its echoes last longest at high frequencies (0.87 s at 4 kHz). Only about five suitable unused materials remain, so a further held-out room would need a single absorption value (OQ22/HO4 spike). HO3's nearest source position is 0.35 m from a wall, which meets the 0.3 m minimum clearance the builder enforces ([acoustic_table.md](components/acoustic_table.md)).
 
 ### 4.3 Source signal
 
@@ -278,7 +280,7 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 | Hand-written rules | Scored on the same test episodes as the agents | D35 | The success bar compares like with like. |
 | Completion | The agent declares within one turn of the source (Δθ ≤ 9°) | P | Timeouts and wider misses count as failures. The timeout rate is reported separately. |
 | Primary metrics | Completion rate · learning curve (greedy validation return vs. training episodes, mean and spread across seeds) · fraction of oracle return | P, D8 | |
-| Secondary metrics | Angular error at declaration · steps before declaring · fraction of steps spent listening · completion and listens by starting direction and by room | P, D20, HW3 | The by-direction breakdown shows front–back failures. H2 uses the starts within 18° of directly ahead and directly behind. |
+| Secondary metrics | Angular error at declaration · steps before declaring · fraction of steps spent listening · completion and listens by starting direction and by room | P, D20, HW3 | The by-direction breakdown shows front–back failures. H2 uses the starts within 18° of directly ahead and directly behind, **broken down by room**: whether ILD settles a start one turn from dead behind depends on the room (it reads centered in echoey rooms, off-center echo-free). |
 | Success, base condition | At least 99% completion, a learning curve that levels off, and a return that matches the best hand-written rule (§4.9) within a margin still to be set | P, D35 | ⚠ OQ17 |
 | Room-effect test (H5) | Fixed before the final runs. At σ_ITD = 80 µs, with ≥ 20 seeds per algorithm, the paired gap between the echo-free room and the echoiest training room (T4) on the same test episodes. H5 holds if the 95% confidence interval over seeds excludes zero **for both algorithms**. The rank correlation between room score and RT60 is reported alongside. | D31, New | The ILD window spike found a gap of +5.3 points (SARSA), positive in all 8 seeds, rank correlation −0.96. |
 
@@ -325,8 +327,8 @@ The receiver is a table-builder setting. The environment, agents, reward, and ha
 | Direction lookup | Nearest measured direction (`interp_order=None`) | Head spike | The interpolated mode corrupts ITD. KEMAR is measured every 5°, so the lookup is at most 2.5° off our 9° grid. |
 | ITD range | Up to about 770 µs, near 108° (just behind the ear) | Head follow-up | Point mics peak at 525 µs at 90°. The curve is bumpier than a sine. The reference for tests is KEMAR's own echo-free table read with the same estimator. |
 | ILD range | Up to about 18 dB, with a dip to about 12 dB at 90° | Head+ILD pilot | It gives the side, not the angle. One turn from dead ahead gives 3.55 dB at 5 ms; one turn from dead behind only 1.45 dB. |
-| Front/back from one reading | Near the sides, mirror ITDs differ by up to 227 µs. One continuous ITD + ILD reading told front from back 81.5% of the time at base noise (95% at σ = 0); binned, 54%. Dead ahead against dead behind stays at 50%. | Head follow-up, Head+ILD pilot | With the 5 ms ILD window. ⚠ OQ22: not rerun at 50 ms. |
-| Table build time | About 17 core-minutes per material room; 5–6 for a single absorption value; about 3 for echo-free | Head+ILD pilot | Named materials make pyroomacoustics simulate each octave band. Uses the 100 ms shortcut (only echoes arriving within 100 ms are simulated), which relies on a pyroomacoustics internal: pin pyroomacoustics 0.10.1. |
+| Front/back from one reading | With the 50 ms ILD window, one continuous ITD + ILD reading tells front from back 78% of the time at base noise in the training mix (79–87% per room; 92% at σ = 0, which is not in the sweep). Binned, as a tabular agent sees it, 53%, where 50% is chance. Dead ahead against dead behind stays at 50%. Near the sides, ITD alone separates mirror pairs (up to 227 µs apart), but they fall in the same bin. | Head follow-up, OQ22/HO4 spike, D41 | Measured with a nearest-mean classifier per mirror pair (φ against 180° − φ), features scaled by their within-class spread, readings pooled over all headings, averaged over all 19 pairs. These choices matter: they moved the answer between 54% and 95% in the pilots. |
+| Table build time | About 17–21 core-minutes per material room (the upper end with 110 ms of stored responses); 5–6 for a single absorption value; about 3 for echo-free | Head+ILD pilot, OQ22/HO4 spike | Named materials make pyroomacoustics simulate each octave band. Uses the 100 ms shortcut (only echoes arriving within 100 ms are simulated), which relies on a pyroomacoustics internal: pin pyroomacoustics 0.10.1. |
 | Extra dependencies | `python-sofa`, `netCDF4` (with `cftime`, `certifi`), and the KEMAR SOFA file | Head follow-up | The standard download path works. It fetches all of pyroomacoustics' SOFA files (125 MB) unless `PYROOMACOUSTICS_DATA_PATH` is set. |
 
 ## 5. Conventions
@@ -430,7 +432,6 @@ When a question is resolved: update the affected section above, add a line to [d
 | OQ10 | Moving source design | TBD | Starting S1 |
 | OQ12 | What to do with the old `sim/` code? | Jake | First code PR |
 | OQ17 | What margin counts as matching the best rule, and which metric leads? | TBD | Running E1 |
-| OQ22 | Does one reading still leave front/back unresolved with the 50 ms ILD window? | TBD (a short spike) | Freezing §2 |
 
 ### OQ1. How central should the algorithm comparison be?
 We train two algorithms (D29) and report how sensitive each is to its settings (E4), with the focus on the localization hypotheses. We need to confirm what the course expects.
@@ -448,9 +449,6 @@ Keep it as a reference, archive it, or remove it. It was a library test and does
 H1 and the success bar compare agents with the best hand-written rule at each noise level (D35). Still open:
 - **The margin.** At σ = 20 µs the learning pilot's agents sat 0.1–0.7 points below the check rule with a seed SD of 0.1–0.4, so "within 2 points" looks demanding but achievable. At σ = 80 µs the seed SD is 2–5 points.
 - **The headline metric.** Return or completion. Under the D19 reward the two agree at σ = 40 and 80 µs.
-
-### OQ22. Does one reading still leave front/back unresolved with the 50 ms ILD window?
-The Head+ILD pilot's check (one continuous ITD + ILD reading tells front from back less than 90% of the time at base noise) passed at 81.5% with the 5 ms ILD window. The longer window changes ILD, and the check was not rerun. If one reading settles front/back at 50 ms, H2 needs another look. The test should name its classifier (continuous or binned), noise level, and which direction pairs count, since those choices moved the answer from 54% to 95% before.
 
 ### Resolved
 
@@ -472,3 +470,4 @@ The Head+ILD pilot's check (one continuous ITD + ILD reading tells front from ba
 | OQ19 | Do we adopt the homework's baselines and balanced evaluation? | D35: yes, plus a both-cues rule (§4.8, §4.9) |
 | OQ20 | Can the formula-only environment be used for tests and pilots? | D39: unit tests only, with a synthetic ILD |
 | OQ21 | Do we use a simulated head, and how? | D25, D26: the head replaces the point mics, and the agent also hears ILD |
+| OQ22 | Does one reading still leave front/back unresolved with the 50 ms ILD window? | D41: yes. 78% continuous, 53% binned, dead ahead against dead behind 50% |

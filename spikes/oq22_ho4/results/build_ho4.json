@@ -1,0 +1,34 @@
+{
+ "table": "HO4",
+ "fs_hz": 48000,
+ "k": 200,
+ "build_seed": 138,
+ "seed_table_index": 8,
+ "burst_ms": 50,
+ "stored_response_ms": 110,
+ "shortcut": "images with direct travel time >= 110 ms switched off before compute_rir",
+ "early_max_order": 30,
+ "max_image_order_kept": 16,
+ "estimator": "pilot estimate() on the first 100 ms: onset 10% combined level - 0.5 ms; 5 ms Hann; GCC-PHAT 200 Hz-8 kHz, 16x, lag +/-1 ms, largest positive peak; ild_db = 5 ms Hann energy ratio; ild_w20/50/100 = rectangular [onset, onset + W), all frequencies",
+ "head": "MIT KEMAR normal pinna, interp_order=None",
+ "min_wall_clearance_m": 0.4500000000000002,
+ "nearest_sources_clearance_m": {
+  "30": 0.45,
+  "29": 0.472,
+  "31": 0.472,
+  "32": 0.536
+ },
+ "cpu_rir_s": 1062.466851,
+ "cpu_total_s": 1229.145714,
+ "images_kept_per_heading": 100047.0,
+ "peak_rss_gb_max": 1.038647296,
+ "wall_min_last_run": 4.447884334033491,
+ "materials": {
+  "floor": "microperforated_glass_sheets",
+  "ceiling": "microperforated_glass_sheets",
+  "west": "carpet_soft_10mm",
+  "east": "carpet_soft_10mm",
+  "south": "carpet_soft_10mm",
+  "north": "ceiling_metal_panel"
+ }
+}

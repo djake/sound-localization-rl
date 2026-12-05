@@ -1,0 +1,1707 @@
+{
+ "used_materials_excluded": [
+  "acoustical_plaster_25mm",
+  "audience_1_m2",
+  "audience_floor",
+  "blinds_half_open",
+  "blinds_open",
+  "carpet_6mm_closed_cell_foam",
+  "carpet_hairy",
+  "carpet_rubber_5mm",
+  "carpet_thin",
+  "chairs_unoccupied_plastic",
+  "chairs_upholstered_leather",
+  "cocos_fibre_roll_29mm",
+  "curtains_cotton_0.33",
+  "curtains_cotton_0.5",
+  "curtains_densely_woven",
+  "curtains_fabric",
+  "curtains_glass_mat",
+  "curtains_velvet",
+  "facing_brick",
+  "felt_5mm",
+  "hanging_absorber_panels_2",
+  "mineral_wool_50mm_40kgm3",
+  "perforated_veneered_chipboard",
+  "smooth_brickwork_10mm_pointing"
+ ],
+ "n_free_materials": 66,
+ "candidates": [
+  {
+   "key": "c0",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "ceiling_metal_panel",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "microperforated_glass_sheets",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 1.0116850369299355,
+   "rt60_broadband_s": 1.2989525094156162,
+   "by_octave": {
+    "125": 1.5961428164043099,
+    "250": 1.184212103153302,
+    "500": 0.2909793906632501,
+    "1000": 0.9308155767235184,
+    "2000": 1.2553720104846544,
+    "4000": 1.569573169848319,
+    "8000": 1.3366880057017352
+   },
+   "cpu_s": 2.258996,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.492,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.325,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c1",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "carpet_soft_10mm",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "microperforated_glass_sheets",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.9747474792403362,
+   "rt60_broadband_s": 1.8654185727200778,
+   "by_octave": {
+    "125": 1.829729041069117,
+    "250": 1.8171875481507378,
+    "500": 0.8368108735606699,
+    "1000": 0.4925615600688069,
+    "2000": 0.923472698613934,
+    "4000": 1.6461447847179342,
+    "8000": 1.8567107101763929
+   },
+   "cpu_s": 2.263546,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.277,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.325,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c4",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "ceiling_metal_panel",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "microperforated_glass_sheets",
+    "north": "ceiling_metal_panel"
+   },
+   "rt60_500_4k_s": 0.9814683260130085,
+   "rt60_broadband_s": 1.6611727646271004,
+   "by_octave": {
+    "125": 1.771737401527946,
+    "250": 0.6828856024424079,
+    "500": 0.2424652140838679,
+    "1000": 0.7703268606462571,
+    "2000": 1.1835634801004686,
+    "4000": 1.7295177492214404,
+    "8000": 1.736959236103679
+   },
+   "cpu_s": 2.2660150000000003,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.492,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.325,
+    "north": 0.492
+   }
+  },
+  {
+   "key": "c3",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "carpet_soft_10mm",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.7388828056217447,
+   "rt60_broadband_s": 1.1825249517203567,
+   "by_octave": {
+    "125": 1.8110592819180655,
+    "250": 1.92215257554557,
+    "500": 0.8529075471370615,
+    "1000": 0.51717847604165,
+    "2000": 0.7159965989140604,
+    "4000": 0.8694486003942064,
+    "8000": 1.2147359712853527
+   },
+   "cpu_s": 2.2835520000000002,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.325,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.277,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c2",
+   "materials": {
+    "floor": "chairs_wooden",
+    "ceiling": "chairs_wooden",
+    "west": "wooden_lining",
+    "east": "wooden_lining",
+    "south": "chairs_wooden",
+    "north": "wooden_lining"
+   },
+   "rt60_500_4k_s": 1.0365771706915807,
+   "rt60_broadband_s": 1.394143206429765,
+   "by_octave": {
+    "125": 1.155271423445983,
+    "250": 0.8385204210177086,
+    "500": 0.7387346976777721,
+    "1000": 0.9148311110439487,
+    "2000": 1.1266695000684437,
+    "4000": 1.3660733739761581,
+    "8000": 1.3515373046974615
+   },
+   "cpu_s": 2.2995639999999997,
+   "band_abs": {
+    "floor": 0.115,
+    "ceiling": 0.115,
+    "west": 0.135,
+    "east": 0.135,
+    "south": 0.115,
+    "north": 0.135
+   }
+  },
+  {
+   "key": "c6",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "ceiling_metal_panel",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "carpet_soft_10mm",
+    "north": "ceiling_metal_panel"
+   },
+   "rt60_500_4k_s": 0.5003502588830261,
+   "rt60_broadband_s": 0.7474247471219135,
+   "by_octave": {
+    "125": 1.8961213016739618,
+    "250": 1.9324948266049295,
+    "500": 0.7642723265294831,
+    "1000": 0.42506325581735027,
+    "2000": 0.4725904828890163,
+    "4000": 0.33947497029625484,
+    "8000": 0.30100737518177356
+   },
+   "cpu_s": 2.138875,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.492,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.277,
+    "north": 0.492
+   }
+  },
+  {
+   "key": "c5",
+   "materials": {
+    "floor": "chairs_wooden",
+    "ceiling": "wooden_lining",
+    "west": "chairs_wooden",
+    "east": "chairs_wooden",
+    "south": "wooden_lining",
+    "north": "chairs_wooden"
+   },
+   "rt60_500_4k_s": 1.0852295262406666,
+   "rt60_broadband_s": 1.1076562613293366,
+   "by_octave": {
+    "125": 2.39046384947684,
+    "250": 1.8682029127316988,
+    "500": 1.2171290920191806,
+    "1000": 0.9963936348490375,
+    "2000": 1.02103102440061,
+    "4000": 1.1063643536938377,
+    "8000": 1.0382925062751094
+   },
+   "cpu_s": 2.165444,
+   "band_abs": {
+    "floor": 0.115,
+    "ceiling": 0.135,
+    "west": 0.115,
+    "east": 0.115,
+    "south": 0.135,
+    "north": 0.115
+   }
+  },
+  {
+   "key": "c9",
+   "materials": {
+    "floor": "ceiling_metal_panel",
+    "ceiling": "ceiling_metal_panel",
+    "west": "ceiling_metal_panel",
+    "east": "ceiling_metal_panel",
+    "south": "carpet_soft_10mm",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 0.47583710917059263,
+   "rt60_broadband_s": 0.7069964521612166,
+   "by_octave": {
+    "125": 1.4986162143973911,
+    "250": 1.4566925674431161,
+    "500": 0.5503858195840168,
+    "1000": 0.39814051774381487,
+    "2000": 0.47676178680424,
+    "4000": 0.478060312550299,
+    "8000": 0.6007927348251039
+   },
+   "cpu_s": 2.115528,
+   "band_abs": {
+    "floor": 0.492,
+    "ceiling": 0.492,
+    "west": 0.492,
+    "east": 0.492,
+    "south": 0.277,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c7",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "carpet_soft_10mm",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.9689883723111998,
+   "rt60_broadband_s": 2.2092280262500763,
+   "by_octave": {
+    "125": 1.7006189140051855,
+    "250": 1.0802469104308026,
+    "500": 0.32035620458799985,
+    "1000": 0.6245581188716547,
+    "2000": 1.1300390997750216,
+    "4000": 1.8010000660101235,
+    "8000": 2.21289036585806
+   },
+   "cpu_s": 2.168515,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.325,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.277,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c8",
+   "materials": {
+    "floor": "wooden_lining",
+    "ceiling": "wooden_lining",
+    "west": "wooden_lining",
+    "east": "wooden_lining",
+    "south": "carpet_soft_10mm",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 0.9735627341757921,
+   "rt60_broadband_s": 1.4088717530872203,
+   "by_octave": {
+    "125": 1.5832276342564413,
+    "250": 1.4861330757303535,
+    "500": 0.6645441579847637,
+    "1000": 0.8146074038005282,
+    "2000": 1.0935483343353551,
+    "4000": 1.3215510405825213,
+    "8000": 1.3493425851905865
+   },
+   "cpu_s": 2.2048950000000005,
+   "band_abs": {
+    "floor": 0.135,
+    "ceiling": 0.135,
+    "west": 0.135,
+    "east": 0.135,
+    "south": 0.277,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c11",
+   "materials": {
+    "floor": "wooden_lining",
+    "ceiling": "chairs_wooden",
+    "west": "chairs_wooden",
+    "east": "chairs_wooden",
+    "south": "wooden_lining",
+    "north": "chairs_wooden"
+   },
+   "rt60_500_4k_s": 1.0856052255934356,
+   "rt60_broadband_s": 1.1074772905577186,
+   "by_octave": {
+    "125": 2.3928376256055834,
+    "250": 1.8704890168513642,
+    "500": 1.2171387013984192,
+    "1000": 0.9964689112555004,
+    "2000": 1.0207280246219588,
+    "4000": 1.1080852650978643,
+    "8000": 1.0381883070505145
+   },
+   "cpu_s": 2.165387,
+   "band_abs": {
+    "floor": 0.135,
+    "ceiling": 0.115,
+    "west": 0.115,
+    "east": 0.115,
+    "south": 0.135,
+    "north": 0.115
+   }
+  },
+  {
+   "key": "c10",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "ceiling_metal_panel",
+    "west": "ceiling_metal_panel",
+    "east": "ceiling_metal_panel",
+    "south": "microperforated_glass_sheets",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 0.42703329330483025,
+   "rt60_broadband_s": 0.6762380355029657,
+   "by_octave": {
+    "125": 1.5164618684779114,
+    "250": 0.5971814184109973,
+    "500": 0.18876236798643542,
+    "1000": 0.4256334578302119,
+    "2000": 0.5821836933843534,
+    "4000": 0.5115536540183203,
+    "8000": 0.5954044221751362
+   },
+   "cpu_s": 2.182861999999999,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.492,
+    "west": 0.492,
+    "east": 0.492,
+    "south": 0.325,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c13",
+   "materials": {
+    "floor": "wooden_lining",
+    "ceiling": "chairs_wooden",
+    "west": "chairs_wooden",
+    "east": "chairs_wooden",
+    "south": "wooden_lining",
+    "north": "chairs_wooden"
+   },
+   "rt60_500_4k_s": 1.0856052255934356,
+   "rt60_broadband_s": 1.1074772905577186,
+   "by_octave": {
+    "125": 2.3928376256055834,
+    "250": 1.8704890168513642,
+    "500": 1.2171387013984192,
+    "1000": 0.9964689112555004,
+    "2000": 1.0207280246219588,
+    "4000": 1.1080852650978643,
+    "8000": 1.0381883070505145
+   },
+   "cpu_s": 2.1583999999999994,
+   "band_abs": {
+    "floor": 0.135,
+    "ceiling": 0.115,
+    "west": 0.115,
+    "east": 0.115,
+    "south": 0.135,
+    "north": 0.115
+   }
+  },
+  {
+   "key": "c12",
+   "materials": {
+    "floor": "chairs_wooden",
+    "ceiling": "wooden_lining",
+    "west": "wooden_lining",
+    "east": "wooden_lining",
+    "south": "wooden_lining",
+    "north": "chairs_wooden"
+   },
+   "rt60_500_4k_s": 1.0175306044024128,
+   "rt60_broadband_s": 1.3431195932614077,
+   "by_octave": {
+    "125": 0.8700639147760383,
+    "250": 0.762340980986059,
+    "500": 0.7058371270865538,
+    "1000": 0.9219351700176888,
+    "2000": 1.12004836341124,
+    "4000": 1.3223017570941689,
+    "8000": 1.3049242569984303
+   },
+   "cpu_s": 2.163328000000001,
+   "band_abs": {
+    "floor": 0.115,
+    "ceiling": 0.135,
+    "west": 0.135,
+    "east": 0.135,
+    "south": 0.135,
+    "north": 0.115
+   }
+  },
+  {
+   "key": "c15",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "carpet_soft_10mm",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "microperforated_glass_sheets",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 0.5668681101991639,
+   "rt60_broadband_s": 1.4122551152276022,
+   "by_octave": {
+    "125": 1.816406969665723,
+    "250": 1.7900387689193162,
+    "500": 0.8400018597063694,
+    "1000": 0.456385274454419,
+    "2000": 0.5753776314106558,
+    "4000": 0.39570767522521144,
+    "8000": 0.35611546031620733
+   },
+   "cpu_s": 2.1946129999999995,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.277,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.325,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c16",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "microperforated_glass_sheets",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 0.747066918283843,
+   "rt60_broadband_s": 1.1812238740168375,
+   "by_octave": {
+    "125": 1.8112945914921146,
+    "250": 1.916391711258633,
+    "500": 0.8819340987782948,
+    "1000": 0.5176378692020531,
+    "2000": 0.7183596437023285,
+    "4000": 0.8703360614526954,
+    "8000": 1.2145360513575105
+   },
+   "cpu_s": 2.1760149999999996,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.325,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.325,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c19",
+   "materials": {
+    "floor": "wooden_lining",
+    "ceiling": "carpet_soft_10mm",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "wooden_lining",
+    "north": "wooden_lining"
+   },
+   "rt60_500_4k_s": 0.8844703550462152,
+   "rt60_broadband_s": 1.311610356698048,
+   "by_octave": {
+    "125": 1.9939532664483108,
+    "250": 1.9287284491021839,
+    "500": 0.6863600471331062,
+    "1000": 0.6732766924751259,
+    "2000": 0.9111740401057075,
+    "4000": 1.267070640470921,
+    "8000": 1.1301136970793597
+   },
+   "cpu_s": 2.2195199999999993,
+   "band_abs": {
+    "floor": 0.135,
+    "ceiling": 0.277,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.135,
+    "north": 0.135
+   }
+  },
+  {
+   "key": "c17",
+   "materials": {
+    "floor": "wooden_lining",
+    "ceiling": "carpet_soft_10mm",
+    "west": "wooden_lining",
+    "east": "wooden_lining",
+    "south": "wooden_lining",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 0.9923804665434315,
+   "rt60_broadband_s": 1.4675907193850368,
+   "by_octave": {
+    "125": 0.8003797467430112,
+    "250": 0.7529625953046729,
+    "500": 0.6148563033152863,
+    "1000": 0.7948129899536187,
+    "2000": 1.0813069691626485,
+    "4000": 1.478545603742172,
+    "8000": 1.4108800744422427
+   },
+   "cpu_s": 2.2392749999999992,
+   "band_abs": {
+    "floor": 0.135,
+    "ceiling": 0.277,
+    "west": 0.135,
+    "east": 0.135,
+    "south": 0.135,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c18",
+   "materials": {
+    "floor": "ceiling_metal_panel",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "carpet_soft_10mm",
+    "north": "ceiling_metal_panel"
+   },
+   "rt60_500_4k_s": 0.9578625629367223,
+   "rt60_broadband_s": 2.008148949902741,
+   "by_octave": {
+    "125": 1.7772515906340443,
+    "250": 0.6720753196984632,
+    "500": 0.21165921933954324,
+    "1000": 0.6876991442608948,
+    "2000": 1.1547276456771782,
+    "4000": 1.777364242469273,
+    "8000": 2.002813872838982
+   },
+   "cpu_s": 2.245241,
+   "band_abs": {
+    "floor": 0.492,
+    "ceiling": 0.325,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.277,
+    "north": 0.492
+   }
+  },
+  {
+   "key": "c20",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "carpet_soft_10mm",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "carpet_soft_10mm",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 1.03149869874299,
+   "rt60_broadband_s": 2.1809682788592495,
+   "by_octave": {
+    "125": 1.6835566037206113,
+    "250": 1.406879077946183,
+    "500": 0.6824143545152833,
+    "1000": 0.49538794594267355,
+    "2000": 1.0683946920194145,
+    "4000": 1.8797978024945883,
+    "8000": 2.336364834583305
+   },
+   "cpu_s": 2.2110900000000004,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.277,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.277,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c21",
+   "materials": {
+    "floor": "wooden_lining",
+    "ceiling": "chairs_wooden",
+    "west": "wooden_lining",
+    "east": "wooden_lining",
+    "south": "double_glazing_inside",
+    "north": "double_glazing_inside"
+   },
+   "rt60_500_4k_s": 1.091870994399975,
+   "rt60_broadband_s": 1.3079230328921612,
+   "by_octave": {
+    "125": 0.9472166307793504,
+    "250": 0.6073150209669285,
+    "500": 0.712315414199222,
+    "1000": 1.0792870007158926,
+    "2000": 1.2404305433495488,
+    "4000": 1.335451019335236,
+    "8000": 1.2848347391999666
+   },
+   "cpu_s": 2.2074429999999996,
+   "band_abs": {
+    "floor": 0.135,
+    "ceiling": 0.115,
+    "west": 0.135,
+    "east": 0.135,
+    "south": 0.095,
+    "north": 0.095
+   }
+  },
+  {
+   "key": "c22",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "carpet_soft_10mm",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "microperforated_glass_sheets",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.9747474792403362,
+   "rt60_broadband_s": 1.8654185727200778,
+   "by_octave": {
+    "125": 1.829729041069117,
+    "250": 1.8171875481507378,
+    "500": 0.8368108735606699,
+    "1000": 0.4925615600688069,
+    "2000": 0.923472698613934,
+    "4000": 1.6461447847179342,
+    "8000": 1.8567107101763929
+   },
+   "cpu_s": 2.1731730000000002,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.277,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.325,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c23",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "carpet_soft_10mm",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 1.0104566862920334,
+   "rt60_broadband_s": 1.627375870228727,
+   "by_octave": {
+    "125": 1.6885197858309557,
+    "250": 1.5803578800687759,
+    "500": 0.6276596356437927,
+    "1000": 0.7187260724982721,
+    "2000": 1.148993065212479,
+    "4000": 1.5464479718135906,
+    "8000": 1.5421595578177252
+   },
+   "cpu_s": 2.1892329999999998,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.325,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.277,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c25",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "microperforated_glass_sheets",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.9474604495535204,
+   "rt60_broadband_s": 1.319648911632971,
+   "by_octave": {
+    "125": 1.824929163328589,
+    "250": 1.9561935282794267,
+    "500": 0.8364153296596561,
+    "1000": 0.6579676035311857,
+    "2000": 0.9786064700422193,
+    "4000": 1.31685239498102,
+    "8000": 1.2607060810681445
+   },
+   "cpu_s": 2.2175899999999995,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.325,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.325,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c26",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "carpet_soft_10mm",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 0.7837253960684935,
+   "rt60_broadband_s": 1.2012258876382331,
+   "by_octave": {
+    "125": 1.7760249525198328,
+    "250": 1.6304074912646858,
+    "500": 1.10375939962646,
+    "1000": 0.4908604637964367,
+    "2000": 0.670676084780268,
+    "4000": 0.8696056360708089,
+    "8000": 1.2868011015137382
+   },
+   "cpu_s": 2.187090999999999,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.325,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.277,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c27",
+   "materials": {
+    "floor": "wooden_lining",
+    "ceiling": "double_glazing_inside",
+    "west": "double_glazing_inside",
+    "east": "double_glazing_inside",
+    "south": "chairs_wooden",
+    "north": "double_glazing_inside"
+   },
+   "rt60_500_4k_s": 1.1796986293804212,
+   "rt60_broadband_s": 1.2782419418474813,
+   "by_octave": {
+    "125": 1.385792725042112,
+    "250": 0.777467775788648,
+    "500": 0.8781084393671793,
+    "1000": 1.1918201116899048,
+    "2000": 1.3123958075569886,
+    "4000": 1.3364701589076131,
+    "8000": 1.2738233011881603
+   },
+   "cpu_s": 2.1894589999999994,
+   "band_abs": {
+    "floor": 0.135,
+    "ceiling": 0.095,
+    "west": 0.095,
+    "east": 0.095,
+    "south": 0.115,
+    "north": 0.095
+   }
+  },
+  {
+   "key": "c28",
+   "materials": {
+    "floor": "chairs_wooden",
+    "ceiling": "chairs_wooden",
+    "west": "chairs_wooden",
+    "east": "chairs_wooden",
+    "south": "wooden_lining",
+    "north": "chairs_wooden"
+   },
+   "rt60_500_4k_s": 1.0713432028476833,
+   "rt60_broadband_s": 1.1817650887523579,
+   "by_octave": {
+    "125": 2.3248735243595027,
+    "250": 1.7000600737697427,
+    "500": 1.1301760420478373,
+    "1000": 0.9900250770210572,
+    "2000": 1.026519409751026,
+    "4000": 1.1386522825708127,
+    "8000": 1.0654009549808248
+   },
+   "cpu_s": 2.1651640000000008,
+   "band_abs": {
+    "floor": 0.115,
+    "ceiling": 0.115,
+    "west": 0.115,
+    "east": 0.115,
+    "south": 0.135,
+    "north": 0.115
+   }
+  },
+  {
+   "key": "c29",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "carpet_soft_10mm",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "microperforated_glass_sheets",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 1.027595608201552,
+   "rt60_broadband_s": 1.570377694322215,
+   "by_octave": {
+    "125": 1.710432763560347,
+    "250": 1.1283356564766687,
+    "500": 0.31953431930625076,
+    "1000": 0.8365626644932194,
+    "2000": 1.237071908885007,
+    "4000": 1.7172135401217306,
+    "8000": 1.6139772567722135
+   },
+   "cpu_s": 2.1890400000000003,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.277,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.325,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c30",
+   "materials": {
+    "floor": "double_glazing_inside",
+    "ceiling": "wooden_lining",
+    "west": "double_glazing_inside",
+    "east": "double_glazing_inside",
+    "south": "chairs_wooden",
+    "north": "wooden_lining"
+   },
+   "rt60_500_4k_s": 1.1705356451562003,
+   "rt60_broadband_s": 1.2820307365477293,
+   "by_octave": {
+    "125": 1.19296677631145,
+    "250": 0.7866527094657922,
+    "500": 0.821676561050202,
+    "1000": 1.1677497028585813,
+    "2000": 1.3419624533220358,
+    "4000": 1.3507538633939822,
+    "8000": 1.2793814931567042
+   },
+   "cpu_s": 2.199316999999999,
+   "band_abs": {
+    "floor": 0.095,
+    "ceiling": 0.135,
+    "west": 0.095,
+    "east": 0.095,
+    "south": 0.115,
+    "north": 0.135
+   }
+  },
+  {
+   "key": "c31",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "carpet_soft_10mm",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "microperforated_glass_sheets",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 0.9799341209632367,
+   "rt60_broadband_s": 2.184800691326007,
+   "by_octave": {
+    "125": 1.6969202583430774,
+    "250": 0.967053895480668,
+    "500": 0.3732765723775032,
+    "1000": 0.5405469642960996,
+    "2000": 1.1030645694186536,
+    "4000": 1.9028483777606904,
+    "8000": 2.294194916044537
+   },
+   "cpu_s": 2.1886329999999994,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.277,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.325,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c32",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "carpet_soft_10mm",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "carpet_soft_10mm",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 1.0364358506961882,
+   "rt60_broadband_s": 2.2302722362962193,
+   "by_octave": {
+    "125": 1.6882109996610484,
+    "250": 1.6088055618627433,
+    "500": 0.6362779548297626,
+    "1000": 0.5504005801871718,
+    "2000": 1.1013922770072095,
+    "4000": 1.8576725907606086,
+    "8000": 2.304476387113544
+   },
+   "cpu_s": 2.129399000000001,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.277,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.277,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c34",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "ceiling_metal_panel",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "ceiling_metal_panel",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.972734806961125,
+   "rt60_broadband_s": 1.9859339416861754,
+   "by_octave": {
+    "125": 1.77036665532927,
+    "250": 0.6237393155593437,
+    "500": 0.21423670708651849,
+    "1000": 0.6757964281978469,
+    "2000": 1.1485237819150207,
+    "4000": 1.852382310645114,
+    "8000": 2.035046994925517
+   },
+   "cpu_s": 2.1653230000000008,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.492,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.492,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c35",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "carpet_soft_10mm",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "carpet_soft_10mm",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.982186980927048,
+   "rt60_broadband_s": 2.197081342793745,
+   "by_octave": {
+    "125": 1.7008729659699244,
+    "250": 1.0962557123340426,
+    "500": 0.321535397951776,
+    "1000": 0.6232374885654557,
+    "2000": 1.1256081259850008,
+    "4000": 1.85836691120596,
+    "8000": 2.2408663321754814
+   },
+   "cpu_s": 2.1745750000000026,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.277,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.277,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c36",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "carpet_soft_10mm",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.7388828056217447,
+   "rt60_broadband_s": 1.1825249517203567,
+   "by_octave": {
+    "125": 1.8110592819180655,
+    "250": 1.92215257554557,
+    "500": 0.8529075471370615,
+    "1000": 0.51717847604165,
+    "2000": 0.7159965989140604,
+    "4000": 0.8694486003942064,
+    "8000": 1.2147359712853527
+   },
+   "cpu_s": 2.1749150000000004,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.325,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.277,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c37",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "carpet_soft_10mm",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "microperforated_glass_sheets",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.9747474792403362,
+   "rt60_broadband_s": 1.8654185727200778,
+   "by_octave": {
+    "125": 1.829729041069117,
+    "250": 1.8171875481507378,
+    "500": 0.8368108735606699,
+    "1000": 0.4925615600688069,
+    "2000": 0.923472698613934,
+    "4000": 1.6461447847179342,
+    "8000": 1.8567107101763929
+   },
+   "cpu_s": 2.1773339999999983,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.277,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.325,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c38",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "microperforated_glass_sheets",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 0.9474650622059206,
+   "rt60_broadband_s": 1.5533335544018363,
+   "by_octave": {
+    "125": 1.700287946490144,
+    "250": 1.1603094979380726,
+    "500": 0.3267145703749644,
+    "1000": 0.8039315668199395,
+    "2000": 1.1439509291287522,
+    "4000": 1.5152631825000267,
+    "8000": 1.4842961172095441
+   },
+   "cpu_s": 2.1757549999999988,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.325,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.325,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c39",
+   "materials": {
+    "floor": "chairs_wooden",
+    "ceiling": "chairs_wooden",
+    "west": "wooden_lining",
+    "east": "wooden_lining",
+    "south": "chairs_wooden",
+    "north": "chairs_wooden"
+   },
+   "rt60_500_4k_s": 1.0871449988116706,
+   "rt60_broadband_s": 1.4290708432811665,
+   "by_octave": {
+    "125": 1.8421231787629349,
+    "250": 1.3538429281802329,
+    "500": 0.9224011966796357,
+    "1000": 0.9435513733013359,
+    "2000": 1.1124438311391909,
+    "4000": 1.3701835941265201,
+    "8000": 1.374181918988601
+   },
+   "cpu_s": 2.2105840000000008,
+   "band_abs": {
+    "floor": 0.115,
+    "ceiling": 0.115,
+    "west": 0.135,
+    "east": 0.135,
+    "south": 0.115,
+    "north": 0.115
+   }
+  },
+  {
+   "key": "c40",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "wooden_lining",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "carpet_soft_10mm",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 0.5576626720872435,
+   "rt60_broadband_s": 1.4205169278219294,
+   "by_octave": {
+    "125": 1.7567746555471295,
+    "250": 1.6531318722928243,
+    "500": 0.8982463485606387,
+    "1000": 0.4895479357995454,
+    "2000": 0.49707078151427087,
+    "4000": 0.34578562247451944,
+    "8000": 0.2677770095053737
+   },
+   "cpu_s": 2.1984790000000025,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.135,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.277,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c41",
+   "materials": {
+    "floor": "wooden_lining",
+    "ceiling": "chairs_wooden",
+    "west": "double_glazing_inside",
+    "east": "double_glazing_inside",
+    "south": "wooden_lining",
+    "north": "chairs_wooden"
+   },
+   "rt60_500_4k_s": 1.206753005775675,
+   "rt60_broadband_s": 1.3733190334174528,
+   "by_octave": {
+    "125": 1.1974314335058982,
+    "250": 0.7421022875375252,
+    "500": 0.7986594310440103,
+    "1000": 1.1735889953337577,
+    "2000": 1.4124684015311713,
+    "4000": 1.4422951951937608,
+    "8000": 1.3686229095827134
+   },
+   "cpu_s": 2.2037569999999995,
+   "band_abs": {
+    "floor": 0.135,
+    "ceiling": 0.115,
+    "west": 0.095,
+    "east": 0.095,
+    "south": 0.135,
+    "north": 0.115
+   }
+  },
+  {
+   "key": "c43",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "carpet_soft_10mm",
+    "north": "ceiling_metal_panel"
+   },
+   "rt60_500_4k_s": 0.7111129558850592,
+   "rt60_broadband_s": 1.2116325837199025,
+   "by_octave": {
+    "125": 1.9910003335222806,
+    "250": 1.9833131878313708,
+    "500": 0.8099866626963201,
+    "1000": 0.4849368699758754,
+    "2000": 0.67697229871224,
+    "4000": 0.8725559921558014,
+    "8000": 1.2490641081946277
+   },
+   "cpu_s": 2.2053220000000024,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.325,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.277,
+    "north": 0.492
+   }
+  },
+  {
+   "key": "c44",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "microperforated_glass_sheets",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 0.5863192627968661,
+   "rt60_broadband_s": 1.2519277692372763,
+   "by_octave": {
+    "125": 1.8175792485745286,
+    "250": 1.9706518726656577,
+    "500": 0.8699316286886174,
+    "1000": 0.46216728219396375,
+    "2000": 0.5824460767797515,
+    "4000": 0.43073206352513194,
+    "8000": 0.3721637142801311
+   },
+   "cpu_s": 2.162343,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.325,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.325,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c47",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "carpet_soft_10mm",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "microperforated_glass_sheets",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 0.5668681101991639,
+   "rt60_broadband_s": 1.4122551152276022,
+   "by_octave": {
+    "125": 1.816406969665723,
+    "250": 1.7900387689193162,
+    "500": 0.8400018597063694,
+    "1000": 0.456385274454419,
+    "2000": 0.5753776314106558,
+    "4000": 0.39570767522521144,
+    "8000": 0.35611546031620733
+   },
+   "cpu_s": 2.161323999999997,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.277,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.325,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c46",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "carpet_soft_10mm",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.7388828056217447,
+   "rt60_broadband_s": 1.1825249517203567,
+   "by_octave": {
+    "125": 1.8110592819180655,
+    "250": 1.92215257554557,
+    "500": 0.8529075471370615,
+    "1000": 0.51717847604165,
+    "2000": 0.7159965989140604,
+    "4000": 0.8694486003942064,
+    "8000": 1.2147359712853527
+   },
+   "cpu_s": 2.17539,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.325,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.277,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c48",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "carpet_soft_10mm",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "microperforated_glass_sheets",
+    "north": "carpet_soft_10mm"
+   },
+   "rt60_500_4k_s": 0.9799341209632367,
+   "rt60_broadband_s": 2.184800691326007,
+   "by_octave": {
+    "125": 1.6969202583430774,
+    "250": 0.967053895480668,
+    "500": 0.3732765723775032,
+    "1000": 0.5405469642960996,
+    "2000": 1.1030645694186536,
+    "4000": 1.9028483777606904,
+    "8000": 2.294194916044537
+   },
+   "cpu_s": 2.191779999999998,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.277,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.325,
+    "north": 0.277
+   }
+  },
+  {
+   "key": "c49",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "microperforated_glass_sheets",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.9728573946129412,
+   "rt60_broadband_s": 1.8870378125574483,
+   "by_octave": {
+    "125": 1.8298734877552354,
+    "250": 2.0135389942454807,
+    "500": 0.8387635985662077,
+    "1000": 0.5286671832601478,
+    "2000": 0.9468482846491674,
+    "4000": 1.577150511976242,
+    "8000": 1.873046130593767
+   },
+   "cpu_s": 2.1721840000000014,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.325,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.325,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c51",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "carpet_soft_10mm",
+    "west": "wooden_lining",
+    "east": "wooden_lining",
+    "south": "carpet_soft_10mm",
+    "north": "wooden_lining"
+   },
+   "rt60_500_4k_s": 0.9882749684693335,
+   "rt60_broadband_s": 1.4020479643709276,
+   "by_octave": {
+    "125": 0.9249115699511052,
+    "250": 0.8265661002357841,
+    "500": 0.6223154007448739,
+    "1000": 0.7793578975213887,
+    "2000": 1.0712745519219995,
+    "4000": 1.480152023689072,
+    "8000": 1.3230634730649373
+   },
+   "cpu_s": 2.198402999999999,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.277,
+    "west": 0.135,
+    "east": 0.135,
+    "south": 0.277,
+    "north": 0.135
+   }
+  },
+  {
+   "key": "c53",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "microperforated_glass_sheets",
+    "east": "microperforated_glass_sheets",
+    "south": "carpet_soft_10mm",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.9458065574880418,
+   "rt60_broadband_s": 1.5499671920593263,
+   "by_octave": {
+    "125": 1.7003172630911843,
+    "250": 1.165769676972479,
+    "500": 0.3265007316520841,
+    "1000": 0.8040416409859259,
+    "2000": 1.1458673124399152,
+    "4000": 1.5068165448742419,
+    "8000": 1.4783302095259758
+   },
+   "cpu_s": 2.1843830000000004,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.325,
+    "west": 0.325,
+    "east": 0.325,
+    "south": 0.277,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c52",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "microperforated_glass_sheets",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.9728573946129412,
+   "rt60_broadband_s": 1.8870378125574483,
+   "by_octave": {
+    "125": 1.8298734877552354,
+    "250": 2.0135389942454807,
+    "500": 0.8387635985662077,
+    "1000": 0.5286671832601478,
+    "2000": 0.9468482846491674,
+    "4000": 1.577150511976242,
+    "8000": 1.873046130593767
+   },
+   "cpu_s": 2.2125970000000024,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.325,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.325,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c55",
+   "materials": {
+    "floor": "microperforated_glass_sheets",
+    "ceiling": "ceiling_metal_panel",
+    "west": "ceiling_metal_panel",
+    "east": "ceiling_metal_panel",
+    "south": "microperforated_glass_sheets",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.8417544727813109,
+   "rt60_broadband_s": 1.4806785698519733,
+   "by_octave": {
+    "125": 1.465741957891886,
+    "250": 0.5953393313950553,
+    "500": 0.1843746087281691,
+    "1000": 0.6334548374460995,
+    "2000": 1.004384269705724,
+    "4000": 1.544804175245251,
+    "8000": 1.5409454995634158
+   },
+   "cpu_s": 2.179487999999999,
+   "band_abs": {
+    "floor": 0.325,
+    "ceiling": 0.492,
+    "west": 0.492,
+    "east": 0.492,
+    "south": 0.325,
+    "north": 0.325
+   }
+  },
+  {
+   "key": "c54",
+   "materials": {
+    "floor": "chairs_wooden",
+    "ceiling": "double_glazing_inside",
+    "west": "chairs_wooden",
+    "east": "chairs_wooden",
+    "south": "wooden_lining",
+    "north": "wooden_lining"
+   },
+   "rt60_500_4k_s": 1.0953723774098165,
+   "rt60_broadband_s": 1.2074597065851926,
+   "by_octave": {
+    "125": 2.435175871555371,
+    "250": 1.9995199918142927,
+    "500": 1.1942462371372646,
+    "1000": 0.972942505866897,
+    "2000": 1.0299747751109591,
+    "4000": 1.1843259915241449,
+    "8000": 1.1375347103673625
+   },
+   "cpu_s": 2.1909799999999997,
+   "band_abs": {
+    "floor": 0.115,
+    "ceiling": 0.095,
+    "west": 0.115,
+    "east": 0.115,
+    "south": 0.135,
+    "north": 0.135
+   }
+  },
+  {
+   "key": "c56",
+   "materials": {
+    "floor": "wood_16mm",
+    "ceiling": "chairs_wooden",
+    "west": "wooden_lining",
+    "east": "wooden_lining",
+    "south": "lead_glazing",
+    "north": "double_glazing_inside"
+   },
+   "rt60_500_4k_s": 1.0916409794240958,
+   "rt60_broadband_s": 1.3218083086877535,
+   "by_octave": {
+    "125": 0.7670374341026341,
+    "250": 0.7307758285506905,
+    "500": 0.7579041917197737,
+    "1000": 1.0494029630215773,
+    "2000": 1.2236783026070321,
+    "4000": 1.3355784603479997,
+    "8000": 1.2949827540016106
+   },
+   "cpu_s": 2.092357,
+   "band_abs": {
+    "floor": 0.085,
+    "ceiling": 0.115,
+    "west": 0.135,
+    "east": 0.135,
+    "south": 0.085,
+    "north": 0.095
+   }
+  },
+  {
+   "key": "c57",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "wooden_lining",
+    "west": "wooden_lining",
+    "east": "wooden_lining",
+    "south": "carpet_soft_10mm",
+    "north": "wooden_lining"
+   },
+   "rt60_500_4k_s": 0.9847357178539073,
+   "rt60_broadband_s": 1.4866438879829496,
+   "by_octave": {
+    "125": 0.801600361824189,
+    "250": 0.7518115163614579,
+    "500": 0.6152654397655177,
+    "1000": 0.7975612785238873,
+    "2000": 1.0880280222342398,
+    "4000": 1.4380881308919848,
+    "8000": 1.4277584476692486
+   },
+   "cpu_s": 2.064467999999998,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.135,
+    "west": 0.135,
+    "east": 0.135,
+    "south": 0.277,
+    "north": 0.135
+   }
+  },
+  {
+   "key": "c58",
+   "materials": {
+    "floor": "wooden_lining",
+    "ceiling": "chairs_wooden",
+    "west": "chairs_wooden",
+    "east": "chairs_wooden",
+    "south": "chairs_wooden",
+    "north": "double_glazing_inside"
+   },
+   "rt60_500_4k_s": 1.1239803812608493,
+   "rt60_broadband_s": 1.120295688923067,
+   "by_octave": {
+    "125": 2.256573406237374,
+    "250": 1.9195244915077245,
+    "500": 1.2206611184470708,
+    "1000": 1.0562228474413033,
+    "2000": 1.0799079873448423,
+    "4000": 1.1391295718101806,
+    "8000": 1.0511763700969885
+   },
+   "cpu_s": 2.0615950000000005,
+   "band_abs": {
+    "floor": 0.135,
+    "ceiling": 0.115,
+    "west": 0.115,
+    "east": 0.115,
+    "south": 0.115,
+    "north": 0.095
+   }
+  },
+  {
+   "key": "c59",
+   "materials": {
+    "floor": "carpet_soft_10mm",
+    "ceiling": "microperforated_glass_sheets",
+    "west": "carpet_soft_10mm",
+    "east": "carpet_soft_10mm",
+    "south": "microperforated_glass_sheets",
+    "north": "microperforated_glass_sheets"
+   },
+   "rt60_500_4k_s": 0.9728573946129412,
+   "rt60_broadband_s": 1.8870378125574483,
+   "by_octave": {
+    "125": 1.8298734877552354,
+    "250": 2.0135389942454807,
+    "500": 0.8387635985662077,
+    "1000": 0.5286671832601478,
+    "2000": 0.9468482846491674,
+    "4000": 1.577150511976242,
+    "8000": 1.873046130593767
+   },
+   "cpu_s": 2.070221,
+   "band_abs": {
+    "floor": 0.277,
+    "ceiling": 0.325,
+    "west": 0.277,
+    "east": 0.277,
+    "south": 0.325,
+    "north": 0.325
+   }
+  }
+ ],
+ "cpu_min": 1.965996,
+ "wall_min": 0.4363643069499327
+}
