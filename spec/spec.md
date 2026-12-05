@@ -30,7 +30,7 @@ This is the one document that describes what we are building. It holds only what
 
 We are building a simulated head that can turn left and right, and training reinforcement learning agents to find a sound source with it. On each step the agent hears two numbers: the **interaural time difference (ITD)**, the difference in when the sound reaches each ear, and the **interaural level difference (ILD)**, the difference in how loud it is at each ear. A sound dead ahead and its mirror image dead behind give the same readings, so the agent has to turn its head to tell them apart. We want to know whether RL agents learn when and how to turn on their own, how their behavior changes as the readings get noisier, and whether echoier rooms make the task harder.
 
-The paper is about the localization behavior. We train two algorithms, tabular Q-learning and SARSA, and compare them along the way, but the comparison is not the headline (⚠ OQ1: to be confirmed with the teaching team). AI agents write the code, including the learning algorithms, and the team reviews every piece (D43).
+The paper is about the localization behavior. We train two algorithms, tabular Q-learning and SARSA. One section of the report compares them, with their sensitivity to the learning rate and exploration rate; the rest of the report shows one featured agent (§2, D44). AI agents write the code, including the learning algorithms, and the team reviews every piece (D43).
 
 **How the system works, in one paragraph:** A room simulator (pyroomacoustics) produces what each ear of a measured dummy head (the MIT KEMAR) records for every combination of head direction and source direction. Two signal-processing steps turn each pair of recordings into readings: GCC-PHAT on the first 5 ms of sound gives the ITD, and the energy ratio over the first 50 ms gives the ILD. We do this once per room and store the results in a table. Training draws one of four rooms with different wall materials for each episode. Each step looks up a stored reading, adds a controlled amount of random noise to each number, and gives the pair to the agent. This keeps training fast enough to run many seeds on a laptop.
 
@@ -42,7 +42,7 @@ The paper is about the localization behavior. We train two algorithms, tabular Q
 
 | ID | Hypothesis |
 |---|---|
-| **H1** | In low noise, the learning agents match the best hand-written rule at that noise level (§4.9) and beat the no-memory rule. ⚠ OQ17 |
+| **H1** | In low noise, the learning agents come close to the best hand-written rule at that noise level (§4.9) and beat the no-memory rule. Reported as the paired difference in return with its 95% interval, not as pass or fail (D45). |
 | **H2** | Agents turn to settle front versus back when a reading is ambiguous, and turn less where the level cue already settles it. Measured on the starts within 18° of directly ahead and directly behind (§4.8). |
 | **H3** | As noise increases, agents listen more, and they lose less performance than the fixed hand-written rules. |
 | **H4** | Policies keep their performance in held-out rooms they have never trained in (§4.2). |
@@ -50,7 +50,7 @@ The paper is about the localization behavior. We train two algorithms, tabular Q
 
 **Strategy analysis.** Search strategy (e.g. moving toward the sound) is covered in the analysis of H2 and H3: the mix of actions, typical trajectories, and how both shift with noise.
 
-**Algorithm comparison.** Each hypothesis is examined for both algorithms. How sensitive each is to its learning rate and exploration rate is reported as one figure (E4).
+**Algorithm comparison (D44).** One section of the report covers hyperparameters and the comparison: the E4 heatmaps, and Q-learning against SARSA on learning curves and on return across noise levels. The rest of the report shows one **featured agent**, chosen before any test result is seen: SARSA at its E4 setting, unless Q-learning's median validation return at base noise is higher by more than the larger of the two algorithms' seed spreads (interquartile ranges). Both algorithms still run in every experiment; the other one appears in the comparison section and the appendix. H5's test still requires both to pass (§4.8).
 
 ## 3. Experiments and scope
 
@@ -64,7 +64,7 @@ The paper is about the localization behavior. We train two algorithms, tabular Q
 | **E1** | Base condition | Agents vs. baselines at base noise, trained on T1–T4, scored in each training room | H1, H2 |
 | **E2** | Noise sweep | Noise level σ (5 values, §4.4), scored in each training room | H3, H5, strategy analysis |
 | **E3** | Room transfer | Policies from E1 and E2, evaluated in the held-out rooms with no retraining | H4 |
-| **E4** | Learning-rate and exploration grid | Starting learning rate × starting exploration rate, at base noise, for both algorithms (§4.10) | Sets the values used in E1–E3. Reported as one sensitivity heatmap, not a headline. |
+| **E4** | Learning-rate and exploration grid | Starting learning rate × starting exploration rate, at base noise, for both algorithms (§4.10) | Sets the values used in E1–E3. Reported in the algorithm comparison section (§2). |
 
 Training draws one of four rooms with different wall materials for each episode (§4.2). There is no separate reverb sweep: the rooms span measured RT60 0.19–0.72 s.
 
@@ -72,7 +72,7 @@ Training draws one of four rooms with different wall materials for each episode 
 
 | ID | Stretch goal | Notes |
 |---|---|---|
-| **S1** | Moving source | ⚠ OQ10 |
+| ~~S1~~ | ~~Moving source~~ | Dropped (D48). The ID is retired. |
 | ~~S2~~ | ~~Hardware: a physical two-mic head~~ | Dropped (D27). The ID is retired. |
 | **S3** | Monaural agent with a directional microphone | |
 | **S4** | Marco Polo (multi-agent) | |
@@ -88,7 +88,9 @@ Training draws one of four rooms with different wall materials for each episode 
 | Live room simulation during training | About 1,000× slower per step. Training draws from four precomputed room tables instead (D28). |
 | Hardware | Dropped (D27). |
 | Sounds other than white noise | The core uses a 50 ms white-noise burst (D40). |
-| Algorithms other than tabular Q-learning and SARSA | D29. |
+| Algorithms other than tabular Q-learning and SARSA | D29, kept tight by D44. Can be revisited by a new decision: tabular variants need no design change; function-approximation methods need their own features, policy format, and grid. |
+| A moving source | D48. |
+| Harder acoustic conditions (farther source, other sounds) | D47. The ~5-point room effect at the current settings stands. |
 
 ### 3.4 What the experiments require from the code
 
@@ -119,7 +121,7 @@ Every setting of the problem, with its default value.
 - **θ** is the source azimuth and **ĥ_t** is the head's heading at step t, both in the room's frame.
 - **φ_t = wrap(θ − ĥ_t)** ∈ (−π, π] is the source direction relative to the nose. φ > 0 means the source is to the left.
 - **ITD = t_right − t_left**, in µs. A source on the left gives a **positive** ITD. The point-mic reference model is τ(φ) = (b/c)·sin φ.
-  ⚠ The calibration spike script and the old `sim/` code use the opposite sign. New code follows this document.
+  The calibration spike script uses the opposite sign. New code follows this document.
 - **ILD = 10·log10(E_left / E_right)**, in dB, where E is the energy at each ear over the ILD window. A source on the left gives a **positive** ILD.
 
 ### 4.2 World and geometry
@@ -137,7 +139,7 @@ Every setting of the problem, with its default value.
 | Receiver | Simulated head: MIT KEMAR (§4.12) | D25 | Point mics (b = 0.18 m) remain a table-builder setting, used for AT1 and tests only. |
 | Source distance | 1.75 m from head center, at ear height | D10 | Horizontal plane only. Every room must leave a minimum clearance between the source circle and the walls ([acoustic_table.md](components/acoustic_table.md)). |
 | Source azimuth grid | 40 values, 9° apart, **on the same grid as the headings** | D14 | |
-| Source motion | Static within an episode | P | Moving source is S1. |
+| Source motion | Static within an episode | P, D48 | A moving source is out of scope. |
 | Speed of sound c | 343 m/s | — | |
 
 **Rooms.** Size 6 × 5 × 3 m and head at (2.6, 2.2, 1.2) m unless stated. Wall names are pyroomacoustics material names. West and east walls share a material.
@@ -267,7 +269,7 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 |---|---|---|---|
 | A. Proposal | (ITD bin of o_t, ITD bin of o_{t−1} or none, previous action or none) | 120 entries, 80 can occur (declare is never a previous action) | Not core. Learned to match the check rule fastest but did not learn to listen more under noise (Learning pilot). |
 | B. Evidence summary | Option B above without the ILD part | 360 entries, 220 can occur | The ITD-only comparison point. The only memory that learned to listen more as noise rose (Learning pilot). |
-| S1 | Current ITD bin plus a "have I turned?" bit | 10 | Dropped: unreliable in the Learning pilot. |
+| Minimal | Current ITD bin plus a "have I turned?" bit | 10 | Dropped: unreliable in the Learning pilot. |
 
 ### 4.8 Evaluation
 
@@ -279,9 +281,9 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 | Checkpoint choice | Chosen on validation, reported on test | D37 | Validation is shared by every run, so a score chosen on it is optimistic. |
 | Hand-written rules | Scored on the same test episodes as the agents | D35 | The success bar compares like with like. |
 | Completion | The agent declares within one turn of the source (Δθ ≤ 9°) | P | Timeouts and wider misses count as failures. The timeout rate is reported separately. |
-| Primary metrics | Completion rate · learning curve (greedy validation return vs. training episodes, mean and spread across seeds) · fraction of oracle return | P, D8 | |
+| Primary metrics | **Return** (and fraction of oracle return) · learning curve (greedy validation return vs. training episodes, median and spread across seeds) · completion rate | P, D8, D45 | Return leads; completion is reported beside it. |
 | Secondary metrics | Angular error at declaration · steps before declaring · fraction of steps spent listening · completion and listens by starting direction and by room | P, D20, HW3 | The by-direction breakdown shows front–back failures. H2 uses the starts within 18° of directly ahead and directly behind, **broken down by room**: whether ILD settles a start one turn from dead behind depends on the room (it reads centered in echoey rooms, off-center echo-free). |
-| Success, base condition | At least 99% completion, a learning curve that levels off, and a return that matches the best hand-written rule (§4.9) within a margin still to be set | P, D35 | ⚠ OQ17 |
+| Success, base condition | At least 99% completion and a learning curve that levels off. Return is **compared** with the best hand-written rule (§4.9) as the paired difference per seed on the same test episodes, median and 95% interval, with no pass/fail margin. | P, D35, D45 | |
 | Room-effect test (H5) | Fixed before the final runs. At σ_ITD = 80 µs, with ≥ 20 seeds per algorithm, the paired gap between the echo-free room and the echoiest training room (T4) on the same test episodes. H5 holds if the 95% confidence interval over seeds excludes zero **for both algorithms**. The rank correlation between room score and RT60 is reported alongside. | D31, New | The ILD window spike found a gap of +5.3 points (SARSA), positive in all 8 seeds, rank correlation −0.96. |
 
 ### 4.9 Baselines
@@ -425,30 +427,7 @@ These keep their AT numbers but are written out in the component file they belon
 
 When a question is resolved: update the affected section above, add a line to [decisions.md](decisions.md), and move the question to the Resolved list at the bottom.
 
-| ID | Question | Owner | Needed before |
-|---|---|---|---|
-| OQ1 | How central should the algorithm comparison be? | TBD (ask teaching team) | Writing the report |
-| OQ6 | Are harder acoustic conditions needed? | TBD | Freezing §3 |
-| OQ10 | Moving source design | TBD | Starting S1 |
-| OQ12 | What to do with the old `sim/` code? | Jake | First code PR |
-| OQ17 | What margin counts as matching the best rule, and which metric leads? | TBD | Running E1 |
-
-### OQ1. How central should the algorithm comparison be?
-We train two algorithms (D29) and report how sensitive each is to its settings (E4), with the focus on the localization hypotheses. We need to confirm what the course expects.
-
-### OQ6. Are harder acoustic conditions needed?
-With the 50 ms ILD window the rooms give graded difficulty, but the effect is modest: about 5 points between the echo-free room and T4 at σ = 80 µs (ILD window). If the team wants a bigger spread, the strongest lever is likely a farther source, past the distance at which direct sound and echoes are equally loud (about 0.85 m in the training room). That needs new tables: about 45 core-minutes per room with a single absorption value, about 2 core-hours with materials. Room size alone looks weak: HO3, the smaller room, lost less ILD than T2 at the same RT60. Avoid claiming "echoes don't matter" beyond the conditions tested.
-
-### OQ10. Moving source design (S1)
-The motion model (speed, continuous or step-wise), how the reward handles a moving target, and whether the table grid still suffices.
-
-### OQ12. What to do with the old `sim/` code?
-Keep it as a reference, archive it, or remove it. It was a library test and doesn't bind the design (D11).
-
-### OQ17. What margin counts as matching the best rule, and which metric leads?
-H1 and the success bar compare agents with the best hand-written rule at each noise level (D35). Still open:
-- **The margin.** At σ = 20 µs the learning pilot's agents sat 0.1–0.7 points below the check rule with a seed SD of 0.1–0.4, so "within 2 points" looks demanding but achievable. At σ = 80 µs the seed SD is 2–5 points.
-- **The headline metric.** Return or completion. Under the D19 reward the two agree at σ = 40 and 80 µs.
+None are open as of 2026-12-05. The last five were settled by D44–D48.
 
 ### Resolved
 
@@ -471,3 +450,8 @@ H1 and the success bar compare agents with the best hand-written rule at each no
 | OQ20 | Can the formula-only environment be used for tests and pilots? | D39: unit tests only, with a synthetic ILD |
 | OQ21 | Do we use a simulated head, and how? | D25, D26: the head replaces the point mics, and the agent also hears ILD |
 | OQ22 | Does one reading still leave front/back unresolved with the 50 ms ILD window? | D41: yes. 78% continuous, 53% binned, dead ahead against dead behind 50% |
+| OQ1 | How central should the algorithm comparison be? | D44: one report section (hyperparameters and Q-learning vs SARSA); the rest shows one featured agent |
+| OQ6 | Are harder acoustic conditions needed? | D47: no |
+| OQ10 | Moving source design | D48: no moving source; S1 retired |
+| OQ12 | What to do with the old `sim/` code? | D46: deleted |
+| OQ17 | What margin counts as matching the best rule, and which metric leads? | D45: return leads; a paired comparison with its interval, not a pass/fail margin |

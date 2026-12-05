@@ -16,7 +16,7 @@ Anything marked **New** was first written down here and especially needs review.
 
 | Item | Choice | Notes |
 |---|---|---|
-| Package | `soundloc/` | **New.** A new package beside the old `sim/` code. What happens to `sim/` is OQ12. |
+| Package | `soundloc/` | **New.** Replaces the old `sim/` code, which was deleted (D46). |
 | Python | 3.11 or later | **New.** Needed for the built-in TOML reader. `pyproject.toml` currently says 3.9. |
 | Pinned versions | numpy and pyroomacoustics (0.10.1) | The seeding recipe needs a fixed numpy; the 100 ms shortcut uses a pyroomacoustics internal (§4.12). |
 | Tests | `tests/`, run with pytest | Each acceptance test maps to at least one test function whose name contains its ID, e.g. `test_at1_...`. |

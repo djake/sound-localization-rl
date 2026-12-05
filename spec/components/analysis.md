@@ -46,8 +46,11 @@ python -m soundloc.analysis --experiments experiments/E2_noise_sweep experiments
 | F8 | Action mix against noise level: shares of turns, listens, and declares | E2 test files | Strategy analysis | Main text or appendix |
 | F9 | Test return in each training and held-out room at each noise level, median and range across seeds | E2 test files | H4 | Main text |
 | F10 | Room effect at σ 80 µs: test return per room against measured RT60, both algorithms, with the paired echo-free − T4 gap and its interval | E2 test files, `stats.py` | H5 | Main text |
-| F11 | E4 heatmaps: median validation return over the 4 × 4 grid of starting learning rate and ε, one panel per algorithm, the chosen cell marked | E4 | E4, OQ1 | Main text or appendix |
+| F11 | E4 heatmaps: median validation return over the 4 × 4 grid of starting learning rate and ε, one panel per algorithm, the chosen cell marked | E4 | Algorithm comparison (D44) | Comparison section |
 | F12 | Two or three example trajectories (heading and readings over time) for a start near dead behind, at low and high noise | E2 test files | H2, strategy analysis | Appendix |
+| F13 | Q-learning against SARSA: learning curves at base noise, and test return across noise levels, with the best rule for reference | E2 | Algorithm comparison (D44) | Comparison section |
+
+**The featured agent (D44).** F3–F10, F12, and T1–T4 show the featured agent only, alongside the rules. The other algorithm appears in F11, F13, and the appendix versions of those tables. Which agent is featured is read from the harness's experiment summary ([harness.md](harness.md) §5), never chosen in the analysis.
 
 F12's episodes are picked by a fixed rule, the lowest episode numbers that match each case, not by hand (**New**).
 
@@ -56,7 +59,7 @@ F12's episodes are picked by a fixed rule, the lowest episode numbers that match
 | ID | Table | Answers |
 |---|---|---|
 | T1 | For each noise level, every agent and rule: test return, fraction of oracle, completion, timeout rate, listens per episode. Training rooms pooled. | H1, H3 headline |
-| T2 | Agents against the best rule at each noise level: the paired difference per seed, median and 95% interval | H1, OQ17 |
+| T2 | Agents against the best rule at each noise level: the paired difference in return per seed, median and 95% interval | H1 (D45) |
 | T3 | The room-effect test: per algorithm, number of seeds, mean gap, interval, pass or fail, and the rank correlation with RT60 | H5 |
 | T4 | Held-out against training rooms: the drop in return per room and noise level | H4 |
 | T5 | Failed seeds: run, timeout rate, and room | §4.10 |
@@ -69,7 +72,7 @@ Tables are written as CSV and as LaTeX `tabular` fragments the report can `\inpu
 ### AT32. Every figure and table builds
 - **Covers:** the whole component
 - **Setup:** a small fake experiment in the harness's formats (2 algorithms, 2 noise levels, 3 seeds, short evaluation files), plus a small test table.
-- **Pass:** every figure F1–F12 and table T1–T6 is produced, each with its CSV, with no warnings. A second build gives byte-identical CSVs.
+- **Pass:** every figure F1–F13 and table T1–T6 is produced, each with its CSV, with no warnings. A second build gives byte-identical CSVs.
 
 ### AT33. The numbers match the harness
 - **Covers:** `figures.py`, `tables.py`

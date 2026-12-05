@@ -101,6 +101,8 @@ seed = { from = 0, count = 30 }
 | E3 | No extra runs | The test passes already cover HO1–HO4 and the echo-free room. |
 | Baselines | 7 rules × 5 noise levels, one run each; the random agent with 30 seeds | Scored on the same test episodes as the agents |
 
+**The featured agent (D44).** After E2, the experiment summary records which algorithm is featured in the report: SARSA, unless Q-learning's median validation return at base noise (E2 at σ_ITD = 20 µs, chosen checkpoints) exceeds SARSA's by more than the larger of their interquartile ranges across seeds. It reads validation files only.
+
 **Cost (estimate).** About 25 s of training per run (Head+ILD pilot), plus test passes of 9 rooms × 40,000 episodes. Roughly 3–5 core-hours for E1–E3 and 2 for E4, so an afternoon on 5 workers.
 
 ## 6. Statistics (`stats.py`)
@@ -146,6 +148,7 @@ The experiment summary writes the test's inputs and result in one place, so the 
   1. Deleting every test file and re-running the choices gives the same checkpoint and the same E4 setting.
   2. With two checkpoints tied on validation return, the earlier one is chosen.
   3. With two E4 settings tied, the one with the smaller learning rate is chosen.
+  4. The featured-agent choice is the same with every test file deleted, and picks SARSA when the two algorithms' validation returns are equal.
 
 ### AT31. The room-effect test computes what §6 says
 - **Covers:** `stats.py`

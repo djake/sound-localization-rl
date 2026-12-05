@@ -19,9 +19,9 @@ Task IDs (W1…) are local to this file and are not reused.
 |---|---|---|---|
 | W0a | Review #20 and the component files. Move sections to Agreed, then Frozen. | Team | Everything |
 | W0b | ~~Settle OQ22 and choose HO4~~ Done 2026-12-05 (D41, D42) | — | — |
-| W0c | Settle OQ17 (the matching margin and headline metric) | Team | Running E1 (W19) |
-| W0d | Decide what happens to `sim/` (OQ12) | Jake | W1 |
-| W0e | Repository setup: `pyproject.toml` to Python 3.11, pin numpy and pyroomacoustics 0.10.1, add pytest to CI, ignore `runs/` and `.cache/` | Agent | W1 |
+| W0c | ~~Settle OQ17~~ Done 2026-12-05 (D45) | — | — |
+| W0d | ~~Decide what happens to `sim/`~~ Deleted 2026-12-05 (D46) | — | — |
+| W0e | Repository setup: `pyproject.toml` to Python 3.11 with the `soundloc` package, pin numpy and pyroomacoustics 0.10.1, add pytest to CI, ignore `runs/` and `.cache/` | Agent | W1 |
 
 **Sections each phase needs Frozen.** Phase 1: §4.1, §4.4–§4.7, §4.9, §5. Phase 2: §4.2, §4.3, §4.12. Phases 3–5: §2, §3.1, §4.8, §4.10.
 
@@ -70,7 +70,7 @@ W16 and W17 (the team writing its own learners, then swapping out throwaway ones
 | Task | What | Compute (estimate) | Depends on |
 |---|---|---|---|
 | W18 | Run E4 and write the chosen settings into the base run config | About 2 core-hours | W12, W14, W7 |
-| W19 | Run E1–E3 (the E2 sweep) and the baselines | 3–5 core-hours | W18, W0c |
+| W19 | Run E1–E3 (the E2 sweep) and the baselines | 3–5 core-hours | W18 |
 | W20 | Build the figures and tables, and run the room-effect test | Minutes | W15, W19 |
 
 ## The critical path

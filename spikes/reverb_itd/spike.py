@@ -10,7 +10,7 @@ Conventions (match sim/acoustics.py and sim/tdoa.py):
   * Head faces +x (0 deg). Left mic at +y, right mic at -y.
   * Source azimuth phi is measured counterclockwise from the facing direction,
     so phi = +90 deg is straight left.
-  * ITD = t_left - t_right (sim.tdoa.gcc_phat). A source on the LEFT reaches the
+  * ITD = t_left - t_right (gcc_phat below, copied from the deleted sim/tdoa.py). A source on the LEFT reaches the
     left mic first, so ITD is NEGATIVE on the left:  ITD = -(b/c) * sin(phi).
 """
 
@@ -29,7 +29,20 @@ from scipy.signal import fftconvolve
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
-from sim.tdoa import gcc_phat  # noqa: E402  (reuse the project's estimator)
+
+# Copied verbatim from the old sim/tdoa.py, deleted in D46, so this spike still runs
+# and reproduces its published results exactly.
+def gcc_phat(left, right, fs, max_tau, interp=16):
+    """GCC-PHAT delay tau = t_left - t_right in seconds (positive = source on the right)."""
+    n = len(left) + len(right)
+    spec = np.fft.rfft(left, n=n) * np.conj(np.fft.rfft(right, n=n))
+    spec /= np.abs(spec) + 1e-12  # PHAT weighting: keep phase, drop magnitude
+    cc = np.fft.irfft(spec, n=interp * n)
+    max_shift = min(int(interp * fs * max_tau), interp * n // 2)
+    cc = np.concatenate((cc[-max_shift:], cc[: max_shift + 1]))
+    shift = int(np.argmax(np.abs(cc))) - max_shift
+    return shift / float(interp * fs)
+
 
 OUT = Path(__file__).resolve().parent
 

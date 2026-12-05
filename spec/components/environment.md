@@ -117,4 +117,4 @@ AT3 in spec.md §6 applies to this component. These add the build-level checks. 
 - Logging trajectories and running evaluation passes (harness component file, later).
 - Hand-written baselines (agents component file, later; definitions in spec.md §4.9).
 - Building the agent's state from readings. Each agent does that itself (§4.7).
-- A moving source (S1).
+- A moving source (D48).

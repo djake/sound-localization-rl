@@ -124,7 +124,7 @@ AT1 and AT4–AT6 in spec.md §6 apply to this component. These add the build-le
 - **Pass:** for delays of 0, +100, +123.4, −371, +500, and +770 µs, with `max_lag_us` = 1000, the estimate is within 1 µs of the true delay and has its sign, both with no band limit and with 200 Hz–8 kHz.
 
 ### AT11. The ITD function ignores a negative peak
-- **Covers:** `estimate_itd_us` (§4.4, the bug noted in `sim/`)
+- **Covers:** `estimate_itd_us` (§4.4, a bug found in the old, now deleted `sim/` code)
 - **Setup:** as AT10, but the right channel is the left channel delayed by 200 µs and multiplied by −1. The strongest correlation is then negative, at 200 µs.
 - **Pass:** the estimate is more than 5 µs away from 200 µs. This test does not claim the function handles inverted channels correctly, only that it does not take the negative peak.
 
