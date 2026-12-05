@@ -416,6 +416,8 @@ These keep their AT numbers but are written out in the component file they belon
 | AT29 | Metrics are computed correctly | [harness.md](components/harness.md) |
 | AT30 | Choices never read test results | [harness.md](components/harness.md) |
 | AT31 | The room-effect test computes what §6 says | [harness.md](components/harness.md) |
+| AT32 | Every figure and table builds | [analysis.md](components/analysis.md) |
+| AT33 | The numbers match the harness | [analysis.md](components/analysis.md) |
 
 ## 7. Open questions
 
