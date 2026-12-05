@@ -69,6 +69,7 @@ Computed from one evaluation file, overall and per room. "Within 18°" means sta
 | Listening | Listens per episode, and the share of actions that are listens | Secondary |
 | Angular error | Mean error at declaration, in degrees | Secondary |
 | By starting direction | Completion, listens, and turns for each of the 40 starting directions | Front–back failures |
+| Front/back measures | For starts within 18° of dead ahead and of dead behind: completion, and the share of declared episodes that turned at least once before declaring. The same share for episodes whose first ITD reading was centered. | Descriptive; ties the results to the literature on front/back confusion (D60) |
 | By room | Return and completion per room | Room comparison (spec §4.8) |
 
 **Learning curves** are the validation completion, actions relative to the oracle, and return against training episodes, per run. Experiments summarize them across seeds (§6).
@@ -98,7 +99,7 @@ seed = { from = 0, count = 30 }
 
 | Experiment | Runs | Notes |
 |---|---|---|
-| E1 | SARSA, 4 settings (learning rate {0.01, 0.1} × ε {0.1, 0.3}) × 30 seeds = 120, at σ_ITD = 20 µs. Seeds 0–29. | Test passes on T1–T4. |
+| E1 | SARSA, 4 settings (learning rate {0.01, 0.1} × ε {0.1, 0.3}) × 30 seeds = 120, at σ_ITD = 80 µs. Seeds 0–29. | Test passes on T1–T4. |
 | Baselines | 4 rules, one run each; the random agent with 30 seeds | Scored on the same test episodes as the agents |
 
 **The setting shown alone.** Figures that show one agent (by direction, by room, example trajectories) use the E1 setting with the highest median validation return at the chosen checkpoints. Ties go to the smaller learning rate, then the smaller ε. The experiment summary records the choice, and it reads validation files only. Every setting still appears in the main results.
@@ -135,7 +136,7 @@ The experiment summary writes every number the report quotes in one place, so ea
 
 ### AT29. Metrics are computed correctly
 - **Covers:** `metrics.py`
-- **Pass:** on a small hand-built evaluation file with known answers, every metric in §4 matches to 1e-9, including the by-direction breakdowns. On a real test file, completion by direction averaged over the 40 directions equals overall completion.
+- **Pass:** on a small hand-built evaluation file with known answers, every metric in §4 matches to 1e-9, including the front/back measures and the by-direction breakdowns. On a real test file, completion by direction averaged over the 40 directions equals overall completion.
 
 ### AT30. Choices never read test results
 - **Covers:** checkpoint choice and the choice of the setting shown alone (§5)

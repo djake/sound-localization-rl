@@ -110,7 +110,7 @@ train = ["t1__white50__kemar", "t2__white50__kemar", "t3__white50__kemar", "t4__
 eval = ["t1__white50__kemar", "t2__white50__kemar", "t3__white50__kemar", "t4__white50__kemar"]   # D57: training rooms only
 
 [env]
-sigma_us = 20.0
+sigma_us = 80.0                      # the experiments' fixed noise level (spec §4.4)
 ild_noise_ratio_db_per_us = 0.025    # rho in spec.md §4.4, derived by rule and recorded here
 ild_edge_db = 1.0                    # e in spec.md §4.4, derived by rule and recorded here
 step_limit = 50

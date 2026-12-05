@@ -108,7 +108,7 @@ The author fixes every serious finding, then merges once the gate in "Review pol
 
 Retired with the table builder (D50): W3 (cue function), W9 (point-mic builder), W10 (head receiver), W11 (building tables). The IDs are not reused.
 
-**Milestone M2:** the thin slice runs on the real tables and reproduces the spikes within noise. Targets: the check rule near 988 at σ 20 µs, and SARSA with state B + ILD near the ILD window spike's 50 ms numbers at σ 80 µs (about 967–973 across rooms). σ 80 µs is a pipeline check only; the experiments use 20 µs. Then checkpoint **C1**.
+**Milestone M2:** the thin slice runs on the real tables and reproduces the spikes within noise. Targets: the check rule near 988 at σ 20 µs, and SARSA with state B + ILD near the ILD window spike's 50 ms numbers at σ 80 µs (about 967–973 across rooms). The experiments also use σ 80 µs (D60). Then checkpoint **C1**.
 
 ## Phase 3: the full harness
 
