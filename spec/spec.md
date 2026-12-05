@@ -411,6 +411,11 @@ These keep their AT numbers but are written out in the component file they belon
 | AT24 | Agents keep the contract | [agents.md](components/agents.md) |
 | AT25 | Saved policies round-trip exactly | [agents.md](components/agents.md) |
 | AT26 | A learner learns (smoke test) | [agents.md](components/agents.md) |
+| AT27 | Runs are repeatable | [harness.md](components/harness.md) |
+| AT28 | Evaluation logs are complete and consistent | [harness.md](components/harness.md) |
+| AT29 | Metrics are computed correctly | [harness.md](components/harness.md) |
+| AT30 | Choices never read test results | [harness.md](components/harness.md) |
+| AT31 | The room-effect test computes what §6 says | [harness.md](components/harness.md) |
 
 ## 7. Open questions
 
