@@ -7,7 +7,7 @@ This turns the spec and the seven component files into ordered tasks. Coding age
 **Target (D49):** working code and every figure within one day of starting the build. The estimate is about 8–9 hours of wall time, 11–12 with buffer. Four things make that possible:
 - agents review and merge most of their own work;
 - two agents work in parallel;
-- the tables come ready-made from the spikes (D50);
+- the tables come ready-made from the spikes and are committed (D50, D55);
 - the evaluation output is small enough for the laptop's disk.
 
 Task IDs (W1…) are local to this file and are not reused.
@@ -16,7 +16,7 @@ Task IDs (W1…) are local to this file and are not reused.
 
 - **Inputs:** the coding agent is given `spec.md`, the task's component file, and the acceptance tests it must pass. It builds only from **Frozen** sections. If it hits something the spec doesn't answer, it stops and raises an open question; it does not guess.
 - **One task, one pull request,** on its own branch (a git worktree per agent). Tests are named after their acceptance test (`test_at15_...`).
-- **Fast and slow tests.** Tests that train for minutes or need the spike tables are marked `@pytest.mark.slow`: AT4, AT5, AT6, and AT26. CI runs the fast tests on every PR. The agent runs the slow tests on the laptop and pastes their output into the PR.
+- **Fast and slow tests.** Tests that train for minutes or need the KEMAR data are marked `@pytest.mark.slow`: AT4, AT5, AT6, and AT26. CI runs the fast tests on every PR. The agent runs the slow tests on the laptop and pastes their output into the PR.
 - The spikes' scaffolding (`spikes/ild_window/scaffold/`) is a tested reference, not code to copy unchanged.
 
 ## Review policy (D49)
@@ -29,7 +29,7 @@ Every PR is reviewed before it merges, but most reviews are done by an agent, no
 | Tier | Who merges | Human role | Tasks |
 |---|---|---|---|
 | **1. Agent-merged** | The author agent, after the gate | None required. Anyone may read it later. | W0e, W1, W2, W4, W5, W6, W8, W12, W13, W15 |
-| **2. Agent-merged, human read the same day** | The author agent, after the gate | A team member reads it within the day, without blocking the build. A problem means a revert or a fix PR. | W7 (Q-learning and SARSA), W14 (statistics and the room-effect test), W21 (converted tables and their checks). These carry the science. |
+| **2. Agent-merged, human read the same day** | The author agent, after the gate | A team member reads it within the day, without blocking the build. A problem means a revert or a fix PR. | W7 (Q-learning and SARSA), W14 (statistics and the room-effect test), W21 (the tables' checks). These carry the science. |
 | **Checkpoints** | A team member, about 15 minutes each | These block. | **C1** after milestone M2: does the pipeline on the real tables reproduce the spikes? Only then spend compute on E4 and E2. **C2** at the end: do the figures make sense? |
 
 Spec changes still go through the normal review (README, "How to make a change").
@@ -49,7 +49,7 @@ Spec changes still go through the normal review (README, "How to make a change")
 **The day before (checklist).**
 - [ ] #20 is merged and the sections above are Frozen.
 - [ ] One team member is on call for the same-day reads and checkpoints C1 and C2.
-- [ ] The spike caches are present on the build laptop: `.cache/head_ild_pilot/`, `.cache/ild_window/`, `.cache/oq22_ho4/`.
+- [ ] The machine running W21 can download the KEMAR file (about 125 MB) for AT5, or already has it.
 - [ ] The laptop has at least 15 GB free and no other heavy work planned.
 
 ## Phase 1: thin slice on the formula front end
@@ -70,7 +70,7 @@ Spec changes still go through the normal review (README, "How to make a change")
 
 | Task | What | Component file | Tests | Depends on | Tier |
 |---|---|---|---|---|---|
-| W21 | Convert the nine spike tables, load them, and verify them | [acoustic_table.md](components/acoustic_table.md) | AT4, AT5, AT6, AT13 | W1 | 2 |
+| W21 | Load the nine committed tables (`spikes/shared_tables/tables/`) and verify them | [acoustic_table.md](components/acoustic_table.md) | AT4, AT5, AT6, AT13 | W1 | 2 |
 | W12 | Derive the ILD edge and noise ratio from the training tables, and write them into the base run config | spec.md §4.4 | AT20 | W21 | 1 |
 | W13 | Table front end in the environment, with multiple rooms | [environment.md](components/environment.md) | AT16 (item 5), AT19, AT3 in full | W21, W4 | 1 |
 

@@ -26,7 +26,6 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/grid.py` | Angle and grid-index helpers | [grid_and_seeding.md](grid_and_seeding.md) |
 | `soundloc/seeding.py` | Random streams for environment and agents | [grid_and_seeding.md](grid_and_seeding.md) |
 | `soundloc/table.py` | Loads a table file and checks it against §3 below | [acoustic_table.md](acoustic_table.md) |
-| `tools/convert_spike_tables.py` | Converts the spikes' nine tables to the format in §3 (D50) | [acoustic_table.md](acoustic_table.md) |
 | `soundloc/config.py` | Loads and validates configs (§2 below) | This file |
 | `soundloc/env.py` | Episode rules, rewards, and the formula front end | [environment.md](environment.md) |
 | `soundloc/agents/`, `soundloc/harness/`, `soundloc/analysis/` | Agents and baselines, runs and evaluation, figures | [agents.md](agents.md), [harness.md](harness.md), [analysis.md](analysis.md) |
@@ -37,7 +36,7 @@ Anything marked **New** was first written down here and especially needs review.
 
 R1 says a run is fully described by its config. A **run config** is a TOML file (**New**). It names the tables to use and never repeats what is in them.
 
-A **table description** records how one table was made: room, sound, receiver, and estimators. The tables are converted from the spikes rather than built (D50), so this is not a config anyone loads. The converter writes it into each table's `meta_json` as `config`, in the shape below.
+A **table description** records how one table was made: room, sound, receiver, and estimators. The tables come from the spikes rather than being built (D50, D55), so this is not a config anyone loads. Each table records it in its `meta_json` as `config`, in the shape below.
 
 Rules for the run config:
 
@@ -46,7 +45,7 @@ Rules for the run config:
 - Numbers may be written as integers or floats. Keys that take a number or a special string (`mic_snr_db = "none"`) accept exactly those.
 - The loader returns a frozen (read-only) object. Each run writes the fully resolved config it used into its output folder.
 
-### Table description (written by the converter)
+### Table description (recorded in each table)
 
 ```toml
 table_id = "t4__white50__kemar"      # used as the file name; letters, digits, _ only
@@ -147,9 +146,9 @@ One table is one NumPy `.npz` file named `<table_id>.npz`. It must load with `al
 | `max_lag_us` | The lag limit actually used, as a number |
 | `versions` | Package versions recorded by the spike that built it, where available |
 | `source` | For each spike file the table came from: its path and SHA-256 |
-| `created_utc` | Conversion time. The only entry allowed to differ between two conversions. |
+| `created_utc` | When the table was exported in this format |
 
-**Where tables live (New).** The converter writes tables into `.cache/tables/`, which git ignores. Each is about 3 MB. Each run records the SHA-256 of every table file it used, so two runs can be checked to have used identical tables.
+**Where tables live (D55).** The nine tables are committed in `spikes/shared_tables/tables/`, about 2.6 MB each. Each run records the SHA-256 of every table file it used, so two runs can be checked to have used identical tables.
 
 ## 4. Environment interface
 

@@ -9,7 +9,7 @@ Read this first if you are new to the `spec/` folder, whether you are a teammate
 | [spec.md](spec.md) | The one living document. It holds only what is true **now**: research question, experiments, problem formulation, conventions, acceptance tests, open questions. | Everyone |
 | [decisions.md](decisions.md) | History. One line per decision: what, why, what it changed. Append-only. | Anyone asking "why did we do it this way?" |
 | [tasks.md](tasks.md) | Step 5: the ordered build tasks (W0–W20), what each depends on, and which acceptance tests it must pass. | Whoever assigns work, and coding agents |
-| [`components/`](components/) | Build-level detail for one component each: interfaces, file formats, tests, tasks. Seven drafts: shared interfaces, grid helpers and random streams, the lookup tables (converted from the spikes), the environment, the agents, the harness, and analysis and plots. | Coding agents, and whoever reviews their work |
+| [`components/`](components/) | Build-level detail for one component each: interfaces, file formats, tests, tasks. Seven drafts: shared interfaces, grid helpers and random streams, the lookup tables (the spikes' tables, committed), the environment, the agents, the harness, and analysis and plots. | Coding agents, and whoever reviews their work |
 
 Supporting evidence lives outside this folder, in [`spikes/`](../spikes/): the calibration test, the findings from Harris's Homework 3, the first simulated-head test and its follow-up, the room recheck, the learning pilot, the head-plus-loudness pilot, and the loudness-window follow-up. spec.md's "How to read" section links each one. The original proposal is `report/main_proposal.tex`. The proposal is non-binding; where it differs from `spec.md`, the spec wins.
 

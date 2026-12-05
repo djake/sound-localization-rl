@@ -181,7 +181,7 @@ o_t = (r_ITD + σ_ITD · z_t,  r_ILD + σ_ILD · z'_t)         (internal noise, 
 | Parameter | Default | Source | Notes |
 |---|---|---|---|
 | Acoustic pipeline | One pipeline: pyroomacoustics recordings at each ear → onset detection → ITD and ILD | D4, D25 | |
-| Tables | The nine tables the spikes built with this pipeline, converted to the project's file format ([acoustic_table.md](components/acoustic_table.md)) | D50 | No table builder is written. New rooms would need one. |
+| Tables | The nine tables the spikes built with this pipeline, committed in the project's file format in `spikes/shared_tables/tables/` ([acoustic_table.md](components/acoustic_table.md)) | D50, D55 | No table builder is written. New rooms would need one. |
 | Table shape | 40 headings × 40 source azimuths per room, indexed `[heading_idx][source_idx]`, each reading a pair (ITD, ILD) | D7, D14 | One table per combination of room, sound, and receiver. |
 | Readings per cell K | 200, each from a different random noise burst | D7 | |
 | Onset | The first sample where the combined short-time level of both ears (RMS over the last 0.5 ms, root-sum-square of the two ears) reaches 10% of its maximum, then step back 0.5 ms | Head follow-up | Found from the signal itself, not from the known emission time. |
@@ -398,7 +398,7 @@ These keep their AT numbers but are written out in the component file they belon
 | AT7 | Left, right, and turning follow the sign convention | [grid_and_seeding.md](components/grid_and_seeding.md) |
 | AT8 | Episode draws are fixed in advance | [grid_and_seeding.md](components/grid_and_seeding.md) |
 | AT9 | Evaluation starts are balanced | [grid_and_seeding.md](components/grid_and_seeding.md) |
-| AT13 | The converted table files follow the contract | [acoustic_table.md](components/acoustic_table.md) |
+| AT13 | The table files follow the contract | [acoustic_table.md](components/acoustic_table.md) |
 | AT14 | Configs are validated | [interfaces.md](components/interfaces.md) |
 | AT15 | Rewards and endings match §4.6 | [environment.md](components/environment.md) |
 | AT16 | Readings follow actions | [environment.md](components/environment.md) |
