@@ -16,7 +16,6 @@ from soundloc.analysis.results import ExperimentResults, room_label, write_csv
 from soundloc.environment import Action
 from soundloc.grid import BEHIND_STEPS, N_DIRECTIONS
 from soundloc.harness.metrics import NEAR_STEPS, STEP_DEG, load_evaluation
-from soundloc.harness.stats import across_runs
 from soundloc.harness.train import run_dir
 from soundloc.table import load_named_table
 
@@ -112,7 +111,7 @@ def f3_learning_curves(results: list[ExperimentResults], out_dir: Path) -> None:
 def f4_completion_by_direction(shown: ExperimentResults, out_dir: Path) -> None:
     """Test completion by starting direction for the setting shown alone: the median and range
     across runs, with the starts near straight ahead and directly behind shaded."""
-    by_run = np.array([metrics.by_direction.completion for metrics in shown.pooled_test]) * 100
+    by_run = np.array([run["test_all_rooms"]["by_direction"]["completion"] for run in shown.run_summaries]) * 100
     order = sorted(range(N_DIRECTIONS), key=signed_deg)
     x = [signed_deg(relative) for relative in order]
     median, low, high = (np.array([f(by_run[:, relative]) for relative in order]) for f in (np.median, np.min, np.max))
@@ -171,7 +170,7 @@ def f9_rooms(results: list[ExperimentResults], out_dir: Path) -> None:
 
 def f11_learning_rate_and_exploration(results: list[ExperimentResults], out_dir: Path) -> None:
     """Median test completion and actions relative to the oracle, every test room together, over
-    the grid of starting learning rate and starting ε."""
+    the grid of starting learning rate and starting ε, read from the experiment summaries."""
     settings = {
         (result.experiment.agent.settings.alpha_start, result.experiment.agent.settings.epsilon_start): result
         for result in results if isinstance(result.experiment.agent, SarsaSpec)
@@ -186,7 +185,7 @@ def f11_learning_rate_and_exploration(results: list[ExperimentResults], out_dir:
     for ax, (metric, label) in zip(axes, HEADLINE_METRICS):
         grid_values = np.full((len(epsilons), len(alphas)), np.nan)
         for (alpha, epsilon), result in settings.items():
-            median = across_runs([getattr(metrics, metric) for metrics in result.pooled_test])["median"]
+            median = result.summary["test_all_rooms"][metric]["median"]
             grid_values[epsilons.index(epsilon), alphas.index(alpha)] = median
             rows.append([alpha, epsilon, metric, median])
         shown = grid_values * SCALE[metric]

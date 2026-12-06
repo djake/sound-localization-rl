@@ -59,6 +59,8 @@ class Metrics:
     mean_return: float
     return_standard_error: float
     fraction_of_oracle_return: float
+    # The oracle's mean return on the same episodes.
+    oracle_mean_return: float
     timeout_rate: float
     # Over declared episodes only.
     actions_before_declaring: float
@@ -141,6 +143,7 @@ def compute_metrics(evaluation: Evaluation) -> Metrics:
         mean_return=float(np.mean(episode_return)),
         return_standard_error=float(np.std(episode_return, ddof=1) / np.sqrt(n_episodes)) if n_episodes > 1 else float("nan"),
         fraction_of_oracle_return=float(np.mean(episode_return) / np.mean(oracle_return)),
+        oracle_mean_return=float(np.mean(oracle_return)),
         timeout_rate=float(np.mean(~declared)),
         actions_before_declaring=_mean_where(n_actions, declared),
         angular_error_deg=_mean_where(error_steps * STEP_DEG, declared),

@@ -22,9 +22,15 @@ venv/
 .vscode/
 .idea/
 
-# Simulation cache and experiment output
+# Simulation cache
 .cache/
-runs/
+
+# Experiment output. Committed: each run's config, summaries and policies, which hold every number
+# the report uses, and the one test file F12 draws its example episodes from. Kept local: the
+# evaluation files and per-episode training logs (about 1.4 GB for E1).
+runs/**/eval/*
+!runs/E1_alpha0.01_epsilon0.1/run_00/eval/test__t1__white50__kemar.npz
+runs/**/train_summary.npz
 *.egg-info/
 
 # Personal, not shared with the team

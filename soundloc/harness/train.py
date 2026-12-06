@@ -5,8 +5,8 @@
    Each time validation gives the best mean return so far, save the policy as policy_best.npz.
 3. Save the final policy as policy_final.npz.
 4. Load the best policy and score it on every test room.
-5. Write summary.json: the metrics for every validation pass and test room. Its presence marks
-   the run as complete.
+5. Write summary.json: the metrics for every validation pass, for each test room, and for every
+   test room together. Its presence marks the run as complete.
 
 Test results never inform a choice: the best checkpoint is chosen on validation alone.
 """
@@ -20,7 +20,7 @@ from soundloc.agents.agent import AgentWithPolicy
 from soundloc.environment import Split
 from soundloc.harness.episode import EpisodeLog, run_episode, write_episode_logs
 from soundloc.harness.experiment import Experiment
-from soundloc.harness.metrics import compute_metrics, load_evaluation
+from soundloc.harness.metrics import compute_metrics, load_evaluation, pool_evaluations
 from soundloc.table import load_named_table
 
 # Where experiments write their runs: runs/ at the top of the repository (git-ignored).
@@ -101,6 +101,7 @@ def do_run(experiment: Experiment, run_idx: int, *, runs_dir: Path) -> Path:
         agent.save_policy(folder / "policy_final.npz")
 
     test: dict[str, dict] = {}
+    test_all_rooms: dict = {}
     if testbed.run_test:
         if isinstance(agent, AgentWithPolicy):
             agent.load_policy(folder / "policy_best.npz")
@@ -112,19 +113,27 @@ def do_run(experiment: Experiment, run_idx: int, *, runs_dir: Path) -> Path:
                 )
                 for episode_idx in range(testbed.test_episodes_per_room)
             ]
-            path = folder / "eval" / f"test__{room}.npz"
-            write_episode_logs(path, logs, room_names=room_names, step_limit=step_limit)
-            test[room] = compute_metrics(load_evaluation(path)).as_dict()
+            write_episode_logs(folder / "eval" / f"test__{room}.npz", logs, room_names=room_names, step_limit=step_limit)
+        test, test_all_rooms = test_metrics(folder, spec.test_rooms)
 
     wall_time_s = time.perf_counter() - started
     _write_json(folder / "summary.json", {
         "best_checkpoint": best_checkpoint,
         "validation": {str(n_trained): values for n_trained, values in validation.items()},
         "test": test,
+        "test_all_rooms": test_all_rooms,
         "wall_time_s": wall_time_s,
         "training_steps_per_second": n_steps / wall_time_s,
     })
     return folder
+
+
+def test_metrics(folder: Path, test_rooms: tuple[str, ...]) -> tuple[dict[str, dict], dict]:
+    """The metrics from a run's test files: for each room, and for every room together (each
+    test episode counted once)."""
+    evaluations = {room: load_evaluation(folder / "eval" / f"test__{room}.npz") for room in test_rooms}
+    by_room = {room: compute_metrics(evaluation).as_dict() for room, evaluation in evaluations.items()}
+    return by_room, compute_metrics(pool_evaluations(list(evaluations.values()))).as_dict()
 
 
 class _TrainingSummary:

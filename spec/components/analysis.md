@@ -34,7 +34,9 @@ It reads E1's runs from `runs/` and the committed room tables, and writes figure
 
 **Style.** Set once in `style.py`, following Jake's assignment 3: one colour per E1 setting, used in every figure; hand-written rules in greys, with the best rule emphasized; a colour-blind-safe palette; axis labels with units; sizes set for the report's text width (4.75 in).
 
-**Pooled test metrics.** Where a figure or table has "training rooms pooled" or "every test room together", each run's test files for all rooms are joined into one evaluation (`pool_evaluations` in `metrics.py`) and scored with `compute_metrics`, so every test episode counts once.
+**Pooled test metrics.** Where a figure or table has "training rooms pooled" or "every test room together", it uses `test_all_rooms` from the run and experiment summaries (harness.md step 6), so every test episode counts once.
+
+**Reads summaries only.** Every figure and table except F12 is built from the experiment and run summaries, which are committed, so the report's numbers can be rebuilt from the repository alone. F12 also reads the one test file its episodes come from, which is committed too.
 
 **Without the hand-written rules (D61).** The rules are deferred until the team decides on them. Until then the oracle is the reference wherever the spec shows the best rule: F3 and F9 draw it as a line, and T1 has it as a row. F4 shows the setting alone. T2 is not built.
 

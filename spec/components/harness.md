@@ -31,11 +31,11 @@ Anything marked **New** was first written down here and especially needs review.
 3. **Validate** before the first training episode, then after every 5,000 training episodes (§4.8, D53). A validation pass is 1,120 greedy episodes on the `"val"` split, one room per block of 40. Write `eval/val__<n>.npz` with **episode summaries only** ([interfaces.md](interfaces.md) §5). For learners, save the policy each time it gives the best mean validation return so far, as `policy_best.npz`. Ties go to the earlier checkpoint (**New**).
 4. **Finish training.** Save `policy_final.npz`.
 5. **Test.** Load `policy_best.npz`. For every room in `tables.eval`, run 20,000 greedy episodes on the `"test"` split with that room named (D53), and write `eval/test__<table_id>.npz`: episode summaries for all 20,000, and full trajectories for episodes 0–999 only (25 balanced blocks of 40). Every room uses the same episodes, so differences between rooms are paired. Runs with `training.test = false` skip this step; E4 does, because only validation feeds its choice.
-6. **Summarize.** Write `summary.json`: the metrics of §4 for each test room and each validation pass, plus wall time and steps per second.
+6. **Summarize.** Write `summary.json`: the metrics of §4 for each test room, for every test room together (`test_all_rooms`: the room files joined with `pool_evaluations`, so each test episode counts once), and for each validation pass, plus wall time and steps per second.
 
 **Hand-written rules and the random agent** skip steps 2–4. They have nothing to learn, so they get the test passes only.
 
-**Test episodes never inform a choice.** Checkpoint choice (step 3) and the choice of the setting shown alone (§5) read validation files only. Validation is shared by every run, so a score chosen on it is optimistic; the reported number comes from test (§4.8).
+**Test episodes never inform a choice.** Checkpoint choice (step 3) and the choice of the setting shown alone (§5) read validation results only. Validation is shared by every run, so a score chosen on it is optimistic; the reported number comes from test (§4.8).
 
 **Training length** and the evaluation sizes come from the experiment's `Testbed` (**New**):
 
@@ -64,7 +64,7 @@ It also records each evaluation episode's **oracle return**, 1000 − (d + 1) wh
 
 ## 4. Metrics (`metrics.py`)
 
-Computed from one evaluation file, overall and per room (`compute_metrics`). "Within 18°" means starting directions within 2 grid steps of 0 or of 20. A first ITD reading counts as "centered" within ±40 µs, the spec's edge, whatever edges the agent uses (**New**). `summary.json` holds every metric for each test room, and completion, actions relative to the oracle, and mean return for each validation pass.
+Computed from one evaluation file, overall and per room (`compute_metrics`). "Within 18°" means starting directions within 2 grid steps of 0 or of 20. A first ITD reading counts as "centered" within ±40 µs, the spec's edge, whatever edges the agent uses (**New**). `summary.json` holds every metric for each test room and for every test room together, and completion, actions relative to the oracle, and mean return for each validation pass.
 
 | Metric | Definition | Used for |
 |---|---|---|
@@ -104,6 +104,7 @@ Each `Experiment` is one setting, run `n_runs` times (30 in E1). The runs are in
 - Each run is one process using one core and little memory, so runs can be spread over as many workers as the machine has cores. The number of workers is given when the experiment is started, never written into the code. Results do not depend on the number of workers or on the order runs finish.
 - A run whose folder already holds a complete `summary.json` is skipped, so an interrupted experiment resumes where it stopped. A run folder without one is deleted and the run started again.
 - Each experiment writes `runs/<name>/summary.json` (§6) next to its runs' folders, `runs/<name>/run_NN/`, each of which holds its own `config.json`.
+- **What is committed (D61).** Each run's `config.json`, `tables.json`, `summary.json` and policies, and each experiment's `summary.json`: every number the report uses, about 14 MB for E1. The evaluation files and `train_summary.npz` (about 1.4 GB for E1) stay local, except the one test file F12 draws its example episodes from.
 
 **The core experiments.**
 
@@ -112,7 +113,7 @@ Each `Experiment` is one setting, run `n_runs` times (30 in E1). The runs are in
 | E1 | SARSA, 4 settings (learning rate {0.01, 0.1} × ε {0.1, 0.3}) × 30 runs = 120, at σ_ITD = 80 µs. Runs 0–29, each seeded with its index. | Test passes on T1–T4. |
 | Baselines | 4 rules, one run each; the random agent with 30 runs | Scored on the same test episodes as the agents |
 
-**The setting shown alone.** Figures that show one agent (by direction, by room, example trajectories) use the E1 setting with the highest median validation return at the chosen checkpoints. Ties go to the smaller learning rate, then the smaller ε: `choose_setting` picks the first listed among ties, and E1 is listed in that order. The experiment summary records the choice, and it reads validation files only. Every setting still appears in the main results.
+**The setting shown alone.** Figures that show one agent (by direction, by room, example trajectories) use the E1 setting with the highest median validation return at the chosen checkpoints. Ties go to the smaller learning rate, then the smaller ε: `choose_setting` picks the first listed among ties, and E1 is listed in that order. The experiment summary records the choice, and it reads validation results only (each run's validation return at its chosen checkpoint, from its `summary.json`). Every setting still appears in the main results.
 
 **Cost (estimate).** About 25 s of training per run (Head+ILD pilot), plus 80 validation passes and test passes of 4 rooms × 20,000 episodes. Roughly 1–2 core-hours for E1 and the baselines: about 15–25 min on 8 workers. The laptop's extra cores are slower efficiency cores, so 8 workers is not 8× one.
 

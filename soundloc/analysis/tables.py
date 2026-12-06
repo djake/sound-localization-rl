@@ -11,7 +11,7 @@ from soundloc.agents.sarsa import SarsaSpec
 from soundloc.analysis.results import ExperimentResults, room_label, write_csv
 from soundloc.harness.experiment import Experiment
 from soundloc.grid import N_DIRECTIONS
-from soundloc.harness.stats import FAILED_TIMEOUT_RATE, across_runs
+from soundloc.harness.stats import FAILED_TIMEOUT_RATE
 from soundloc.table import load_named_table
 
 # T1's columns: (metric, heading, scale for display, decimals). Headings are stacked on two lines
@@ -37,7 +37,7 @@ def t1_settings(results: list[ExperimentResults], out_dir: Path) -> None:
     for result in results:
         median_cells, range_cells = _setting_cells(result.experiment), ["", ""]
         for metric, _, scale, decimals in T1_COLUMNS:
-            summary = across_runs([getattr(metrics, metric) for metrics in result.pooled_test])
+            summary = result.summary["test_all_rooms"][metric]
             rows.append([result.experiment.name, metric, summary["median"], summary["min"], summary["max"]])
             median_cells.append(f"{summary['median'] * scale:.{decimals}f}")
             range_cells.append(
@@ -46,9 +46,13 @@ def t1_settings(results: list[ExperimentResults], out_dir: Path) -> None:
         tex_rows += [median_cells, range_cells]
 
     # The oracle turns straight to the source and declares, so it always completes, never times
-    # out and never listens.
+    # out and never listens. Every run is tested on the same episodes, so its return is the same
+    # in every run.
+    oracle_mean_return = results[0].summary["test_all_rooms"]["oracle_mean_return"]
+    if oracle_mean_return["min"] != oracle_mean_return["max"]:
+        raise ValueError("the runs were not tested on the same episodes")
     oracle = {"completion": 1.0, "actions_relative_to_oracle": 1.0, "timeout_rate": 0.0, "listens_per_episode": 0.0,
-              "mean_return": results[0].oracle_mean_return}
+              "mean_return": oracle_mean_return["median"]}
     for metric, value in oracle.items():
         rows.append(["oracle", metric, value, value, value])
     tex_rows.append(["\\multicolumn{2}{l}{Oracle}",

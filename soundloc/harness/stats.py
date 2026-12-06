@@ -5,7 +5,7 @@ Each metric is reported across runs as the median with minimum and maximum, and 
 range across runs at each validation point. Everything the report quotes is written to one file
 per experiment, runs/<experiment>/summary.json, so each number can be traced to a file.
 
-Choices read validation files only: test results never decide anything.
+Choices read validation results only: test results never decide anything.
 """
 import json
 import math
@@ -15,13 +15,12 @@ import numpy as np
 from scipy import stats as scipy_stats
 
 from soundloc.harness.experiment import Experiment
-from soundloc.harness.metrics import compute_metrics, load_evaluation
 from soundloc.harness.train import run_dir
 
 # The metrics summarized across runs, for each test room.
 SCALAR_METRICS = (
-    "completion", "actions_relative_to_oracle", "mean_return", "fraction_of_oracle_return", "timeout_rate",
-    "actions_before_declaring", "angular_error_deg", "listens_per_episode", "listen_share",
+    "completion", "actions_relative_to_oracle", "mean_return", "fraction_of_oracle_return", "oracle_mean_return",
+    "timeout_rate", "actions_before_declaring", "angular_error_deg", "listens_per_episode", "listen_share",
 )
 FRONT_BACK_METRICS = (
     "completion_front", "completion_back", "turned_before_declaring_front", "turned_before_declaring_back",
@@ -55,10 +54,10 @@ def across_runs(values: list[float]) -> dict[str, float]:
 
 
 def validation_return_at_best(experiment: Experiment, run_idx: int, *, runs_dir: Path) -> float:
-    """The run's mean validation return at its chosen checkpoint, read from the validation file."""
-    folder = run_dir(experiment, run_idx, runs_dir=runs_dir)
-    best_checkpoint = json.loads((folder / "summary.json").read_text())["best_checkpoint"]
-    return compute_metrics(load_evaluation(folder / "eval" / f"val__{best_checkpoint}.npz")).mean_return
+    """The run's mean validation return at its chosen checkpoint, as its summary.json records it
+    (computed from that checkpoint's validation file)."""
+    summary = json.loads((run_dir(experiment, run_idx, runs_dir=runs_dir) / "summary.json").read_text())
+    return summary["validation"][str(summary["best_checkpoint"])]["mean_return"]
 
 
 def choose_setting(experiments: list[Experiment], *, runs_dir: Path) -> Experiment:
@@ -99,6 +98,13 @@ def write_experiment_summary(experiment: Experiment, *, runs_dir: Path) -> Path:
                 for name in FRONT_BACK_METRICS
             }
             for room in rooms
+        }
+        # Each run's metrics over every test room together, across runs.
+        summary["test_all_rooms"] = {
+            name: across_runs([run["test_all_rooms"][name] for run in run_summaries.values()]) for name in SCALAR_METRICS
+        } | {
+            name: across_runs([run["test_all_rooms"]["front_back"][name] for run in run_summaries.values()])
+            for name in FRONT_BACK_METRICS
         }
         summary["failed_runs"] = [
             run_idx for run_idx, run in run_summaries.items()

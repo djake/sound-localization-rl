@@ -2,6 +2,7 @@
 experiment: two of E1's settings (the same starting learning rate, both values of ε), 3 runs each,
 trained briefly in two rooms."""
 import csv
+import shutil
 from dataclasses import replace
 
 import pytest
@@ -12,7 +13,8 @@ from soundloc.analysis.results import load_results
 from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT, TESTBED
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.experiments import do_experiments
-from soundloc.harness.stats import across_runs
+from soundloc.harness.stats import across_runs, choose_setting
+from soundloc.harness.train import run_dir
 
 ROOMS = ("t1__white50__kemar", "t4__white50__kemar")
 SMALL_TESTBED = replace(
@@ -91,7 +93,7 @@ def test_at33_f3_and_f9_are_the_experiment_summaries(built):
             assert float(row[key]) == pytest.approx(expected[key], abs=1e-9)
 
 
-def test_at33_t1_and_f11_are_across_runs_of_the_pooled_test_metrics(built):
+def test_at33_t1_and_f11_are_the_all_rooms_test_summaries(built):
     experiments, runs_dir, out = built
     results = {experiment.name: load_results(experiment, runs_dir=runs_dir) for experiment in experiments}
 
@@ -99,7 +101,8 @@ def test_at33_t1_and_f11_are_across_runs_of_the_pooled_test_metrics(built):
     for row in t1:
         if row["experiment"] == "oracle":
             continue
-        expected = across_runs([getattr(metrics, row["metric"]) for metrics in results[row["experiment"]].pooled_test])
+        run_values = [run["test_all_rooms"][row["metric"]] for run in results[row["experiment"]].run_summaries]
+        expected = across_runs(run_values)
         for key in ("median", "min", "max"):
             assert float(row[key]) == pytest.approx(expected[key], abs=1e-9)
     assert {row["experiment"] for row in t1} == {*results, "oracle"}
@@ -110,16 +113,29 @@ def test_at33_t1_and_f11_are_across_runs_of_the_pooled_test_metrics(built):
     }
     for row in read_csv(out / "figures" / "F11_learning_rate_and_exploration.csv"):
         result = by_setting[(float(row["alpha_start"]), float(row["epsilon_start"]))]
-        expected = across_runs([getattr(metrics, row["metric"]) for metrics in result.pooled_test])["median"]
+        expected = across_runs([run["test_all_rooms"][row["metric"]] for run in result.run_summaries])["median"]
         assert float(row["median"]) == pytest.approx(expected, abs=1e-9)
 
 
-def test_at33_pooled_test_metrics_weight_every_episode_equally(built):
-    """Pooling the rooms gives the mean over all their episodes, so with the same number of
-    episodes in each room, pooled completion is the mean of the rooms' completions."""
+def test_at33_all_rooms_test_metrics_weight_every_episode_equally(built):
+    """Every test episode counts once, so with the same number of episodes in each room, completion
+    over every room together is the mean of the rooms' completions."""
     experiments, runs_dir, _ = built
     result = load_results(experiments[0], runs_dir=runs_dir)
-    for run_summary, pooled in zip(result.run_summaries, result.pooled_test):
+    for run_summary in result.run_summaries:
         by_room = [run_summary["test"][room]["completion"] for room in ROOMS]
-        assert pooled.completion == pytest.approx(sum(by_room) / len(by_room), abs=1e-12)
-        assert pooled.n_episodes == SMALL_TESTBED.test_episodes_per_room * len(ROOMS)
+        assert run_summary["test_all_rooms"]["completion"] == pytest.approx(sum(by_room) / len(by_room), abs=1e-12)
+        assert run_summary["test_all_rooms"]["n_episodes"] == SMALL_TESTBED.test_episodes_per_room * len(ROOMS)
+
+
+def test_the_analysis_needs_only_the_summaries_and_the_f12_file(built, tmp_path):
+    """Everything but F12 builds from the summaries, so the committed subset of runs/ is enough."""
+    experiments, runs_dir, _ = built
+    copy = tmp_path / "runs"
+    shutil.copytree(runs_dir, copy)
+    shown = choose_setting(experiments, runs_dir=copy)
+    keep = run_dir(shown, 0, runs_dir=copy) / "eval" / f"test__{ROOMS[0]}.npz"
+    for path in copy.rglob("*.npz"):
+        if path != keep and not path.name.startswith("policy_"):
+            path.unlink()
+    build_all(experiments, runs_dir=copy, figures_dir=tmp_path / "figures", tables_dir=tmp_path / "tables")
