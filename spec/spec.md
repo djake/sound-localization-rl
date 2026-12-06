@@ -183,7 +183,7 @@ o_t = (r_ITD + σ_ITD · z_t,  r_ILD + σ_ILD · z'_t)         (internal noise, 
 | Table shape | 40 headings × 40 source azimuths per room, indexed `[heading_idx][source_idx]`, each reading a pair (ITD, ILD) | D7, D14 | One table per combination of room, sound, and receiver. |
 | Readings per cell K | 200, each from a different random noise burst | D7 | |
 | Onset | The first sample where the combined short-time level of both ears (RMS over the last 0.5 ms, root-sum-square of the two ears) reaches 10% of its maximum, then step back 0.5 ms | Head follow-up | Found from the signal itself, not from the known emission time. |
-| ITD estimator | 5 ms Hann window from the onset. GCC-PHAT with the PHAT-weighted cross-spectrum kept only from 200 Hz to 8 kHz. Lag search ±1 ms. 16× upsampling and a parabola fit. The **largest positive** peak. | Head follow-up, D32 | Passes AT6 in every cell for the head and for point mics. The full 100 ms window fails with a head in reverb. |
+| ITD estimator | 5 ms Hann window from the onset. GCC-PHAT with the PHAT-weighted cross-spectrum kept only from 200 Hz to 8 kHz. Lag search ±1 ms. 16× upsampling (1.3 µs steps), with no parabola fit: the tables' `meta_json` says "a parabola fit", but the code that built them has none. The **largest positive** peak. | Head follow-up, D32 | Passes AT6 in every cell for the head and for point mics. The full 100 ms window fails with a head in reverb. |
 | ILD estimator | 10·log10(E_left / E_right) over a 50 ms rectangular window from the same onset, all frequencies | ILD window, D32 | 50 ms is the shortest window at which the rooms clearly differ, and it equals the burst length. At 5 ms every room looks identical to the echo-free room. At 100 ms the side check weakens and Q-learning is less stable. |
 | Built-in ILD scatter | About 0.2 dB echo-free and 0.3–0.4 dB in the rooms, between bursts | ILD window | Present even at σ = 0, so σ = 0 is not noise-free for ILD. ITD's scatter is about 1–2 µs. |
 | σ_ITD, pilots' base condition | 20 µs | D6, D38 | Small next to the 86 µs ITD change from one turn away from center. Used in the pilots and in some tests; not in the experiments. |
@@ -287,10 +287,10 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 | Checkpoint choice | Chosen on validation, reported on test | D37 | Validation is shared by every run, so a score chosen on it is optimistic. |
 | Hand-written rules | Scored on the same test episodes as the agents | D35 | The success bar compares like with like. |
 | Completion | The agent declares while facing the source exactly (Δθ = 0) | D59 | The source is always on a heading, so this is always possible. Timeouts and any miss, one step included, count as failures. The timeout rate is reported separately. |
-| Primary metrics | **Completion rate** · **actions relative to the oracle**: the agent's mean actions per episode ÷ the oracle's mean actions (d + 1) on the same episodes, with a timeout counted as its 50 actions, reported as a multiple (e.g. 2.3×) · learning curves of both against training episodes (greedy validation, median and spread across seeds) | P, D8, D58 | Two numbers, because speed alone rewards declaring at once and completion alone ignores wasted actions. Return is used for choosing checkpoints and settings (§4.10, [harness.md](components/harness.md)), not as a result. |
+| Primary metrics | **Completion rate** · **actions relative to the oracle**: the agent's mean actions per episode ÷ the oracle's mean actions (d + 1) on the same episodes, with a timeout counted as its 50 actions, reported as a multiple (e.g. 2.3×) · learning curves of both against training episodes (greedy validation, median and spread across runs) | P, D8, D58 | Two numbers, because speed alone rewards declaring at once and completion alone ignores wasted actions. Return is used for choosing checkpoints and settings (§4.10, [harness.md](components/harness.md)), not as a result. |
 | Secondary metrics | Return and fraction of oracle return · angular error at declaration · steps before declaring · fraction of steps spent listening · completion and listens by starting direction and by room | P, D20, HW3 | The by-direction breakdown shows front–back failures. |
-| Success | A learning curve that levels off. There is no fixed completion bar: the pilots' 99% was for a one-step tolerance at σ 20 µs, and is not expected with exact completion at σ 80 µs (D60). Completion and actions relative to the oracle are **compared** with the best hand-written rule (§4.9) as paired differences per seed on the same test episodes, median and 95% interval, with no pass/fail margin. | P, D35, D45, D58 | |
-| Room comparison | Return and completion in each of T1–T4, median and spread across seeds. Paired, since every room is scored on the same episodes. Descriptive: no pass/fail test. | D57 | Replaces the room-effect test (D31). |
+| Success | A learning curve that levels off. There is no fixed completion bar: the pilots' 99% was for a one-step tolerance at σ 20 µs, and is not expected with exact completion at σ 80 µs (D60). Completion and actions relative to the oracle are **compared** with the best hand-written rule (§4.9) as paired differences per run on the same test episodes, median and 95% interval, with no pass/fail margin. | P, D35, D45, D58 | |
+| Room comparison | Return and completion in each of T1–T4, median and spread across runs. Paired, since every room is scored on the same episodes. Descriptive: no pass/fail test. | D57 | Replaces the room-effect test (D31). |
 
 ### 4.9 Baselines
 
@@ -313,11 +313,11 @@ The proposal's strategy, one extra turn every episode, is replaced by check (D35
 |---|---|---|---|
 | Training episodes per run | 400,000 | D37, Head+ILD pilot | Curves level off by then. 1,000,000 episodes changed results by less than 1 point. |
 | Learning rate and exploration | Starting values: each of E1's four settings. Both fall linearly over the first 200,000 episodes: the learning rate to a tenth of its start, exploration to 0.01. ε-greedy. | D30 | |
-| E1 settings | Starting learning rate {0.01, 0.1} × starting ε {0.1, 0.3}, at σ_ITD = 80 µs, trained on T1–T4. | D57 | 4 settings × 30 seeds = 120 runs. |
+| E1 settings | Starting learning rate {0.01, 0.1} × starting ε {0.1, 0.3}, at σ_ITD = 80 µs, trained on T1–T4. | D57 | 4 settings × 30 runs = 120 runs. |
 | Initial values | Q = 1000 for every entry (optimistic) | Learning pilot | |
-| Seeds | 30 per setting | D37 | |
+| Runs | 30 independent runs per setting. Run i is seeded with i, so it can be reproduced. | D37 | |
 | Cost | About 25 s per 400,000-episode run on this laptop | Head+ILD pilot | Experiments use up to 8 workers (D54). The tables already exist (D50). |
-| Failed seeds | Reported, not dropped | D37 | One Q-learning seed in the Head+ILD pilot collapsed into timeouts (return 832): a greedy policy looping on "listen". |
+| Failed runs | Reported, not dropped | D37 | One Q-learning run in the Head+ILD pilot collapsed into timeouts (return 832): a greedy policy looping on "listen". |
 
 ### 4.11 Acoustic front end
 
@@ -381,7 +381,7 @@ Retired with the point-mic table builder (D50). The ID is not reused.
 ### AT5. The echo-free head table matches the KEMAR data
 - **Covers:** the head receiver (§4.12)
 - **Setup:** head receiver, room with no reflections, no mic noise, no internal noise.
-- **Pass:** for every cell, the median reading is within **1 sample (≈ 20.8 µs)** for ITD and **0.5 dB** for ILD of the values computed with the same estimator from the raw KEMAR responses at the nearest measured direction, with a source on the left giving positive values. The pilots agreed to within 1.3 µs and 0.38 dB.
+- **Pass:** for every cell, the median reading is within **1 sample (≈ 20.8 µs)** for ITD and **0.5 dB** for ILD of the values computed with the same estimators (GCC-PHAT ITD, 50 ms ILD) from the raw KEMAR responses at the nearest measured direction, with a source on the left giving positive values. The pilots agreed to within 1.3 µs and 0.38 dB (with the 5 ms ILD); `tests/test_table_kemar.py` on the committed table, 2.6 µs and 0.16 dB.
 
 ### AT6. Each room's table is sound
 - **Covers:** the estimators' settings in reverb (§4.4). Run for every room's table, held-out rooms included, since all nine are committed.
@@ -438,7 +438,7 @@ None are open as of 2026-12-05. The last five were settled by D44–D48.
 | OQ4 | Which noise levels? | D38: base 20 µs, ILD noise on the same dial; the sweep was dropped by D57, and the experiments use 80 µs (D60) |
 | OQ5 | Which held-out rooms? | D28: HO1–HO4; not used, by D57 |
 | OQ7 | Are the bin edges right? | D32: ITD edges kept; ILD edge and noise derived by rule (§4.4) |
-| OQ8 | Training budget, seeds, step limit | D37: 400,000 episodes, 30 seeds, 50 actions (§4.10) |
+| OQ8 | Training budget, seeds, step limit | D37: 400,000 episodes, 30 runs, 50 actions (§4.10) |
 | OQ9 | Which proposal experiments get cut? | D12: see §3.3 |
 | OQ11 | Hardware | D27: dropped |
 | OQ13 | Should the core include a reverb sweep? | D28: replaced by four training rooms with different wall materials |

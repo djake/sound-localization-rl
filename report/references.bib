@@ -1,3 +1,7 @@
+% Each entry has a note above it: what it supports and where it is cited. BibTeX ignores
+% text outside entries, so these notes never reach the bibliography.
+
+% The RL textbook. The Sarsa algorithm (Algorithm 2) is adapted from its Section 6.4. Cited in the proposal and the final report.
 @book{sutton1998reinforcement,
    title={Reinforcement Learning: An Introduction, 2nd ed.},
   author={Sutton, Richard S and Barto, Andrew G},
@@ -5,6 +9,7 @@
   publisher={MIT Press}
 }
 
+% Head movements help listeners resolve front/back ambiguity, the idea behind letting the agent turn. Cited in the proposal (as Wallach1940headmovement).
 @article{wallach1940headmovement,
   title={The Role of Head Movements and Vestibular and Visual Cues in Sound Localization},
   author={Wallach, Hans},
@@ -15,6 +20,7 @@
   year={1940},
 }
 
+% Front/back ambiguity: ITD and ILD alone can't tell a source ahead from one behind. Cited in the proposal.
 @article{kapralos2008virtualaudiosystems,
   title={Virtual Audio Systems},
   author={Kapralos, Bill and Jenkin, Michael and Milios, Evangelos},
@@ -25,6 +31,7 @@
   year={2008}
 }
 
+% Overview of the cues people use to localize sound (ITD, ILD, HRTF, motion, reverberation). Cited in the proposal.
 @article{carlini2024audiolocalizationsummary,
   title={Auditory localization: a comprehensive practical review},
   author={Carlini, Alessandro and Bordeau, Camille and Ambard, Maxime},
@@ -35,6 +42,7 @@
   year={2024}
 }
 
+% Survey of sound localization methods, classical and deep learning. Cited in the proposal.
 @article{jekaterynczuk2023survey,
   title={A Survey of Sound Source Localization and Detection Methods and Their Applications},
   author={Jekateryńczuk, Gabriel and Piotrowski, Zbigniew},
@@ -45,6 +53,7 @@
   year={2024}
 }
 
+% Survey of deep learning for sound source localization. Cited in the proposal.
 @article{grumiaux2022survey,
   title={A Survey of Sound Source Localization with Deep Learning Methods},
   author={Grumiaux, Pierre-Amaury and Kitić, Srđan and Girin, Laurent and Guérin, Alexandre},
@@ -55,6 +64,7 @@
   year={2022}
 }
 
+% Deep networks trained in realistic environments reproduce human localization behavior. Cited in the proposal.
 @article{francl2022deep,
   title     = {Deep neural network models of sound localization reveal how perception is adapted to real-world environments},
   author    = {Francl, Andrew and McDermott, Josh},
@@ -65,6 +75,7 @@
   year      = {2022}
 }
 
+% Deep networks plus head movements for binaural localization in reverberant rooms; cited for head movement resolving front/back confusion. Cited in the proposal.
 @article{ma2017exploiting,
   author  = {Ma, Ning and May, Tobias and Brown, Guy},
   title   = {Exploiting Deep Neural Networks and Head Movements for Robust Binaural Localization of Multiple Sources in Reverberant Environments},
@@ -75,6 +86,7 @@
   year    = {2017}
 }
 
+% Monte Carlo (particle filter) planning of head movements for localization. Cited in the proposal.
 @inproceedings{schymura2017monte,
   author    = {Schymura, Christopher and Rios Grajales, Juan Diego and Kolossa, Dorothea},
   title     = {Monte {Carlo} exploration for active binaural localization},
@@ -83,6 +95,7 @@
   year      = {2017}
 }
 
+% Choosing the head movement that gives the most new information about the source. Cited in the proposal.
 @inproceedings{bustamante2016one,
   author    = {Bustamante, Gabriel and Dan{\`e}s, Patrick and Forgue, Thomas and Podlubne, Ariel},
   title     = {A One-step-ahead Information-based Feedback Control for Binaural Active Localization},
@@ -90,6 +103,7 @@
   year      = {2016}
 }
 
+% Monte Carlo tree search for planning a robot's movements to localize a sound over the long term. Cited in the proposal (as Nguyen2017mcts).
 @inproceedings{nguyen2017mcts,
   author    = {Nguyen, Quan and Colas, Francis and Vincent, Emmanuel and Charpillet, Fran{\c{c}}ois},
   title     = {Long-term robot motion planning for active sound source localization with Monte Carlo tree search},
@@ -98,6 +112,7 @@
 }
 
 
+% SoundSpaces: agents that navigate to a sound in simulated 3-D homes. Cited in the proposal.
 @inproceedings{chen2020soundspaces,
   author    = {Chen, Changan and Jain, Unnat and Schissler, Carl and Amengual Gari, Sebastia Vicenc and Al-Halah, Ziad and Ithapu, Vamsi Krishna and Robinson, Philip and Grauman, Kristen},
   title     = {{SoundSpaces}: Audio-Visual Navigation in {3D} Environments},
@@ -105,6 +120,7 @@
   year      = {2020},
 }
 
+% Extends audio-visual navigation to moving sources and distractor sounds. Cited in the proposal.
 @article{younes2023catch,
   author  = {Younes, Abdelrahman and Honerkamp, Daniel and Welschehold, Tim and Valada, Abhinav},
   title   = {Catch Me If You Hear Me: Audio-Visual Navigation in Complex Unmapped Environments With Moving Sounds},
@@ -112,6 +128,7 @@
   year    = {2023}
 }
 
+% Agents that move in order to hear a target sound more clearly. Cited in the proposal.
 @inproceedings{majumder2021move2hear,
   author    = {Majumder, Sagnik and Al-Halah, Ziad and Grauman, Kristen},
   title     = {Move2Hear: Active Audio-Visual Source Separation},
@@ -119,6 +136,7 @@
   year      = {2021}
 }
 
+% Closest prior work: deep Q-learning to turn a head toward a talker from stereo audio. Cited in the proposal.
 @inproceedings{ledder2025audio,
   author = {Ledder, Wessel and Qin, Yuzhen and van der Heijden, Kiki},
   title  = {Audio-Driven Reinforcement Learning for Head-Orientation in Naturalistic Environments},
@@ -126,6 +144,7 @@
   year   = {2025}
 }
 
+% pyroomacoustics, the room simulator used to build our tables. Cited in the proposal and the final report (Section 3.1).
 @inproceedings{scheibler2018pyroomacoustics,
   author = {Scheibler, Robin and Bezzam, Eric and Dokmani{\'c}, Ivan},
   title  = {Pyroomacoustics: A Python Package for Audio Room Simulation and Array Processing Algorithms},
@@ -134,6 +153,7 @@
   year   = {2018}
 }
 
+% GCC-PHAT, the method we use to measure ITD (Algorithm 1). Cited in the proposal and the final report.
 @article{knapp1976generalized,
   author  = {Knapp, Charles H. and Carter, G. Clifford},
   title   = {The Generalized Correlation Method for Estimation of Time Delay},
@@ -142,4 +162,49 @@
   number  = {4},
   pages   = {320--327},
   year    = {1976}
+}
+
+% The duplex theory: timing differences locate low sounds, level differences high ones. Background for ITD and ILD in the final report (Section 3.1).
+@article{rayleigh1907perception,
+  author  = {{Lord Rayleigh}},
+  title   = {On Our Perception of Sound Direction},
+  journal = {Philosophical Magazine},
+  series  = {6},
+  volume  = {13},
+  number  = {74},
+  pages   = {214--232},
+  year    = {1907}
+}
+
+% Standard reference on spatial hearing, for the ITD and ILD definitions in the final report (Section 3.1).
+@book{blauert1997spatial,
+  author    = {Blauert, Jens},
+  title     = {Spatial Hearing: The Psychophysics of Human Sound Localization},
+  edition   = {Revised},
+  publisher = {MIT Press},
+  address   = {Cambridge, MA},
+  year      = {1997}
+}
+
+% The MIT KEMAR head measurements our simulated head uses. Cited in the final report (Section 3.1).
+@article{gardner1995kemar,
+  author  = {Gardner, William G. and Martin, Keith D.},
+  title   = {{HRTF} Measurements of a {KEMAR}},
+  journal = {Journal of the Acoustical Society of America},
+  volume  = {97},
+  number  = {6},
+  pages   = {3907--3908},
+  year    = {1995}
+}
+
+% DQN. Its exploration rate falls linearly and then stays fixed, as ours does; cited for that schedule in the Sarsa caption (Algorithm 2) of the final report.
+@article{mnih2015human,
+  author  = {Mnih, Volodymyr and Kavukcuoglu, Koray and Silver, David and Rusu, Andrei A. and Veness, Joel and Bellemare, Marc G. and Graves, Alex and Riedmiller, Martin and Fidjeland, Andreas K. and Ostrovski, Georg and Petersen, Stig and Beattie, Charles and Sadik, Amir and Antonoglou, Ioannis and King, Helen and Kumaran, Dharshan and Wierstra, Daan and Legg, Shane and Hassabis, Demis},
+  title   = {Human-Level Control through Deep Reinforcement Learning},
+  journal = {Nature},
+  volume  = {518},
+  number  = {7540},
+  pages   = {529--533},
+  year    = {2015},
+  doi     = {10.1038/nature14236}
 }

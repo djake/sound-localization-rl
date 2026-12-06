@@ -38,17 +38,34 @@ report/
   main_final.tex      Final report (deliverable 2)
   references.bib      BibTeX references, shared by both
   Makefile            latexmk build targets
-pyproject.toml        Python package and dependencies (the soundloc package arrives with the build)
+pyproject.toml        Python package and dependencies; uv.lock pins exact versions
+soundloc/             The project's code
 ```
 
 ## Setup
 
-The spikes were run with Python 3.12 and the exact package versions in [`spikes/requirements.txt`](spikes/requirements.txt). The build targets Python 3.11 or later.
+The project uses [uv](https://docs.astral.sh/uv/), which manages both Python and the packages. You don't need to install Python yourself: uv downloads the right version (3.12, set in `.python-version`) the first time.
+
+**Install uv once:** `brew install uv` on macOS, or `curl -LsSf https://astral.sh/uv/install.sh | sh` on macOS and Linux. Windows instructions are in [uv's docs](https://docs.astral.sh/uv/getting-started/installation/).
+
+**Then, from the repository root:**
 
 ```sh
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r spikes/requirements.txt
+uv sync                    # create .venv with Python 3.12 and exactly the versions in uv.lock
+uv run pytest              # run the tests (the fast ones; see below)
+uv run python <script>     # run anything else inside the environment
 ```
+
+`uv run` always uses the project's `.venv`, so there is nothing to activate. If you prefer an activated shell, `source .venv/bin/activate` works as usual. In VS Code, choose `.venv/bin/python` as the interpreter.
+
+**Things to know:**
+
+- **Run `uv sync` after every pull.** It brings `.venv` in line with `uv.lock` and is quick when nothing changed. (`uv run` does this too, automatically.)
+- **Adding a package:** `uv add <package>`, or `uv add --dev <package>` for test-only tools. Commit the changed `pyproject.toml` and `uv.lock` together. Don't `pip install` into `.venv`: the next `uv sync` removes anything not in the lockfile.
+- **Optional extras.** The build needs only numpy and scipy. Checking the tables against the raw head data (test AT5) also needs pyroomacoustics and the packages that read the KEMAR file: `uv sync --extra acoustics`. Their versions match the ones the spikes ran with.
+- **Slow tests.** `uv run pytest` skips tests marked slow: those that need the KEMAR download or train for minutes. Run them with `uv run pytest -m slow` (after `uv sync --extra acoustics`), or everything with `uv run pytest -m ""`.
+- **Rerunning a spike.** The spikes have their own exact package list, [`spikes/requirements.txt`](spikes/requirements.txt), which includes matplotlib. Run them with it layered on top, without changing `.venv`: `uv run --with-requirements spikes/requirements.txt python spikes/<spike>/<script>.py`. Where a spike's RESULTS.md says `.venv/bin/python`, use this instead.
+- **An existing `.venv`** made with `python -m venv` is fine to replace: `uv sync` rebuilds it.
 
 The KEMAR head data (about 125 MB) downloads automatically the first time pyroomacoustics needs it. The build itself needs only the committed tables in `spikes/shared_tables/tables/`. Rerunning a spike from scratch rebuilds its tables, which takes from minutes to a couple of hours; each spike's RESULTS.md says how.
 

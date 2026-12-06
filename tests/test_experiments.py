@@ -1,0 +1,130 @@
+"""AT27 items 2 and 3 (experiments are repeatable and resumable), AT30 (choices never read test
+results), and the statistics across runs."""
+import json
+import math
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from soundloc.agents.sarsa import SarsaSpec
+from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT, TESTBED
+from soundloc.harness.experiment import Experiment
+from soundloc.harness.experiments import do_experiments
+from soundloc.harness.stats import across_runs, choose_setting
+from soundloc.harness.train import run_dir
+
+ROOM = ("t1__white50__kemar",)
+TINY_TESTBED = replace(
+    TESTBED, training_episodes=500, validate_every=250, validation_episodes=80,
+    test_episodes_per_room=80, test_episodes_logged_step_by_step=40,
+)
+
+
+def tiny(name, n_runs=4, alpha=0.01):
+    return Experiment(
+        name=name,
+        agent=SarsaSpec(replace(E1[0].agent.settings, alpha_start=alpha)),
+        sound_environment=replace(SOUND_ENVIRONMENT, training_rooms=ROOM, test_rooms=ROOM),
+        testbed=TINY_TESTBED,
+        n_runs=n_runs,
+    )
+
+
+def npz_contents(path):
+    with np.load(path) as contents:
+        return {name: contents[name] for name in contents.files}
+
+
+# AT27 item 2: the number of workers changes nothing
+
+def test_at27_one_worker_and_three_give_the_same_results(tmp_path):
+    do_experiments([tiny("same")], workers=1, runs_dir=tmp_path / "one")
+    do_experiments([tiny("same")], workers=3, runs_dir=tmp_path / "three")
+
+    one, three = tmp_path / "one" / "same", tmp_path / "three" / "same"
+    assert (one / "summary.json").read_text() == (three / "summary.json").read_text()
+    for path in sorted(one.rglob("*.npz")):
+        first, second = npz_contents(path), npz_contents(three / path.relative_to(one))
+        for name in first:
+            assert np.array_equal(first[name], second[name], equal_nan=first[name].dtype.kind == "f"), (path, name)
+
+
+# AT27 item 3: an interrupted experiment resumes
+
+def test_at27_restarting_finishes_the_missing_runs_and_leaves_the_rest(tmp_path):
+    do_experiments([tiny("resumed", n_runs=2)], workers=2, runs_dir=tmp_path)
+    finished = {
+        run_idx: (run_dir(tiny("resumed"), run_idx, runs_dir=tmp_path) / "summary.json").stat().st_mtime_ns for run_idx in (0, 1)
+    }
+
+    # Run 2 was interrupted part-way: its folder exists but has no summary.
+    interrupted = run_dir(tiny("resumed"), 2, runs_dir=tmp_path)
+    interrupted.mkdir(parents=True)
+    (interrupted / "half_written.npz").write_bytes(b"")
+
+    do_experiments([tiny("resumed")], workers=2, runs_dir=tmp_path)
+    for run_idx in (0, 1):
+        assert (run_dir(tiny("resumed"), run_idx, runs_dir=tmp_path) / "summary.json").stat().st_mtime_ns == finished[run_idx]
+    for run_idx in (2, 3):
+        assert (run_dir(tiny("resumed"), run_idx, runs_dir=tmp_path) / "summary.json").exists()
+    assert not (interrupted / "half_written.npz").exists()
+    summary = json.loads((tmp_path / "resumed" / "summary.json").read_text())
+    assert summary["n_runs"] == 4
+
+
+# AT30: choices never read test results
+
+def test_at30_choices_ignore_test_files(tmp_path):
+    experiments = [tiny("slow_learner", n_runs=2), tiny("fast_learner", n_runs=2, alpha=0.5)]
+    do_experiments(experiments, workers=2, runs_dir=tmp_path)
+    chosen = choose_setting(experiments, runs_dir=tmp_path)
+    best_checkpoints = [json.loads((run_dir(e, s, runs_dir=tmp_path) / "summary.json").read_text())["best_checkpoint"]
+                        for e in experiments for s in range(e.n_runs)]
+
+    for path in tmp_path.rglob("test__*.npz"):
+        path.unlink()
+    assert choose_setting(experiments, runs_dir=tmp_path) == chosen
+    assert best_checkpoints == [json.loads((run_dir(e, s, runs_dir=tmp_path) / "summary.json").read_text())["best_checkpoint"]
+                                for e in experiments for s in range(e.n_runs)]
+
+
+def test_at30_tied_settings_go_to_the_one_listed_first(tmp_path):
+    # Two experiments with identical settings give identical results: a tie.
+    first, second = tiny("first", n_runs=1), tiny("second", n_runs=1)
+    do_experiments([first, second], workers=2, runs_dir=tmp_path)
+    assert choose_setting([first, second], runs_dir=tmp_path) == first
+    assert choose_setting([second, first], runs_dir=tmp_path) == second
+
+
+def test_e1_is_listed_in_tie_break_order():
+    settings = [(e.agent.settings.alpha_start, e.agent.settings.epsilon_start) for e in E1]
+    assert settings == [(0.01, 0.1), (0.01, 0.3), (0.1, 0.1), (0.1, 0.3)]
+    assert all(e.n_runs == 30 for e in E1)
+
+
+def test_e1_settings_differ_only_in_alpha_and_epsilon():
+    for e1_experiment in E1:
+        assert e1_experiment.sound_environment == SOUND_ENVIRONMENT
+        assert e1_experiment.testbed == TESTBED
+        assert replace(e1_experiment.agent.settings, alpha_start=0.01, epsilon_start=0.1) == E1[0].agent.settings
+
+
+# Statistics across runs
+
+def test_across_runs():
+    summary = across_runs([1.0, 2.0, 3.0, 4.0])
+    assert (summary["n_runs"], summary["median"], summary["min"], summary["max"], summary["mean"]) == (4, 2.5, 1.0, 4.0, 2.5)
+    # t(0.975, 3) = 3.18245; standard deviation 1.29099; half-width 3.18245 · 1.29099 / 2.
+    assert summary["ci95_low"] == pytest.approx(2.5 - 3.182446 * 1.290994 / 2, abs=1e-5)
+    assert summary["ci95_high"] == pytest.approx(2.5 + 3.182446 * 1.290994 / 2, abs=1e-5)
+    assert math.isnan(across_runs([1.0])["ci95_low"])
+
+
+def test_experiment_summary_has_learning_curves_and_test_results(tmp_path):
+    do_experiments([tiny("summarized", n_runs=2)], workers=2, runs_dir=tmp_path)
+    summary = json.loads((tmp_path / "summarized" / "summary.json").read_text())
+    assert summary["learning_curves"]["training_episodes"]["value"] == [0.0, 250.0, 500.0]
+    assert len(summary["learning_curves"]["completion"]["median"]) == 3
+    assert summary["test"][ROOM[0]]["completion"]["n_runs"] == 2
+    assert "failed_runs" in summary

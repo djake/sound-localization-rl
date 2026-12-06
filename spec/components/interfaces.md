@@ -17,8 +17,8 @@ Anything marked **New** was first written down here and especially needs review.
 | Item | Choice | Notes |
 |---|---|---|
 | Package | `soundloc/` | **New.** Replaces the old `sim/` code, which was deleted (D46). |
-| Python | 3.11 or later | **New.** Needed for the built-in TOML reader. `pyproject.toml` currently says 3.9. |
-| Pinned versions | numpy and pyroomacoustics (0.10.1) | The seeding recipe needs a fixed numpy. pyroomacoustics is needed only for the AT5 check, through the spike's estimator ([acoustic_table.md](acoustic_table.md) §3). |
+| Python | 3.12 or later | Needed for the built-in TOML reader and the `type` statement. |
+| Pinned versions | Every package, through `uv.lock`; pyroomacoustics 0.10.1 in the `acoustics` extra | The seeding recipe needs a fixed numpy. pyroomacoustics is needed only for the AT5 check, through the spike's estimator ([acoustic_table.md](acoustic_table.md) §3). |
 | Tests | `tests/`, run with pytest | Each acceptance test maps to at least one test function whose name contains its ID, e.g. `test_at1_...`. Tests that build tables or train for minutes carry `@pytest.mark.slow`; CI runs the rest ([tasks.md](../tasks.md)). |
 
 | Module | Holds | Component file |
@@ -27,7 +27,8 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/seeding.py` | Random streams for environment and agents | [grid_and_seeding.md](grid_and_seeding.md) |
 | `soundloc/table.py` | Loads a table file and checks it against §3 below | [acoustic_table.md](acoustic_table.md) |
 | `soundloc/config.py` | Loads and validates configs (§2 below) | This file |
-| `soundloc/env.py` | Episode rules, rewards, and the formula front end | [environment.md](environment.md) |
+| `soundloc/environment.py` | The protocols and shared types: `Environment`, `AcousticFrontEnd`, `Action`, `Split`, `HiddenState`, `Reading` | This file, §4 |
+| `soundloc/sound_environment.py` | Episode rules, rewards, and the formula front end: `SoundEnvironment` | [environment.md](environment.md) |
 | `soundloc/agents/`, `soundloc/harness/`, `soundloc/analysis/` | Agents and baselines, runs and evaluation, figures | [learning_agents.md](learning_agents.md), [harness.md](harness.md), [analysis.md](analysis.md) |
 
 **Argument order (New).** Any function that takes both a heading index and a source index takes them as keyword-only arguments (`heading_idx=`, `source_idx=`). Positional order is too easy to swap, and AT4 would not catch a swap.
@@ -152,7 +153,7 @@ One table is one NumPy `.npz` file named `<table_id>.npz`. It must load with `al
 
 ## 4. Environment interface
 
-The episode rules are in spec.md §4.5 and §4.6 and are spelled out in [environment.md](environment.md).
+The episode rules are in spec.md §4.5 and §4.6 and are spelled out in [environment.md](environment.md). The interface is written as two `typing.Protocol` classes in `soundloc/environment.py`, `Environment` and `AcousticFrontEnd`, with the action codes as the `Action` enum and the splits as the `Split` enum.
 
 **Action codes.**
 
@@ -166,23 +167,23 @@ The episode rules are in spec.md §4.5 and §4.6 and are spelled out in [environ
 **Calls.**
 
 ```python
-obs = env.reset(split, episode_idx, room=None)    # the initial reading (§4.5); room only for "test"
-obs, reward, done = env.step(action)              # obs is None when done
-hidden = env.hidden_state()                       # for logging only (R4)
+reading = sound_environment.reset(split, episode_idx, room=None)    # the initial reading (§4.5); room only for "test"
+reading, reward, is_terminal = sound_environment.step(action)       # reading is None once the episode is over
+hidden_state = sound_environment.hidden_state()                     # for logging only (R4)
 ```
 
 - `split` is `"train"`, `"val"`, or `"test"`. `"test"` is the final evaluation (§4.8), run once per room with the room named.
-- `obs` is a tuple `(itd_us, ild_db)` of two floats (§5). The agent is given `obs`, `reward`, and `done`, and nothing else.
+- `reading` is a tuple `(itd_us, ild_db)` of two floats (§5). The agent is given `reading`, `reward`, and `is_terminal`, and nothing else.
 - `hidden_state()` returns `room`, `heading_idx`, `source_idx`, the last raw reading pair r_t actually taken, and t. Only the harness may call it.
 - The interface does not use the Gymnasium library.
 
 **Acoustic front end (§4.11).** The environment gets raw readings through one call per room:
 
 ```python
-itd_us, ild_db = front_end.reading(heading_idx=h, source_idx=s, u=u)
+itd_us, ild_db = front_end.reading(heading_idx=h, source_idx=s, burst_choice=b)
 ```
 
-`u` is a float in [0, 1) supplied by the environment. The table front end returns entry `floor(u * K)` of both `itd_us` and `ild_db` for the cell, so both cues come from the same burst. The environment, not the front end, adds the internal noise.
+`burst_choice` is a float in [0, 1) supplied by the environment (the draw `u` in the seeding recipe). The table front end returns entry `floor(burst_choice * K)` of both `itd_us` and `ild_db` for the cell, so both cues come from the same burst. The environment, not the front end, adds the internal noise.
 
 ## 5. Output files
 
@@ -190,14 +191,14 @@ itd_us, ild_db = front_end.reading(heading_idx=h, source_idx=s, u=u)
 
 | File | Content |
 |---|---|
-| `config.toml` | The fully resolved run config |
+| `config.json` | The fully resolved run config (`Experiment.run_config`): agent, environment, and testbed settings, defaults included |
 | `tables.json` | `table_id` and SHA-256 for every table used |
 | `train_summary.npz` | One row per training episode (below) |
 | `eval/val__<n>.npz` | One file per validation pass, where `<n>` is the number of training episodes completed |
 | `eval/test__<table_id>.npz` | One file per room for the final evaluation |
 | Saved policies (R2) | Format to be set in the agents component file. Q tables are saved at full precision; the pilots' rounded tables shifted one seed's re-scored return by 8.6 points. |
 
-**Evaluation file (D49).** Two parts. Every episode gets a summary row. Only a subset gets a full trajectory: none in validation files, and episodes 0 … `trajectory_episodes` − 1 in test files (1,000 per room, which is 25 balanced blocks of 40). Saving every trajectory would have needed about 250 GB across the experiments.
+**Evaluation file (D49).** Two parts. Every episode gets a summary row. Only a subset gets a full trajectory: none in validation files, and episodes 0 … `test_episodes_logged_step_by_step` − 1 in test files (1,000 per room, which is 25 balanced blocks of 40). Saving every trajectory would have needed about 250 GB across the experiments.
 
 *Episode summaries,* one row per episode:
 
