@@ -108,7 +108,7 @@ def do_run(experiment: Experiment, run_idx: int, *, runs_dir: Path) -> Path:
             logs = [
                 run_episode(
                     agent, sound_environment, Split.TEST, episode_idx, greedy=True, room=room,
-                    record_trajectory=episode_idx < testbed.trajectory_episodes,
+                    record_trajectory=episode_idx < testbed.test_episodes_logged_step_by_step,
                 )
                 for episode_idx in range(testbed.test_episodes_per_room)
             ]

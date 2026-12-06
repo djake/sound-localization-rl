@@ -16,7 +16,8 @@ from soundloc.harness.train import run_dir
 
 ROOM = ("t1__white50__kemar",)
 TINY_TESTBED = replace(
-    TESTBED, training_episodes=500, validate_every=250, validation_episodes=80, test_episodes_per_room=80, trajectory_episodes=40,
+    TESTBED, training_episodes=500, validate_every=250, validation_episodes=80,
+    test_episodes_per_room=80, test_episodes_logged_step_by_step=40,
 )
 
 

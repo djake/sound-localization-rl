@@ -198,7 +198,7 @@ itd_us, ild_db = front_end.reading(heading_idx=h, source_idx=s, burst_choice=b)
 | `eval/test__<table_id>.npz` | One file per room for the final evaluation |
 | Saved policies (R2) | Format to be set in the agents component file. Q tables are saved at full precision; the pilots' rounded tables shifted one seed's re-scored return by 8.6 points. |
 
-**Evaluation file (D49).** Two parts. Every episode gets a summary row. Only a subset gets a full trajectory: none in validation files, and episodes 0 … `trajectory_episodes` − 1 in test files (1,000 per room, which is 25 balanced blocks of 40). Saving every trajectory would have needed about 250 GB across the experiments.
+**Evaluation file (D49).** Two parts. Every episode gets a summary row. Only a subset gets a full trajectory: none in validation files, and episodes 0 … `test_episodes_logged_step_by_step` − 1 in test files (1,000 per room, which is 25 balanced blocks of 40). Saving every trajectory would have needed about 250 GB across the experiments.
 
 *Episode summaries,* one row per episode:
 

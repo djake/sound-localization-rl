@@ -34,15 +34,15 @@ class Testbed:
     test_episodes_per_room: int
     # The first this many test episodes in each room are logged step by step; the rest only as
     # summaries, to keep the files small (D49).
-    trajectory_episodes: int
+    test_episodes_logged_step_by_step: int
     run_test: bool
 
     def __post_init__(self) -> None:
         for name in ("training_episodes", "validate_every", "validation_episodes", "test_episodes_per_room"):
             if getattr(self, name) < 1:
                 raise ValueError(f"{name} must be at least 1, got {getattr(self, name)}")
-        if not 0 <= self.trajectory_episodes <= self.test_episodes_per_room:
-            raise ValueError("trajectory_episodes must be between 0 and test_episodes_per_room")
+        if not 0 <= self.test_episodes_logged_step_by_step <= self.test_episodes_per_room:
+            raise ValueError("test_episodes_logged_step_by_step must be between 0 and test_episodes_per_room")
 
 
 @dataclass(frozen=True)

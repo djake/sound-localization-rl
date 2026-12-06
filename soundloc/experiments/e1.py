@@ -49,7 +49,7 @@ TESTBED = Testbed(
     test_episodes_per_room=20_000,
     # Of those, how many per room are logged step by step. The rest are logged as one summary
     # row each.
-    trajectory_episodes=1_000,
+    test_episodes_logged_step_by_step=1_000,
     # Whether to run the test passes at all.
     run_test=True,
 )

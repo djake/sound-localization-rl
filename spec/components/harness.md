@@ -45,7 +45,7 @@ Testbed(
     validate_every=5_000,
     validation_episodes=1_120,
     test_episodes_per_room=20_000,
-    trajectory_episodes=1_000,   # test episodes kept with full trajectories, per room
+    test_episodes_logged_step_by_step=1_000,   # test episodes kept with full trajectories, per room
     run_test=True,               # False skips step 5
 )
 ```

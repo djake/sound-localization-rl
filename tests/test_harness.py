@@ -19,7 +19,7 @@ SHORT = Experiment(
     sound_environment=replace(SOUND_ENVIRONMENT, training_rooms=ROOMS, test_rooms=ROOMS),
     testbed=replace(
         TESTBED, training_episodes=2_000, validate_every=500, validation_episodes=160,
-        test_episodes_per_room=400, trajectory_episodes=80,
+        test_episodes_per_room=400, test_episodes_logged_step_by_step=80,
     ),
     n_runs=1,
 )
@@ -145,7 +145,7 @@ def test_experiment_rejects_bad_names_and_run_counts():
     with pytest.raises(ValueError):
         replace(SHORT, n_runs=0)
     with pytest.raises(ValueError):
-        replace(TESTBED, trajectory_episodes=30_000)
+        replace(TESTBED, test_episodes_logged_step_by_step=30_000)
     assert N_RUNS == 30
 
 
