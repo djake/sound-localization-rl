@@ -20,8 +20,9 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/harness/episode.py` | `run_episode`: one episode, with full trajectory logging (R4), and `write_episode_logs` for the evaluation file |
 | `soundloc/harness/train.py` | `do_run(experiment, seed)`: one run, from training through the test passes, into `runs/<experiment>/seed_<NN>/` |
 | `soundloc/harness/metrics.py` | Metrics from evaluation files (§4) |
-| `soundloc/harness/experiments.py` | Many runs from an experiment file, in parallel (§5). Command: `python -m soundloc.harness.experiments <experiment.toml> --workers N` |
-| `soundloc/harness/stats.py` | Seed summaries and confidence intervals (§6) |
+| `soundloc/harness/experiments.py` | `do_experiments(experiments, workers=8)`: every seed of every experiment, in parallel, skipping finished runs (§5) |
+| `soundloc/experiments/<name>.py` | One module per experiment, listing its `Experiment`s. Command: `uv run python -m soundloc.experiments.e1 --workers 8` |
+| `soundloc/harness/stats.py` | Seed summaries and confidence intervals (§6), learning curves, failed seeds, and the choice of the setting shown alone |
 
 ## 2. One run (`train.py`)
 
@@ -85,22 +86,24 @@ Computed from one evaluation file, overall and per room (`compute_metrics`). "Wi
 
 ## 5. Experiments (`experiments.py`)
 
-An experiment file lists the runs as a product of settings over a base run config (**New**):
+An experiment module lists its `Experiment`s in Python (D61), e.g. `soundloc/experiments/e1.py`:
 
-```toml
-name = "E1_main"
-base = "configs/base_run.toml"
-workers = 8
-
-[vary]
-"agent.settings.alpha_start" = [0.01, 0.1]
-"agent.settings.epsilon_start" = [0.1, 0.3]
-seed = { from = 0, count = 30 }
+```python
+E1 = [
+    Experiment(
+        name=f"E1_alpha{alpha}_epsilon{epsilon}",
+        agent=SarsaSpec(TabularAgentSettings(alpha_start=alpha, epsilon_start=epsilon)),
+    )
+    for alpha in (0.01, 0.1)
+    for epsilon in (0.1, 0.3)
+]
 ```
 
+Each `Experiment` is one setting with its seeds (30 by default).
+
 - Each run is one process using one core and little memory, so experiments use up to 8 workers on the laptop (D54). Results do not depend on the number of workers or on the order runs finish.
-- A run whose folder already holds a complete `summary.json` is skipped, so an interrupted experiment resumes where it stopped.
-- The experiment writes `experiments/<name>/index.json` (every run's settings and folder) and `experiments/<name>/summary.json` (§6).
+- A run whose folder already holds a complete `summary.json` is skipped, so an interrupted experiment resumes where it stopped. A run folder without one is deleted and the run started again.
+- Each experiment writes `runs/<name>/summary.json` (§6) next to its runs' folders, `runs/<name>/seed_NN/`, each of which holds its own `config.json`.
 
 **The core experiments.**
 
@@ -109,7 +112,7 @@ seed = { from = 0, count = 30 }
 | E1 | SARSA, 4 settings (learning rate {0.01, 0.1} × ε {0.1, 0.3}) × 30 seeds = 120, at σ_ITD = 80 µs. Seeds 0–29. | Test passes on T1–T4. |
 | Baselines | 4 rules, one run each; the random agent with 30 seeds | Scored on the same test episodes as the agents |
 
-**The setting shown alone.** Figures that show one agent (by direction, by room, example trajectories) use the E1 setting with the highest median validation return at the chosen checkpoints. Ties go to the smaller learning rate, then the smaller ε. The experiment summary records the choice, and it reads validation files only. Every setting still appears in the main results.
+**The setting shown alone.** Figures that show one agent (by direction, by room, example trajectories) use the E1 setting with the highest median validation return at the chosen checkpoints. Ties go to the smaller learning rate, then the smaller ε: `choose_setting` picks the first listed among ties, and E1 is listed in that order. The experiment summary records the choice, and it reads validation files only. Every setting still appears in the main results.
 
 **Cost (estimate).** About 25 s of training per run (Head+ILD pilot), plus 80 validation passes and test passes of 4 rooms × 20,000 episodes. Roughly 1–2 core-hours for E1 and the baselines: about 15–25 min on 8 workers. The laptop's extra cores are slower efficiency cores, so 8 workers is not 8× one.
 
