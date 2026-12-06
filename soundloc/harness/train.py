@@ -5,7 +5,8 @@
    Each time validation gives the best mean return so far, save the policy as policy_best.npz.
 3. Save the final policy as policy_final.npz.
 4. Load the best policy and score it on every test room.
-5. Write summary.json. Its presence marks the run as complete.
+5. Write summary.json: the metrics for every validation pass and test room. Its presence marks
+   the run as complete.
 
 Test results never inform a choice: the best checkpoint is chosen on validation alone.
 """
@@ -19,6 +20,7 @@ from soundloc.agents.agent import AgentWithPolicy
 from soundloc.environment import Split
 from soundloc.harness.episode import EpisodeLog, run_episode, write_episode_logs
 from soundloc.harness.experiment import Experiment
+from soundloc.harness.metrics import compute_metrics, load_evaluation
 from soundloc.table import load_named_table
 
 RUNS_DIR = Path(__file__).resolve().parents[2] / "runs"
@@ -47,13 +49,23 @@ def do_run(experiment: Experiment, seed: int, runs_dir: Path = RUNS_DIR) -> Path
     agent = experiment.agent.build(seed=seed)
     step_limit = sound_environment.settings.step_limit
 
+    # The headline numbers from each validation pass, for summary.json and the learning curves.
+    validation: dict[int, dict[str, float]] = {}
+
     def validate(n_trained: int) -> float:
         logs = [
             run_episode(agent, sound_environment, Split.VALIDATION, episode_idx, greedy=True)
             for episode_idx in range(testbed.validation_episodes)
         ]
-        write_episode_logs(folder / "eval" / f"val__{n_trained}.npz", logs, room_names=room_names, step_limit=step_limit)
-        return float(np.mean([log.episode_return for log in logs]))
+        path = folder / "eval" / f"val__{n_trained}.npz"
+        write_episode_logs(path, logs, room_names=room_names, step_limit=step_limit)
+        metrics = compute_metrics(load_evaluation(path))
+        validation[n_trained] = {
+            "completion": metrics.completion,
+            "actions_relative_to_oracle": metrics.actions_relative_to_oracle,
+            "mean_return": metrics.mean_return,
+        }
+        return metrics.mean_return
 
     # Validation and checkpoints. Ties go to the earlier checkpoint, hence ">" not ">=".
     validation_returns = {0: validate(0)}
@@ -80,6 +92,7 @@ def do_run(experiment: Experiment, seed: int, runs_dir: Path = RUNS_DIR) -> Path
     if isinstance(agent, AgentWithPolicy):
         agent.save_policy(folder / "policy_final.npz")
 
+    test: dict[str, dict] = {}
     if testbed.run_test:
         if isinstance(agent, AgentWithPolicy):
             agent.load_policy(folder / "policy_best.npz")
@@ -91,12 +104,15 @@ def do_run(experiment: Experiment, seed: int, runs_dir: Path = RUNS_DIR) -> Path
                 )
                 for episode_idx in range(testbed.test_episodes_per_room)
             ]
-            write_episode_logs(folder / "eval" / f"test__{room}.npz", logs, room_names=room_names, step_limit=step_limit)
+            path = folder / "eval" / f"test__{room}.npz"
+            write_episode_logs(path, logs, room_names=room_names, step_limit=step_limit)
+            test[room] = compute_metrics(load_evaluation(path)).as_dict()
 
     wall_time_s = time.perf_counter() - started
     _write_json(folder / "summary.json", {
         "best_checkpoint": best_checkpoint,
-        "validation_returns": {str(n): value for n, value in validation_returns.items()},
+        "validation": {str(n): values for n, values in validation.items()},
+        "test": test,
         "wall_time_s": wall_time_s,
         "training_steps_per_second": n_steps / wall_time_s,
     })

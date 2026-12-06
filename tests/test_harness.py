@@ -1,5 +1,5 @@
-"""AT27 item 1 (a run is repeatable) and AT28 (evaluation logs are complete and consistent), on
-a short run in two of the real training rooms."""
+"""AT27 item 1 (a run is repeatable), AT28 (evaluation logs are complete and consistent), and
+AT29 on a real file, from a short run in two of the real training rooms."""
 import json
 
 import numpy as np
@@ -10,6 +10,7 @@ from soundloc.environment import Action, Split
 # Imported as a module: pytest would try to collect a class named Testbed as tests.
 from soundloc.harness import experiment
 from soundloc.harness.experiment import Experiment
+from soundloc.harness.metrics import compute_metrics
 from soundloc.harness.train import do_run
 from soundloc.sound_environment import SoundEnvironmentSpec
 
@@ -73,7 +74,7 @@ def test_the_run_folder_has_everything(short_run):
     assert config["testbed"]["validate_every"] == 500
 
     summary = json.loads((short_run / "summary.json").read_text())
-    returns = summary["validation_returns"]
+    returns = {n: values["mean_return"] for n, values in summary["validation"].items()}
     best = max(returns.values())
     assert returns[str(summary["best_checkpoint"])] == best
     # Ties go to the earlier checkpoint.
@@ -148,3 +149,17 @@ def test_experiment_rejects_bad_names_and_seeds():
     with pytest.raises(ValueError):
         experiment.Testbed(trajectory_episodes=30_000)
     assert len(Experiment(name="ok", agent=SarsaSpec()).seeds) == 30
+
+
+# AT29 on a real file: completion by direction averages to overall completion, since every
+# direction appears equally often.
+
+def test_at29_by_direction_averages_to_overall(test_file):
+    metrics = compute_metrics(test_file)
+    assert np.mean(metrics.by_direction.completion) == pytest.approx(metrics.completion, abs=1e-9)
+
+
+def test_summary_has_the_metrics_of_every_test_room(short_run):
+    summary = json.loads((short_run / "summary.json").read_text())
+    assert set(summary["test"]) == set(ROOMS)
+    assert 0 <= summary["test"][ROOMS[0]]["completion"] <= 1

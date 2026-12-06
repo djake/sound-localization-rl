@@ -63,7 +63,7 @@ It also records each evaluation episode's **oracle return**, 1000 − (d + 1) wh
 
 ## 4. Metrics (`metrics.py`)
 
-Computed from one evaluation file, overall and per room. "Within 18°" means starting directions within 2 grid steps of 0 or of 20.
+Computed from one evaluation file, overall and per room (`compute_metrics`). "Within 18°" means starting directions within 2 grid steps of 0 or of 20. A first ITD reading counts as "centered" within ±40 µs, the spec's edge, whatever edges the agent uses (**New**). `summary.json` holds every metric for each test room, and completion, actions relative to the oracle, and mean return for each validation pass.
 
 | Metric | Definition | Used for |
 |---|---|---|
