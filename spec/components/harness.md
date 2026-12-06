@@ -16,15 +16,16 @@ Anything marked **New** was first written down here and especially needs review.
 
 | Module | Holds |
 |---|---|
-| `soundloc/harness/episode.py` | `run_episode`: one episode, with full trajectory logging (R4) |
-| `soundloc/harness/train.py` | One run: training, validation, checkpoint choice, test passes. Command: `python -m soundloc.harness.train <run_config.toml>` |
+| `soundloc/harness/experiment.py` | `Experiment` and `Testbed`: an experiment's agent hyperparameters (the agent spec), environment config (`SoundEnvironmentSpec`), and testbed config, in one frozen dataclass. Replaces the TOML run config (D61). |
+| `soundloc/harness/episode.py` | `run_episode`: one episode, with full trajectory logging (R4), and `write_episode_logs` for the evaluation file |
+| `soundloc/harness/train.py` | `do_run(experiment, seed)`: one run, from training through the test passes, into `runs/<experiment>/seed_<NN>/` |
 | `soundloc/harness/metrics.py` | Metrics from evaluation files (§4) |
 | `soundloc/harness/experiments.py` | Many runs from an experiment file, in parallel (§5). Command: `python -m soundloc.harness.experiments <experiment.toml> --workers N` |
 | `soundloc/harness/stats.py` | Seed summaries and confidence intervals (§6) |
 
 ## 2. One run (`train.py`)
 
-1. **Set up.** Load and validate the run config. Load every table it names and record their SHA-256 in `tables.json`. Build the environment and the agent (the agent spec's `build(seed=...)`, which uses `agent_rng(seed)`). Write the resolved `config.toml`.
+1. **Set up.** Write the run's resolved config (`Experiment.run_config(seed)`, every setting including defaults) to `config.json`. Load every table it names and record their SHA-256 in `tables.json`. Build the environment and the agent (the agent spec's `build(seed=...)`, which uses `agent_rng(seed)`).
 2. **Train.** For training episode i = 0 … N − 1: `run_episode(env, agent, "train", i, greedy=False)`. Append one row to the training summary ([interfaces.md](interfaces.md) §5).
 3. **Validate** before the first training episode, then after every 5,000 training episodes (§4.8, D53). A validation pass is 1,120 greedy episodes on the `"val"` split, one room per block of 40. Write `eval/val__<n>.npz` with **episode summaries only** ([interfaces.md](interfaces.md) §5). For learners, save the policy each time it gives the best mean validation return so far, as `policy_best.npz`. Ties go to the earlier checkpoint (**New**).
 4. **Finish training.** Save `policy_final.npz`.
@@ -35,14 +36,20 @@ Anything marked **New** was first written down here and especially needs review.
 
 **Test episodes never inform a choice.** Checkpoint choice (step 3) and the choice of the setting shown alone (§5) read validation files only. Validation is shared by every run, so a score chosen on it is optimistic; the reported number comes from test (§4.8).
 
-**Training length** comes from the `[training]` section (**New**):
+**Training length** and the evaluation sizes come from the experiment's `Testbed` (**New**):
 
-```toml
-[training]
-episodes = 400000
-test = true                 # false skips step 5
-trajectory_episodes = 1000  # test episodes kept with full trajectories, per room
+```python
+Testbed(
+    training_episodes=400_000,
+    validate_every=5_000,
+    validation_episodes=1_120,
+    test_episodes_per_room=20_000,
+    trajectory_episodes=1_000,   # test episodes kept with full trajectories, per room
+    run_test=True,               # False skips step 5
+)
 ```
+
+**Measured cost.** One full run with the defaults takes about 42 s on the laptop and writes about 12 MB.
 
 ## 3. One episode (`episode.py`)
 

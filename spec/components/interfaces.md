@@ -191,7 +191,7 @@ itd_us, ild_db = front_end.reading(heading_idx=h, source_idx=s, burst_choice=b)
 
 | File | Content |
 |---|---|
-| `config.toml` | The fully resolved run config |
+| `config.json` | The fully resolved run config (`Experiment.run_config`): agent, environment, and testbed settings, defaults included |
 | `tables.json` | `table_id` and SHA-256 for every table used |
 | `train_summary.npz` | One row per training episode (below) |
 | `eval/val__<n>.npz` | One file per validation pass, where `<n>` is the number of training episodes completed |

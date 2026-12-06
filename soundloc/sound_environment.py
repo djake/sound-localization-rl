@@ -11,6 +11,7 @@ builds one for a given training seed. It reads the rooms from the committed tabl
 FormulaFrontEnd is a stand-in for the room tables, for fast unit tests only (spec §4.11, D39).
 """
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
@@ -99,11 +100,11 @@ class SoundEnvironment:
 
     def __init__(
         self,
-        training_rooms: dict[RoomName, AcousticFrontEnd],
+        training_rooms: Mapping[RoomName, AcousticFrontEnd],
         settings: SoundEnvironmentSettings,
         seed: int,
         eval_seed: int,
-        test_rooms: dict[RoomName, AcousticFrontEnd] | None = None,
+        test_rooms: Mapping[RoomName, AcousticFrontEnd] | None = None,
         n_directions: int = grid.N_DIRECTIONS,
     ) -> None:
         if not training_rooms:
@@ -168,7 +169,7 @@ class SoundEnvironment:
     def _reset_to(self, *, heading_idx: DirectionIdx, source_idx: DirectionIdx, room: RoomName, draws: EpisodeDraws) -> Reading:
         """Start an episode in a chosen cell with given draws. For tests only, so they can reach
         every cell without searching for an episode number that starts there."""
-        rooms = self.training_rooms | self.test_rooms
+        rooms = {**self.training_rooms, **self.test_rooms}
         if room not in rooms:
             raise ValueError(f"unknown room {room!r}")
         return self._start(room=room, front_end=rooms[room], heading_idx=heading_idx, source_idx=source_idx, draws=draws)
