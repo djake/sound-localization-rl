@@ -17,7 +17,7 @@ Anything marked **New** was first written down here and especially needs review.
 ## 1. Construction
 
 ```python
-environment = SoundEnvironment(train_front_ends, env_config, seed, eval_seed, eval_front_ends=None, n_directions=40)
+sound_environment = SoundEnvironment(train_front_ends, env_config, seed, eval_seed, eval_front_ends=None, n_directions=40)
 ```
 
 - `train_front_ends` is a list of front ends, one per training room, in the order of `tables.train` in the run config. The order fixes the room numbers.

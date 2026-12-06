@@ -29,12 +29,12 @@ Anything marked **New** was first written down here and especially needs review.
 The harness drives one episode like this:
 
 ```python
-obs = env.reset(split, episode_idx)
+obs = sound_environment.reset(split, episode_idx)
 agent.begin_episode(obs, greedy)
 done = False
 while not done:
     action = agent.act()
-    obs, reward, done = env.step(action)
+    obs, reward, done = sound_environment.step(action)
     agent.observe(reward, obs, done)
 ```
 

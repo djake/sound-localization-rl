@@ -167,13 +167,13 @@ The episode rules are in spec.md §4.5 and §4.6 and are spelled out in [environ
 **Calls.**
 
 ```python
-obs = env.reset(split, episode_idx, room=None)    # the initial reading (§4.5); room only for "test"
-obs, reward, done = env.step(action)              # obs is None when done
-hidden = env.hidden_state()                       # for logging only (R4)
+reading = sound_environment.reset(split, episode_idx, room=None)    # the initial reading (§4.5); room only for "test"
+reading, reward, is_terminal = sound_environment.step(action)       # reading is None once the episode is over
+hidden_state = sound_environment.hidden_state()                     # for logging only (R4)
 ```
 
 - `split` is `"train"`, `"val"`, or `"test"`. `"test"` is the final evaluation (§4.8), run once per room with the room named.
-- `obs` is a tuple `(itd_us, ild_db)` of two floats (§5). The agent is given `obs`, `reward`, and `done`, and nothing else.
+- `reading` is a tuple `(itd_us, ild_db)` of two floats (§5). The agent is given `reading`, `reward`, and `is_terminal`, and nothing else.
 - `hidden_state()` returns `room`, `heading_idx`, `source_idx`, the last raw reading pair r_t actually taken, and t. Only the harness may call it.
 - The interface does not use the Gymnasium library.
 
