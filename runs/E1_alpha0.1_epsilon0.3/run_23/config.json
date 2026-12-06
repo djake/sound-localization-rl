@@ -1,0 +1,49 @@
+{
+  "experiment": "E1_alpha0.1_epsilon0.3",
+  "run_idx": 23,
+  "seed": 23,
+  "agent": {
+    "kind": "SarsaSpec",
+    "settings": {
+      "alpha_start": 0.1,
+      "epsilon_start": 0.3,
+      "decay_episodes": 200000,
+      "alpha_end_factor": 0.1,
+      "epsilon_end": 0.01,
+      "q_init": 1000.0,
+      "itd_center_edge_us": 40.0,
+      "itd_far_edge_us": 260.0,
+      "ild_edge_db": 1.0
+    }
+  },
+  "sound_environment": {
+    "training_rooms": [
+      "t1__white50__kemar",
+      "t2__white50__kemar",
+      "t3__white50__kemar",
+      "t4__white50__kemar"
+    ],
+    "test_rooms": [
+      "t1__white50__kemar",
+      "t2__white50__kemar",
+      "t3__white50__kemar",
+      "t4__white50__kemar"
+    ],
+    "settings": {
+      "sigma_us": 80.0,
+      "ild_noise_ratio_db_per_us": 0.025,
+      "step_limit": 50,
+      "declare_scale": 1000.0,
+      "step_cost": 1.0
+    },
+    "eval_seed": 20261116
+  },
+  "testbed": {
+    "training_episodes": 400000,
+    "validate_every": 5000,
+    "validation_episodes": 1120,
+    "test_episodes_per_room": 20000,
+    "test_episodes_logged_step_by_step": 1000,
+    "run_test": true
+  }
+}
