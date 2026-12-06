@@ -2,7 +2,7 @@
 name = "sound-localization-rl"
 version = "0.1.0"
 description = "Active sound localization with reinforcement learning (CS 138 final project)"
-requires-python = ">=3.9"
+requires-python = ">=3.12"  # the `type` statement
 dependencies = [
     "numpy>=1.24",
     "scipy>=1.10",
@@ -17,7 +17,7 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = []  # sim/ deleted (D46); the soundloc package is added in task W1
+packages = ["soundloc"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

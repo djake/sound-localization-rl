@@ -17,7 +17,7 @@ Anything marked **New** was first written down here and especially needs review.
 | Item | Choice | Notes |
 |---|---|---|
 | Package | `soundloc/` | **New.** Replaces the old `sim/` code, which was deleted (D46). |
-| Python | 3.11 or later | **New.** Needed for the built-in TOML reader. `pyproject.toml` currently says 3.9. |
+| Python | 3.12 or later | Needed for the built-in TOML reader and the `type` statement. |
 | Pinned versions | numpy and pyroomacoustics (0.10.1) | The seeding recipe needs a fixed numpy. pyroomacoustics is needed only for the AT5 check, through the spike's estimator ([acoustic_table.md](acoustic_table.md) §3). |
 | Tests | `tests/`, run with pytest | Each acceptance test maps to at least one test function whose name contains its ID, e.g. `test_at1_...`. Tests that build tables or train for minutes carry `@pytest.mark.slow`; CI runs the rest ([tasks.md](../tasks.md)). |
 
@@ -27,7 +27,8 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/seeding.py` | Random streams for environment and agents | [grid_and_seeding.md](grid_and_seeding.md) |
 | `soundloc/table.py` | Loads a table file and checks it against §3 below | [acoustic_table.md](acoustic_table.md) |
 | `soundloc/config.py` | Loads and validates configs (§2 below) | This file |
-| `soundloc/env.py` | Episode rules, rewards, and the formula front end | [environment.md](environment.md) |
+| `soundloc/environment.py` | The protocols and shared types: `Environment`, `AcousticFrontEnd`, `Action`, `Split`, `HiddenState`, `Reading` | This file, §4 |
+| `soundloc/sound_environment.py` | Episode rules, rewards, and the formula front end: `SoundEnvironment` | [environment.md](environment.md) |
 | `soundloc/agents/`, `soundloc/harness/`, `soundloc/analysis/` | Agents and baselines, runs and evaluation, figures | [learning_agents.md](learning_agents.md), [harness.md](harness.md), [analysis.md](analysis.md) |
 
 **Argument order (New).** Any function that takes both a heading index and a source index takes them as keyword-only arguments (`heading_idx=`, `source_idx=`). Positional order is too easy to swap, and AT4 would not catch a swap.
@@ -152,7 +153,7 @@ One table is one NumPy `.npz` file named `<table_id>.npz`. It must load with `al
 
 ## 4. Environment interface
 
-The episode rules are in spec.md §4.5 and §4.6 and are spelled out in [environment.md](environment.md).
+The episode rules are in spec.md §4.5 and §4.6 and are spelled out in [environment.md](environment.md). The interface is written as two `typing.Protocol` classes in `soundloc/environment.py`, `Environment` and `AcousticFrontEnd`, with the action codes as the `Action` enum and the splits as the `Split` enum.
 
 **Action codes.**
 

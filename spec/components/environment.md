@@ -4,7 +4,7 @@
 
 **Depends on:** [spec.md](../spec.md) §3.4 (R3–R5), §4.2, §4.4–§4.6, §4.8, §4.11, test AT3, and the component files [interfaces.md](interfaces.md) and [grid_and_seeding.md](grid_and_seeding.md).
 
-**Module:** `soundloc/env.py`. It uses numpy, `soundloc/grid.py`, and `soundloc/seeding.py`. It does not import pyroomacoustics.
+**Module:** `soundloc/sound_environment.py`, implementing the `Environment` protocol in `soundloc/environment.py`. It uses numpy, `soundloc/grid.py`, and `soundloc/seeding.py`. It does not import pyroomacoustics.
 
 ## What this component is for
 
@@ -17,7 +17,7 @@ Anything marked **New** was first written down here and especially needs review.
 ## 1. Construction
 
 ```python
-env = SoundEnv(train_front_ends, env_config, seed, eval_seed, eval_front_ends=None, n_directions=40)
+environment = SoundEnvironment(train_front_ends, env_config, seed, eval_seed, eval_front_ends=None, n_directions=40)
 ```
 
 - `train_front_ends` is a list of front ends, one per training room, in the order of `tables.train` in the run config. The order fixes the room numbers.
@@ -75,7 +75,7 @@ Returns `room`, `heading_idx`, `source_idx`, the last raw reading pair actually 
 | Front end | Where it is defined | Use |
 |---|---|---|
 | Table | `soundloc/table.py` ([acoustic_table.md](acoustic_table.md) §3) | All reported results |
-| Formula | `soundloc/env.py`. Constructor takes `mic_spacing_m` (default 0.18) and `speed_of_sound_m_s` (default 343). Returns `formula_itd_us` for the cell and a synthetic ILD of 10 · sin φ dB (**New**), and ignores `u`. | Unit tests only (D39). Written fresh from §4.1, not taken from homework code. |
+| Formula | `soundloc/sound_environment.py`. Constructor takes `mic_spacing_m` (default 0.18) and `speed_of_sound_m_s` (default 343). Returns `formula_itd_us` for the cell and a synthetic ILD of 10 · sin φ dB (**New**), and ignores `u`. | Unit tests only (D39). Written fresh from §4.1, not taken from homework code. |
 
 ## 4. Speed
 
