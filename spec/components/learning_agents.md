@@ -22,7 +22,8 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/agents/schedules.py` | Linear schedules for the learning rate and ε | Agents |
 | `soundloc/agents/baselines.py` | Random agent and the hand-written rules (§4.9) | Agents |
 | `soundloc/agents/policy_io.py` | Saving and loading learned policies (R2) | Agents |
-| `soundloc/agents/sarsa.py` | The SARSA learner, on a shared tabular-learner base so later learners only write their update | Agents |
+| `soundloc/agents/tabular_learner.py` | `TabularLearner`, the base every tabular learner shares (Q table, state builder, schedules, ε-greedy choice, saving policies), and `LearnerSettings` | Agents |
+| `soundloc/agents/sarsa.py` | `SarsaAgent` and `SarsaSpec`. A later learner adds a module like this and writes only its update | Agents |
 
 Each kind of agent has a spec: a frozen dataclass of its settings with `build(*, seed, bins) -> Agent` (the `AgentSpec` protocol), as `SoundEnvironmentSpec` builds the environment. This replaces `make_agent` and `factory.py` (D61).
 
