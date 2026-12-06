@@ -53,18 +53,18 @@ def test_at27_one_worker_and_three_give_the_same_results(tmp_path):
 
 def test_at27_restarting_finishes_the_missing_runs_and_leaves_the_rest(tmp_path):
     do_experiments([tiny("resumed", seeds=(0, 1))], workers=2, runs_dir=tmp_path)
-    finished = {seed: (run_dir(tiny("resumed"), seed, tmp_path) / "summary.json").stat().st_mtime_ns for seed in (0, 1)}
+    finished = {seed: (run_dir(tiny("resumed"), seed, runs_dir=tmp_path) / "summary.json").stat().st_mtime_ns for seed in (0, 1)}
 
     # Seed 2 was interrupted part-way: its folder exists but has no summary.
-    interrupted = run_dir(tiny("resumed"), 2, tmp_path)
+    interrupted = run_dir(tiny("resumed"), 2, runs_dir=tmp_path)
     interrupted.mkdir(parents=True)
     (interrupted / "half_written.npz").write_bytes(b"")
 
     do_experiments([tiny("resumed")], workers=2, runs_dir=tmp_path)
     for seed in (0, 1):
-        assert (run_dir(tiny("resumed"), seed, tmp_path) / "summary.json").stat().st_mtime_ns == finished[seed]
+        assert (run_dir(tiny("resumed"), seed, runs_dir=tmp_path) / "summary.json").stat().st_mtime_ns == finished[seed]
     for seed in (2, 3):
-        assert (run_dir(tiny("resumed"), seed, tmp_path) / "summary.json").exists()
+        assert (run_dir(tiny("resumed"), seed, runs_dir=tmp_path) / "summary.json").exists()
     assert not (interrupted / "half_written.npz").exists()
     summary = json.loads((tmp_path / "resumed" / "summary.json").read_text())
     assert summary["seeds"] == [0, 1, 2, 3]
@@ -75,14 +75,14 @@ def test_at27_restarting_finishes_the_missing_runs_and_leaves_the_rest(tmp_path)
 def test_at30_choices_ignore_test_files(tmp_path):
     experiments = [tiny("slow_learner", seeds=(0, 1)), tiny("fast_learner", seeds=(0, 1), alpha=0.5)]
     do_experiments(experiments, workers=2, runs_dir=tmp_path)
-    chosen = choose_setting(experiments, tmp_path)
-    best_checkpoints = [json.loads((run_dir(e, s, tmp_path) / "summary.json").read_text())["best_checkpoint"]
+    chosen = choose_setting(experiments, runs_dir=tmp_path)
+    best_checkpoints = [json.loads((run_dir(e, s, runs_dir=tmp_path) / "summary.json").read_text())["best_checkpoint"]
                         for e in experiments for s in e.seeds]
 
     for path in tmp_path.rglob("test__*.npz"):
         path.unlink()
-    assert choose_setting(experiments, tmp_path) == chosen
-    assert best_checkpoints == [json.loads((run_dir(e, s, tmp_path) / "summary.json").read_text())["best_checkpoint"]
+    assert choose_setting(experiments, runs_dir=tmp_path) == chosen
+    assert best_checkpoints == [json.loads((run_dir(e, s, runs_dir=tmp_path) / "summary.json").read_text())["best_checkpoint"]
                                 for e in experiments for s in e.seeds]
 
 
@@ -90,8 +90,8 @@ def test_at30_tied_settings_go_to_the_one_listed_first(tmp_path):
     # Two experiments with identical settings give identical results: a tie.
     first, second = tiny("first", seeds=(0,)), tiny("second", seeds=(0,))
     do_experiments([first, second], workers=2, runs_dir=tmp_path)
-    assert choose_setting([first, second], tmp_path) == first
-    assert choose_setting([second, first], tmp_path) == second
+    assert choose_setting([first, second], runs_dir=tmp_path) == first
+    assert choose_setting([second, first], runs_dir=tmp_path) == second
 
 
 def test_e1_is_listed_in_tie_break_order():

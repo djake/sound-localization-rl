@@ -12,40 +12,40 @@ from pathlib import Path
 
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.stats import write_experiment_summary
-from soundloc.harness.train import RUNS_DIR, do_run, run_dir
-
-# The laptop has 8 performance cores (D54).
-DEFAULT_WORKERS = 8
+from soundloc.harness.train import do_run, run_dir
 
 
-def is_finished(experiment: Experiment, seed: int, runs_dir: Path = RUNS_DIR) -> bool:
-    return (run_dir(experiment, seed, runs_dir) / "summary.json").exists()
+def is_finished(experiment: Experiment, seed: int, *, runs_dir: Path) -> bool:
+    return (run_dir(experiment, seed, runs_dir=runs_dir) / "summary.json").exists()
 
 
-def do_experiments(experiments: list[Experiment], *, workers: int = DEFAULT_WORKERS, runs_dir: Path = RUNS_DIR) -> None:
-    """Do every unfinished run of every experiment, then write each experiment's summary."""
+def do_experiments(experiments: list[Experiment], *, workers: int, runs_dir: Path) -> None:
+    """Do every unfinished run of every experiment on `workers` processes, then write each
+    experiment's summary. The laptop has 8 performance cores, so 8 workers suits it (D54)."""
     names = [experiment.name for experiment in experiments]
     if len(set(names)) != len(names):
         raise ValueError(f"experiment names must be unique, got {names}")
 
     to_do = [
         (experiment, seed) for experiment in experiments for seed in experiment.seeds
-        if not is_finished(experiment, seed, runs_dir)
+        if not is_finished(experiment, seed, runs_dir=runs_dir)
     ]
     for experiment, seed in to_do:
         # Left over from an interrupted run: start it again cleanly.
-        shutil.rmtree(run_dir(experiment, seed, runs_dir), ignore_errors=True)
+        shutil.rmtree(run_dir(experiment, seed, runs_dir=runs_dir), ignore_errors=True)
 
     n_runs = sum(len(experiment.seeds) for experiment in experiments)
     print(f"{n_runs - len(to_do)} of {n_runs} runs already finished; doing {len(to_do)} on {workers} workers")
 
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        futures = {pool.submit(do_run, experiment, seed, runs_dir): (experiment.name, seed) for experiment, seed in to_do}
+        futures = {
+            pool.submit(do_run, experiment, seed, runs_dir=runs_dir): (experiment.name, seed) for experiment, seed in to_do
+        }
         for n_done, future in enumerate(as_completed(futures), start=1):
             name, seed = futures[future]
             future.result()  # raises here if the run failed
             print(f"[{n_done}/{len(to_do)}] {name} seed {seed} done")
 
     for experiment in experiments:
-        path = write_experiment_summary(experiment, runs_dir)
+        path = write_experiment_summary(experiment, runs_dir=runs_dir)
         print(f"Wrote {path}")

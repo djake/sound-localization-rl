@@ -66,9 +66,12 @@ def run_episode(
     episode_idx: int,
     *,
     greedy: bool,
-    room: RoomName | None = None,
-    record_trajectory: bool = False,
+    room: RoomName | None,
+    record_trajectory: bool,
 ) -> EpisodeLog:
+    """room is named only for Split.TEST; for training and validation it is None and the
+    environment draws the room. record_trajectory keeps the step-by-step trajectory as well as
+    the summary."""
     reading = sound_environment.reset(split, episode_idx, room=room)
     start = sound_environment.hidden_state()
     agent.begin_episode(reading, greedy=greedy)

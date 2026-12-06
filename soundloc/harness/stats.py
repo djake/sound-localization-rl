@@ -16,7 +16,7 @@ from scipy import stats as scipy_stats
 
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.metrics import compute_metrics, load_evaluation
-from soundloc.harness.train import RUNS_DIR, run_dir
+from soundloc.harness.train import run_dir
 
 # The metrics summarized across seeds, for each test room.
 SCALAR_METRICS = (
@@ -53,28 +53,28 @@ def across_seeds(values: list[float]) -> dict[str, float]:
     }
 
 
-def validation_return_at_best(experiment: Experiment, seed: int, runs_dir: Path = RUNS_DIR) -> float:
+def validation_return_at_best(experiment: Experiment, seed: int, *, runs_dir: Path) -> float:
     """The run's mean validation return at its chosen checkpoint, read from the validation file."""
-    folder = run_dir(experiment, seed, runs_dir)
+    folder = run_dir(experiment, seed, runs_dir=runs_dir)
     best_checkpoint = json.loads((folder / "summary.json").read_text())["best_checkpoint"]
     return compute_metrics(load_evaluation(folder / "eval" / f"val__{best_checkpoint}.npz")).mean_return
 
 
-def choose_setting(experiments: list[Experiment], runs_dir: Path = RUNS_DIR) -> Experiment:
+def choose_setting(experiments: list[Experiment], *, runs_dir: Path) -> Experiment:
     """The experiment with the highest median validation return at the runs' chosen checkpoints.
     Ties go to the one listed first, so list experiments in tie-break order (for E1: smaller
     learning rate first, then smaller ε)."""
     medians = [
-        float(np.median([validation_return_at_best(experiment, seed, runs_dir) for seed in experiment.seeds]))
+        float(np.median([validation_return_at_best(experiment, seed, runs_dir=runs_dir) for seed in experiment.seeds]))
         for experiment in experiments
     ]
     # np.argmax returns the first of equal values.
     return experiments[int(np.argmax(medians))]
 
 
-def write_experiment_summary(experiment: Experiment, runs_dir: Path = RUNS_DIR) -> Path:
+def write_experiment_summary(experiment: Experiment, *, runs_dir: Path) -> Path:
     run_summaries = {
-        seed: json.loads((run_dir(experiment, seed, runs_dir) / "summary.json").read_text())
+        seed: json.loads((run_dir(experiment, seed, runs_dir=runs_dir) / "summary.json").read_text())
         for seed in experiment.seeds
     }
     summary: dict = {
@@ -82,7 +82,7 @@ def write_experiment_summary(experiment: Experiment, runs_dir: Path = RUNS_DIR) 
         "seeds": list(experiment.seeds),
         "best_checkpoint": {str(seed): run["best_checkpoint"] for seed, run in run_summaries.items()},
         "validation_return_at_best": across_seeds(
-            [validation_return_at_best(experiment, seed, runs_dir) for seed in experiment.seeds]
+            [validation_return_at_best(experiment, seed, runs_dir=runs_dir) for seed in experiment.seeds]
         ),
         "learning_curves": _learning_curves(run_summaries),
     }

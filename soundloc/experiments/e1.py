@@ -14,8 +14,9 @@ import argparse
 from soundloc.agents.sarsa import SarsaSpec
 from soundloc.agents.tabular_agent import TabularAgentSettings
 from soundloc.harness.experiment import Experiment, Testbed
-from soundloc.harness.experiments import DEFAULT_WORKERS, do_experiments
+from soundloc.harness.experiments import do_experiments
 from soundloc.harness.stats import choose_setting
+from soundloc.harness.train import RUNS_DIR
 from soundloc.sound_environment import SoundEnvironmentSettings, SoundEnvironmentSpec
 
 # Environment config: the same for every E1 run.
@@ -37,11 +38,20 @@ SOUND_ENVIRONMENT = SoundEnvironmentSpec(
 
 # Testbed config: the same for every E1 run.
 TESTBED = Testbed(
+    # Training episodes per run. The learning curves level off well before this.
     training_episodes=400_000,
-    validate_every=5_000,                   # and once before training
-    validation_episodes=1_120,              # 28 blocks of 40 starting directions, 7 per room
+    # Training episodes between validation passes. There is also one pass before training.
+    validate_every=5_000,
+    # Greedy episodes per validation pass: 28 blocks of 40 starting directions, 7 blocks per
+    # room. The best checkpoint is the pass with the highest mean return.
+    validation_episodes=1_120,
+    # Greedy episodes in each test room, played by the best checkpoint. Every room gets the
+    # same episodes, so rooms can be compared pair by pair.
     test_episodes_per_room=20_000,
-    trajectory_episodes=1_000,              # test episodes per room logged step by step
+    # Of those, how many per room are logged step by step. The rest are logged as one summary
+    # row each, which keeps a run at about 12 MB.
+    trajectory_episodes=1_000,
+    # Whether to run the test passes at all.
     run_test=True,
 )
 
@@ -123,11 +133,11 @@ E1 = [
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
+    parser.add_argument("--workers", type=int, required=True, help="worker processes; 8 on the laptop")
     args = parser.parse_args()
 
-    do_experiments(E1, workers=args.workers)
-    print(f"Setting shown alone: {choose_setting(E1).name}")
+    do_experiments(E1, workers=args.workers, runs_dir=RUNS_DIR)
+    print(f"Setting shown alone: {choose_setting(E1, runs_dir=RUNS_DIR).name}")
 
 
 if __name__ == "__main__":

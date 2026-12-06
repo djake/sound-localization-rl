@@ -23,17 +23,18 @@ from soundloc.harness.experiment import Experiment
 from soundloc.harness.metrics import compute_metrics, load_evaluation
 from soundloc.table import load_named_table
 
+# Where experiments write their runs: runs/ at the top of the repository (git-ignored).
 RUNS_DIR = Path(__file__).resolve().parents[2] / "runs"
 
 
-def run_dir(experiment: Experiment, seed: int, runs_dir: Path = RUNS_DIR) -> Path:
+def run_dir(experiment: Experiment, seed: int, *, runs_dir: Path) -> Path:
     return runs_dir / experiment.name / f"seed_{seed:02d}"
 
 
-def do_run(experiment: Experiment, seed: int, runs_dir: Path = RUNS_DIR) -> Path:
-    """Do one run and return its folder."""
+def do_run(experiment: Experiment, seed: int, *, runs_dir: Path) -> Path:
+    """Do one run in runs_dir (usually RUNS_DIR) and return its folder."""
     started = time.perf_counter()
-    folder = run_dir(experiment, seed, runs_dir)
+    folder = run_dir(experiment, seed, runs_dir=runs_dir)
     (folder / "eval").mkdir(parents=True, exist_ok=True)
 
     spec = experiment.sound_environment
@@ -54,7 +55,9 @@ def do_run(experiment: Experiment, seed: int, runs_dir: Path = RUNS_DIR) -> Path
 
     def validate(n_trained: int) -> float:
         logs = [
-            run_episode(agent, sound_environment, Split.VALIDATION, episode_idx, greedy=True)
+            run_episode(
+                agent, sound_environment, Split.VALIDATION, episode_idx, greedy=True, room=None, record_trajectory=False,
+            )
             for episode_idx in range(testbed.validation_episodes)
         ]
         path = folder / "eval" / f"val__{n_trained}.npz"
@@ -76,7 +79,9 @@ def do_run(experiment: Experiment, seed: int, runs_dir: Path = RUNS_DIR) -> Path
     training = _TrainingSummary(testbed.training_episodes)
     n_steps = 0
     for episode_idx in range(testbed.training_episodes):
-        log = run_episode(agent, sound_environment, Split.TRAIN, episode_idx, greedy=False)
+        log = run_episode(
+            agent, sound_environment, Split.TRAIN, episode_idx, greedy=False, room=None, record_trajectory=False,
+        )
         training.record(episode_idx, log, room_names)
         n_steps += log.n_actions
 

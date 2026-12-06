@@ -18,9 +18,9 @@ Anything marked **New** was first written down here and especially needs review.
 |---|---|
 | `soundloc/harness/experiment.py` | `Experiment` and `Testbed`: an experiment's agent hyperparameters (the agent spec), environment config (`SoundEnvironmentSpec`), and testbed config, in one frozen dataclass. Replaces the TOML run config (D61). |
 | `soundloc/harness/episode.py` | `run_episode`: one episode, with full trajectory logging (R4), and `write_episode_logs` for the evaluation file |
-| `soundloc/harness/train.py` | `do_run(experiment, seed)`: one run, from training through the test passes, into `runs/<experiment>/seed_<NN>/` |
+| `soundloc/harness/train.py` | `do_run(experiment, seed, runs_dir=...)`: one run, from training through the test passes, into `runs/<experiment>/seed_<NN>/` |
 | `soundloc/harness/metrics.py` | Metrics from evaluation files (§4) |
-| `soundloc/harness/experiments.py` | `do_experiments(experiments, workers=8)`: every seed of every experiment, in parallel, skipping finished runs (§5) |
+| `soundloc/harness/experiments.py` | `do_experiments(experiments, workers=..., runs_dir=...)` (both required; 8 workers on the laptop): every seed of every experiment, in parallel, skipping finished runs (§5) |
 | `soundloc/experiments/<name>.py` | One module per experiment, listing its `Experiment`s. Command: `uv run python -m soundloc.experiments.e1 --workers 8` |
 | `soundloc/harness/stats.py` | Seed summaries and confidence intervals (§6), learning curves, failed seeds, and the choice of the setting shown alone |
 
