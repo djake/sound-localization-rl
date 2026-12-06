@@ -204,6 +204,15 @@ Figure~\ref{fig:learning-rate-and-exploration} shows the median test completion 
 \label{fig:learning-rate-and-exploration}
 \end{figure}
 
+Table~\ref{tab:failed-runs} lists the runs that failed.
+
+\begin{table}[htbp]
+\centering
+\input{tables/T5_failed_runs.tex}
+\caption{Failed runs: every run whose test timeout rate is above 5\% in any room, with that room and its timeout rate. A failed run is still included in every other result.}
+\label{tab:failed-runs}
+\end{table}
+
 \subsubsection{Rooms}
 
 % TODO (Jake): prose.
