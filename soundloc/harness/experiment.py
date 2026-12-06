@@ -47,8 +47,8 @@ class Testbed:
 
 @dataclass(frozen=True)
 class Experiment:
-    """One agent setting, trained and scored n_runs times. Run i uses seed i, which fixes its
-    training episodes and the agent's own random choices; nothing else differs between runs."""
+    """One agent setting, trained and scored n_runs times. The runs are independent repeats of
+    the same setting."""
     # Names the experiment's folder, so letters, digits, ".", "_" and "-" only.
     name: str
     agent: AgentSpec
@@ -62,10 +62,11 @@ class Experiment:
         if self.n_runs < 1:
             raise ValueError(f"n_runs must be at least 1, got {self.n_runs}")
 
-    def run_config(self, seed: int) -> dict:
+    def run_config(self, *, run_idx: int, seed: int) -> dict:
         """Everything that defines one run, as plain data for config.json."""
         return {
             "experiment": self.name,
+            "run_idx": run_idx,
             "seed": seed,
             "agent": {"kind": type(self.agent).__name__, **asdict(self.agent)},
             "sound_environment": asdict(self.sound_environment),

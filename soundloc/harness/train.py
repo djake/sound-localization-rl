@@ -1,4 +1,4 @@
-"""One run: one experiment with one seed (spec harness.md §2).
+"""One run of an experiment (spec harness.md §2).
 
 1. Write the run's config and the tables it uses.
 2. Train, validating before the first training episode and then every `validate_every` episodes.
@@ -27,21 +27,24 @@ from soundloc.table import load_named_table
 RUNS_DIR = Path(__file__).resolve().parents[2] / "runs"
 
 
-def run_dir(experiment: Experiment, seed: int, *, runs_dir: Path) -> Path:
-    return runs_dir / experiment.name / f"seed_{seed:02d}"
+def run_dir(experiment: Experiment, run_idx: int, *, runs_dir: Path) -> Path:
+    return runs_dir / experiment.name / f"run_{run_idx:02d}"
 
 
-def do_run(experiment: Experiment, seed: int, *, runs_dir: Path) -> Path:
+def do_run(experiment: Experiment, run_idx: int, *, runs_dir: Path) -> Path:
     """Do one run in runs_dir (usually RUNS_DIR) and return its folder."""
     started = time.perf_counter()
-    folder = run_dir(experiment, seed, runs_dir=runs_dir)
+    folder = run_dir(experiment, run_idx, runs_dir=runs_dir)
+    # Each run is seeded with its index, which makes it reproducible. The seed fixes the training
+    # episodes and the agent's own random choices; nothing else differs between runs.
+    seed = run_idx
     (folder / "eval").mkdir(parents=True, exist_ok=True)
 
     spec = experiment.sound_environment
     testbed = experiment.testbed
     # Every file numbers rooms by their place in this list.
     room_names = list(dict.fromkeys(spec.training_rooms + spec.test_rooms))
-    _write_json(folder / "config.json", experiment.run_config(seed))
+    _write_json(folder / "config.json", experiment.run_config(run_idx=run_idx, seed=seed))
     _write_json(folder / "tables.json", [
         {"table_id": room, "sha256": load_named_table(room).sha256} for room in room_names
     ])

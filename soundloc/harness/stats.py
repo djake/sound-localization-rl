@@ -1,8 +1,8 @@
-"""Summaries across seeds (spec harness.md §6), and choosing the setting shown alone (§5).
+"""Summaries across runs (spec harness.md §6), and choosing the setting shown alone (§5).
 
-Each metric is reported across seeds as the median with minimum and maximum, and the mean with a
+Each metric is reported across runs as the median with minimum and maximum, and the mean with a
 95% confidence interval from the t-distribution. Learning curves are the median and interquartile
-range across seeds at each validation point. Everything the report quotes is written to one file
+range across runs at each validation point. Everything the report quotes is written to one file
 per experiment, runs/<experiment>/summary.json, so each number can be traced to a file.
 
 Choices read validation files only: test results never decide anything.
@@ -18,7 +18,7 @@ from soundloc.harness.experiment import Experiment
 from soundloc.harness.metrics import compute_metrics, load_evaluation
 from soundloc.harness.train import run_dir
 
-# The metrics summarized across seeds, for each test room.
+# The metrics summarized across runs, for each test room.
 SCALAR_METRICS = (
     "completion", "actions_relative_to_oracle", "mean_return", "fraction_of_oracle_return", "timeout_rate",
     "actions_before_declaring", "angular_error_deg", "listens_per_episode", "listen_share",
@@ -28,22 +28,23 @@ FRONT_BACK_METRICS = (
     "turned_before_declaring_first_itd_centered",
 )
 LEARNING_CURVE_METRICS = ("completion", "actions_relative_to_oracle", "mean_return")
-# A seed fails if its test timeout rate is above this in any room (spec harness.md §4). Failed
-# seeds are listed, and kept in every statistic.
+# A run fails if its test timeout rate is above this in any room (spec harness.md §4). Failed
+# runs are listed, and kept in every statistic.
 FAILED_TIMEOUT_RATE = 0.05
 
 
-def across_seeds(values: list[float]) -> dict[str, float]:
+def across_runs(values: list[float]) -> dict[str, float]:
     """Median, minimum, maximum, mean, and the mean's 95% confidence interval."""
     array = np.asarray(values, dtype=float)
-    n_seeds = len(array)
+    n_runs = len(array)
     mean = float(np.mean(array))
-    if n_seeds > 1:
-        half_width = float(scipy_stats.t.ppf(0.975, n_seeds - 1) * np.std(array, ddof=1) / math.sqrt(n_seeds))
+    if n_runs > 1:
+        t_value = scipy_stats.t.ppf(0.975, n_runs - 1)
+        half_width = float(t_value * np.std(array, ddof=1) / math.sqrt(n_runs))
     else:
         half_width = float("nan")
     return {
-        "n_seeds": n_seeds,
+        "n_runs": n_runs,
         "median": float(np.median(array)),
         "min": float(np.min(array)),
         "max": float(np.max(array)),
@@ -53,9 +54,9 @@ def across_seeds(values: list[float]) -> dict[str, float]:
     }
 
 
-def validation_return_at_best(experiment: Experiment, seed: int, *, runs_dir: Path) -> float:
+def validation_return_at_best(experiment: Experiment, run_idx: int, *, runs_dir: Path) -> float:
     """The run's mean validation return at its chosen checkpoint, read from the validation file."""
-    folder = run_dir(experiment, seed, runs_dir=runs_dir)
+    folder = run_dir(experiment, run_idx, runs_dir=runs_dir)
     best_checkpoint = json.loads((folder / "summary.json").read_text())["best_checkpoint"]
     return compute_metrics(load_evaluation(folder / "eval" / f"val__{best_checkpoint}.npz")).mean_return
 
@@ -65,7 +66,7 @@ def choose_setting(experiments: list[Experiment], *, runs_dir: Path) -> Experime
     Ties go to the one listed first, so list experiments in tie-break order (for E1: smaller
     learning rate first, then smaller ε)."""
     medians = [
-        float(np.median([validation_return_at_best(experiment, seed, runs_dir=runs_dir) for seed in range(experiment.n_runs)]))
+        float(np.median([validation_return_at_best(experiment, run_idx, runs_dir=runs_dir) for run_idx in range(experiment.n_runs)]))
         for experiment in experiments
     ]
     # np.argmax returns the first of equal values.
@@ -74,15 +75,15 @@ def choose_setting(experiments: list[Experiment], *, runs_dir: Path) -> Experime
 
 def write_experiment_summary(experiment: Experiment, *, runs_dir: Path) -> Path:
     run_summaries = {
-        seed: json.loads((run_dir(experiment, seed, runs_dir=runs_dir) / "summary.json").read_text())
-        for seed in range(experiment.n_runs)
+        run_idx: json.loads((run_dir(experiment, run_idx, runs_dir=runs_dir) / "summary.json").read_text())
+        for run_idx in range(experiment.n_runs)
     }
     summary: dict = {
         "experiment": experiment.name,
         "n_runs": experiment.n_runs,
-        "best_checkpoint": {str(seed): run["best_checkpoint"] for seed, run in run_summaries.items()},
-        "validation_return_at_best": across_seeds(
-            [validation_return_at_best(experiment, seed, runs_dir=runs_dir) for seed in range(experiment.n_runs)]
+        "best_checkpoint": {str(run_idx): run["best_checkpoint"] for run_idx, run in run_summaries.items()},
+        "validation_return_at_best": across_runs(
+            [validation_return_at_best(experiment, run_idx, runs_dir=runs_dir) for run_idx in range(experiment.n_runs)]
         ),
         "learning_curves": _learning_curves(run_summaries),
     }
@@ -91,16 +92,16 @@ def write_experiment_summary(experiment: Experiment, *, runs_dir: Path) -> Path:
         rooms = experiment.sound_environment.test_rooms
         summary["test"] = {
             room: {
-                name: across_seeds([run["test"][room][name] for run in run_summaries.values()])
+                name: across_runs([run["test"][room][name] for run in run_summaries.values()])
                 for name in SCALAR_METRICS
             } | {
-                name: across_seeds([run["test"][room]["front_back"][name] for run in run_summaries.values()])
+                name: across_runs([run["test"][room]["front_back"][name] for run in run_summaries.values()])
                 for name in FRONT_BACK_METRICS
             }
             for room in rooms
         }
-        summary["failed_seeds"] = [
-            seed for seed, run in run_summaries.items()
+        summary["failed_runs"] = [
+            run_idx for run_idx, run in run_summaries.items()
             if any(run["test"][room]["timeout_rate"] > FAILED_TIMEOUT_RATE for room in rooms)
         ]
 
@@ -110,7 +111,7 @@ def write_experiment_summary(experiment: Experiment, *, runs_dir: Path) -> Path:
 
 
 def _learning_curves(run_summaries: dict[int, dict]) -> dict[str, dict[str, list[float]]]:
-    """Median and interquartile range across seeds at each validation point."""
+    """Median and interquartile range across runs at each validation point."""
     checkpoints = sorted({int(n_trained) for run in run_summaries.values() for n_trained in run["validation"]})
     curves: dict[str, dict[str, list[float]]] = {"training_episodes": {"value": [float(n_trained) for n_trained in checkpoints]}}
     for name in LEARNING_CURVE_METRICS:

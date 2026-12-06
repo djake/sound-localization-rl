@@ -1,5 +1,5 @@
 """AT27 items 2 and 3 (experiments are repeatable and resumable), AT30 (choices never read test
-results), and the statistics across seeds."""
+results), and the statistics across runs."""
 import json
 import math
 from dataclasses import replace
@@ -11,7 +11,7 @@ from soundloc.agents.sarsa import SarsaSpec
 from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT, TESTBED
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.experiments import do_experiments
-from soundloc.harness.stats import across_seeds, choose_setting
+from soundloc.harness.stats import across_runs, choose_setting
 from soundloc.harness.train import run_dir
 
 ROOM = ("t1__white50__kemar",)
@@ -53,18 +53,20 @@ def test_at27_one_worker_and_three_give_the_same_results(tmp_path):
 
 def test_at27_restarting_finishes_the_missing_runs_and_leaves_the_rest(tmp_path):
     do_experiments([tiny("resumed", n_runs=2)], workers=2, runs_dir=tmp_path)
-    finished = {seed: (run_dir(tiny("resumed"), seed, runs_dir=tmp_path) / "summary.json").stat().st_mtime_ns for seed in (0, 1)}
+    finished = {
+        run_idx: (run_dir(tiny("resumed"), run_idx, runs_dir=tmp_path) / "summary.json").stat().st_mtime_ns for run_idx in (0, 1)
+    }
 
-    # Seed 2 was interrupted part-way: its folder exists but has no summary.
+    # Run 2 was interrupted part-way: its folder exists but has no summary.
     interrupted = run_dir(tiny("resumed"), 2, runs_dir=tmp_path)
     interrupted.mkdir(parents=True)
     (interrupted / "half_written.npz").write_bytes(b"")
 
     do_experiments([tiny("resumed")], workers=2, runs_dir=tmp_path)
-    for seed in (0, 1):
-        assert (run_dir(tiny("resumed"), seed, runs_dir=tmp_path) / "summary.json").stat().st_mtime_ns == finished[seed]
-    for seed in (2, 3):
-        assert (run_dir(tiny("resumed"), seed, runs_dir=tmp_path) / "summary.json").exists()
+    for run_idx in (0, 1):
+        assert (run_dir(tiny("resumed"), run_idx, runs_dir=tmp_path) / "summary.json").stat().st_mtime_ns == finished[run_idx]
+    for run_idx in (2, 3):
+        assert (run_dir(tiny("resumed"), run_idx, runs_dir=tmp_path) / "summary.json").exists()
     assert not (interrupted / "half_written.npz").exists()
     summary = json.loads((tmp_path / "resumed" / "summary.json").read_text())
     assert summary["n_runs"] == 4
@@ -107,15 +109,15 @@ def test_e1_settings_differ_only_in_alpha_and_epsilon():
         assert replace(e1_experiment.agent.settings, alpha_start=0.01, epsilon_start=0.1) == E1[0].agent.settings
 
 
-# Statistics across seeds
+# Statistics across runs
 
-def test_across_seeds():
-    summary = across_seeds([1.0, 2.0, 3.0, 4.0])
-    assert (summary["n_seeds"], summary["median"], summary["min"], summary["max"], summary["mean"]) == (4, 2.5, 1.0, 4.0, 2.5)
+def test_across_runs():
+    summary = across_runs([1.0, 2.0, 3.0, 4.0])
+    assert (summary["n_runs"], summary["median"], summary["min"], summary["max"], summary["mean"]) == (4, 2.5, 1.0, 4.0, 2.5)
     # t(0.975, 3) = 3.18245; standard deviation 1.29099; half-width 3.18245 · 1.29099 / 2.
     assert summary["ci95_low"] == pytest.approx(2.5 - 3.182446 * 1.290994 / 2, abs=1e-5)
     assert summary["ci95_high"] == pytest.approx(2.5 + 3.182446 * 1.290994 / 2, abs=1e-5)
-    assert math.isnan(across_seeds([1.0])["ci95_low"])
+    assert math.isnan(across_runs([1.0])["ci95_low"])
 
 
 def test_experiment_summary_has_learning_curves_and_test_results(tmp_path):
@@ -123,5 +125,5 @@ def test_experiment_summary_has_learning_curves_and_test_results(tmp_path):
     summary = json.loads((tmp_path / "summarized" / "summary.json").read_text())
     assert summary["learning_curves"]["training_episodes"]["value"] == [0.0, 250.0, 500.0]
     assert len(summary["learning_curves"]["completion"]["median"]) == 3
-    assert summary["test"][ROOM[0]]["completion"]["n_seeds"] == 2
-    assert "failed_seeds" in summary
+    assert summary["test"][ROOM[0]]["completion"]["n_runs"] == 2
+    assert "failed_runs" in summary

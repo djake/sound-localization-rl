@@ -54,7 +54,7 @@ TESTBED = Testbed(
     run_test=True,
 )
 
-# Independent runs of each setting. Run i uses seed i.
+# Independent runs of each setting.
 N_RUNS = 30
 
 # Agent hyperparameters, one experiment per setting. Listed smaller learning rate first, then

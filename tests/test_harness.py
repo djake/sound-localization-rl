@@ -27,7 +27,7 @@ SHORT = Experiment(
 
 @pytest.fixture(scope="module")
 def short_run(tmp_path_factory):
-    return do_run(SHORT, seed=3, runs_dir=tmp_path_factory.mktemp("runs"))
+    return do_run(SHORT, run_idx=3, runs_dir=tmp_path_factory.mktemp("runs"))
 
 
 def npz_contents(path):
@@ -38,7 +38,7 @@ def npz_contents(path):
 # AT27 item 1: the same config twice gives the same results
 
 def test_at27_the_same_run_twice_gives_the_same_files(short_run, tmp_path):
-    again = do_run(SHORT, seed=3, runs_dir=tmp_path)
+    again = do_run(SHORT, run_idx=3, runs_dir=tmp_path)
     files = sorted(path.relative_to(short_run) for path in short_run.rglob("*") if path.is_file())
     assert files == sorted(path.relative_to(again) for path in again.rglob("*") if path.is_file())
 

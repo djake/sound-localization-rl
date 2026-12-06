@@ -18,15 +18,15 @@ Anything marked **New** was first written down here and especially needs review.
 |---|---|
 | `soundloc/harness/experiment.py` | `Experiment` and `Testbed`: an experiment's agent hyperparameters (the agent spec), environment config (`SoundEnvironmentSpec`), and testbed config, in one frozen dataclass. Replaces the TOML run config (D61). |
 | `soundloc/harness/episode.py` | `run_episode`: one episode, with full trajectory logging (R4), and `write_episode_logs` for the evaluation file |
-| `soundloc/harness/train.py` | `do_run(experiment, seed, runs_dir=...)`: one run, from training through the test passes, into `runs/<experiment>/seed_<NN>/` |
+| `soundloc/harness/train.py` | `do_run(experiment, run_idx, runs_dir=...)`: one run, from training through the test passes, into `runs/<experiment>/run_<NN>/` |
 | `soundloc/harness/metrics.py` | Metrics from evaluation files (§4) |
-| `soundloc/harness/experiments.py` | `do_experiments(experiments, workers=..., runs_dir=...)` (both required; 8 workers on the laptop): every seed of every experiment, in parallel, skipping finished runs (§5) |
+| `soundloc/harness/experiments.py` | `do_experiments(experiments, workers=..., runs_dir=...)` (both required; 8 workers on the laptop): every run of every experiment, in parallel, skipping finished runs (§5) |
 | `soundloc/experiments/<name>.py` | One module per experiment, listing its `Experiment`s. Command: `uv run python -m soundloc.experiments.e1 --workers 8` |
-| `soundloc/harness/stats.py` | Seed summaries and confidence intervals (§6), learning curves, failed seeds, and the choice of the setting shown alone |
+| `soundloc/harness/stats.py` | Summaries across runs and confidence intervals (§6), learning curves, failed runs, and the choice of the setting shown alone |
 
 ## 2. One run (`train.py`)
 
-1. **Set up.** Write the run's resolved config (`Experiment.run_config(seed)`, every setting) to `config.json`. Load every table it names and record their SHA-256 in `tables.json`. Build the environment and the agent (the agent spec's `build(seed=...)`, which uses `agent_rng(seed)`).
+1. **Set up.** Write the run's resolved config (`Experiment.run_config(run_idx=..., seed=...)`, every setting) to `config.json`. Load every table it names and record their SHA-256 in `tables.json`. Build the environment and the agent (the agent spec's `build(seed=...)`, which uses `agent_rng(seed)`).
 2. **Train.** For training episode i = 0 … N − 1: `run_episode(env, agent, "train", i, greedy=False)`. Append one row to the training summary ([interfaces.md](interfaces.md) §5).
 3. **Validate** before the first training episode, then after every 5,000 training episodes (§4.8, D53). A validation pass is 1,120 greedy episodes on the `"val"` split, one room per block of 40. Write `eval/val__<n>.npz` with **episode summaries only** ([interfaces.md](interfaces.md) §5). For learners, save the policy each time it gives the best mean validation return so far, as `policy_best.npz`. Ties go to the earlier checkpoint (**New**).
 4. **Finish training.** Save `policy_final.npz`.
@@ -80,9 +80,9 @@ Computed from one evaluation file, overall and per room (`compute_metrics`). "Wi
 | Front/back measures | For starts within 18° of dead ahead and of dead behind: completion, and the share of declared episodes that turned at least once before declaring. The same share for episodes whose first ITD reading was centered. | Descriptive; ties the results to the literature on front/back confusion (D60) |
 | By room | Return and completion per room | Room comparison (spec §4.8) |
 
-**Learning curves** are the validation completion, actions relative to the oracle, and return against training episodes, per run. Experiments summarize them across seeds (§6).
+**Learning curves** are the validation completion, actions relative to the oracle, and return against training episodes, per run. Experiments summarize them across runs (§6).
 
-**A failed seed** is a run whose test timeout rate is above 5% in any training room (**New**). Failed seeds are listed in the experiment summary and kept in every statistic, not dropped (§4.10).
+**A failed run** is a run whose test timeout rate is above 5% in any training room (**New**). Failed runs are listed in the experiment summary and kept in every statistic, not dropped (§4.10).
 
 ## 5. Experiments (`experiments.py`)
 
@@ -99,18 +99,18 @@ E1 = [
 ]
 ```
 
-Each `Experiment` is one setting, run `n_runs` times (30 in E1); run i uses seed i. The config classes (`Experiment`, `Testbed`, `SoundEnvironmentSpec`, `SoundEnvironmentSettings`, `TabularAgentSettings`) have no defaults, so an experiment module writes out every value, and reads as the complete list of settings (D61). In practice `e1.py` spells out the environment and testbed once each and every agent hyperparameter for each of its four settings.
+Each `Experiment` is one setting, run `n_runs` times (30 in E1). The runs are independent repeats; run i is seeded with i so that it can be reproduced. The config classes (`Experiment`, `Testbed`, `SoundEnvironmentSpec`, `SoundEnvironmentSettings`, `TabularAgentSettings`) have no defaults, so an experiment module writes out every value, and reads as the complete list of settings (D61). In practice `e1.py` spells out the environment and testbed once each and every agent hyperparameter for each of its four settings.
 
 - Each run is one process using one core and little memory, so experiments use up to 8 workers on the laptop (D54). Results do not depend on the number of workers or on the order runs finish.
 - A run whose folder already holds a complete `summary.json` is skipped, so an interrupted experiment resumes where it stopped. A run folder without one is deleted and the run started again.
-- Each experiment writes `runs/<name>/summary.json` (§6) next to its runs' folders, `runs/<name>/seed_NN/`, each of which holds its own `config.json`.
+- Each experiment writes `runs/<name>/summary.json` (§6) next to its runs' folders, `runs/<name>/run_NN/`, each of which holds its own `config.json`.
 
 **The core experiments.**
 
 | Experiment | Runs | Notes |
 |---|---|---|
-| E1 | SARSA, 4 settings (learning rate {0.01, 0.1} × ε {0.1, 0.3}) × 30 seeds = 120, at σ_ITD = 80 µs. Seeds 0–29. | Test passes on T1–T4. |
-| Baselines | 4 rules, one run each; the random agent with 30 seeds | Scored on the same test episodes as the agents |
+| E1 | SARSA, 4 settings (learning rate {0.01, 0.1} × ε {0.1, 0.3}) × 30 runs = 120, at σ_ITD = 80 µs. Runs 0–29, each seeded with its index. | Test passes on T1–T4. |
+| Baselines | 4 rules, one run each; the random agent with 30 runs | Scored on the same test episodes as the agents |
 
 **The setting shown alone.** Figures that show one agent (by direction, by room, example trajectories) use the E1 setting with the highest median validation return at the chosen checkpoints. Ties go to the smaller learning rate, then the smaller ε: `choose_setting` picks the first listed among ties, and E1 is listed in that order. The experiment summary records the choice, and it reads validation files only. Every setting still appears in the main results.
 
@@ -120,9 +120,9 @@ Each `Experiment` is one setting, run `n_runs` times (30 in E1); run i uses seed
 
 ## 6. Statistics (`stats.py`)
 
-- **Across seeds,** each metric is reported as the median with minimum and maximum, and the mean with a 95% confidence interval from the t-distribution with n − 1 degrees of freedom.
-- **Learning curves** are the median and interquartile range across seeds at each validation point.
-- **Paired comparisons** use the same test episodes. An agent against a rule is the per-seed difference on those episodes. Two rooms are the per-seed difference between their test returns. These are descriptive; there is no formal hypothesis test (D57).
+- **Across runs,** each metric is reported as the median with minimum and maximum, and the mean with a 95% confidence interval from the t-distribution with n − 1 degrees of freedom.
+- **Learning curves** are the median and interquartile range across runs at each validation point.
+- **Paired comparisons** use the same test episodes. An agent against a rule is the per-run difference on those episodes. Two rooms are the per-run difference between their test returns. These are descriptive; there is no formal hypothesis test (D57).
 
 The experiment summary writes every number the report quotes in one place, so each claim can be traced to a file.
 
