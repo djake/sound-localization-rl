@@ -127,6 +127,126 @@ Subsections are useful for breaking down the problem into sub-parts. For example
 
 A description of how you evaluated or demonstrated your solution.\footnote{a video of the robot doing x y z is available at...} 
 
+\subsection{Experimental Setup}
+
+% TODO (Jake): prose. What E1 varies (starting learning rate and starting exploration rate, 2 x 2,
+% 30 runs each) and what it holds fixed. All values are in soundloc/experiments/e1.py.
+
+\subsubsection{Rooms}
+
+% TODO (Jake): prose. The four rooms, and how echoes change the cues.
+
+Table~\ref{tab:rooms} lists the four rooms used for training and testing.
+
+\begin{table}[htbp]
+\centering
+\input{tables/T6_rooms.tex}
+\caption{The four rooms. RT60 is the reverberation time measured in each simulated room. The ILD is the mean over every heading and every stored reading for a source $90^\circ$ to the left. Surfaces are the wall, floor and ceiling materials.}
+\label{tab:rooms}
+\end{table}
+
+Figure~\ref{fig:ild-by-room} shows the ILD in each room against the source's direction.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/F2_ild_by_room.pdf}
+\caption{ILD against the source's direction relative to the nose, in each room and in an echo-free room, averaged over every heading and every stored reading. Positive directions are to the left. Rooms are listed by RT60.}
+\label{fig:ild-by-room}
+\end{figure}
+
+\subsubsection{Training and Evaluation}
+
+% TODO (Jake): prose. Each run: 400,000 training episodes; a greedy validation pass of 1,120
+% episodes before training and every 5,000 episodes; the checkpoint with the highest mean
+% validation return is tested greedily on 20,000 episodes in each room. Run i is seeded with i.
+
+\subsubsection{Metrics}
+
+% TODO (Jake): prose. Completion: the share of episodes declared while facing the source exactly.
+% Actions relative to the oracle: mean actions per episode divided by the oracle's (turn the short
+% way to the source, then declare) on the same episodes. Return is used to choose checkpoints and
+% the setting shown alone, and reported as a secondary number.
+
+\subsection{Results}
+
+\subsubsection{Learning}
+
+% TODO (Jake): prose.
+
+Figure~\ref{fig:learning-curves} shows the learning curves for the four settings.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/F3_learning_curves.pdf}
+\caption{Validation completion (left) and actions relative to the oracle (right) against training episodes, for each setting of the starting learning rate $\alpha_0$ and starting exploration rate $\varepsilon_0$. Lines are the median over 30 runs and bands the interquartile range. The dashed line is the oracle; the dotted line marks where $\alpha$ and $\varepsilon$ stop decaying.}
+\label{fig:learning-curves}
+\end{figure}
+
+\subsubsection{Test Performance}
+
+% TODO (Jake): prose.
+
+Table~\ref{tab:settings} summarizes each setting on the test episodes.
+
+\begin{table}[htbp]
+\centering
+\input{tables/T1_settings.tex}
+\caption{Test results for each setting, over the 80,000 test episodes of all four rooms together (20,000 per room), each played greedily by the run's best checkpoint. Each entry is the median over 30 runs, with the range (minimum to maximum) below it. The oracle turns the short way to the source and then declares, on the same episodes.}
+\label{tab:settings}
+\end{table}
+
+Figure~\ref{fig:learning-rate-and-exploration} shows the median test completion and actions relative to the oracle over the grid of starting learning rate and exploration rate.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/F11_learning_rate_and_exploration.pdf}
+\caption{Median test completion (left) and actions relative to the oracle (right) over 30 runs, for each combination of starting learning rate $\alpha_0$ and starting exploration rate $\varepsilon_0$, over all four rooms together.}
+\label{fig:learning-rate-and-exploration}
+\end{figure}
+
+\subsubsection{Rooms}
+
+% TODO (Jake): prose.
+
+Figure~\ref{fig:rooms} shows the test results in each room.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/F9_rooms.pdf}
+\caption{Test completion (left) and actions relative to the oracle (right) in each room, for each setting. Points are the median over 30 runs and bars the range. Rooms are in order of RT60. The dashed line is the oracle.}
+\label{fig:rooms}
+\end{figure}
+
+\subsubsection{Starting Direction}
+
+% TODO (Jake): prose.
+
+Figure~\ref{fig:completion-by-direction} shows test completion by the source's starting direction for the setting with the highest median validation return ($\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/F4_completion_by_direction.pdf}
+\caption{Test completion by the source's starting direction relative to the nose, for $\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$, over all four rooms together. The line is the median over 30 runs and the band the range. Shaded regions are starts within $18^\circ$ of straight ahead or directly behind.}
+\label{fig:completion-by-direction}
+\end{figure}
+
+\subsubsection{Example Episodes}
+
+% TODO (Jake): prose.
+
+Figure~\ref{fig:example-episodes} shows three test episodes that start with the source near directly behind.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/F12_example_episodes.pdf}
+\caption{Three test episodes in room T1 that start with the source within $18^\circ$ of directly behind, played by run 0 of $\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$. They are the lowest-numbered such episodes. Top: the angle between the nose and the source after each step, with a marker for the action taken. Bottom: the ITD reading the agent was given at each step.}
+\label{fig:example-episodes}
+\end{figure}
+
+\subsection{Discussion}
+
+% TODO (Jake): prose.
+
 % for proposal
 %\section{Experiments and Evaluation}
 
