@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from soundloc.grid import N_DIRECTIONS
+from soundloc.harness.episode import EPISODE_ARRAYS
 
 # Degrees between neighbouring directions.
 STEP_DEG = 360 / N_DIRECTIONS
@@ -78,6 +79,18 @@ class Metrics:
 def load_evaluation(path: Path) -> Evaluation:
     with np.load(path, allow_pickle=False) as contents:
         return {name: contents[name] for name in contents.files}
+
+
+def pool_evaluations(evaluations: list[Evaluation]) -> Evaluation:
+    """Several evaluation files as one, for metrics over all of them: for example, one run's test
+    files for every room. Only the per-episode arrays are kept. The files must number rooms the
+    same way."""
+    room_names_json = {str(evaluation["room_names_json"]) for evaluation in evaluations}
+    if len(room_names_json) != 1:
+        raise ValueError(f"the files number rooms differently: {sorted(room_names_json)}")
+    pooled = {name: np.concatenate([evaluation[name] for evaluation in evaluations]) for name in EPISODE_ARRAYS}
+    pooled["room_names_json"] = np.array(room_names_json.pop())
+    return pooled
 
 
 def compute_metrics(evaluation: Evaluation) -> Metrics:

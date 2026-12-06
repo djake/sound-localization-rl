@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Active sound localization with reinforcement learning (CS 138 final project)"
 requires-python = ">=3.12"  # the `type` statement
 dependencies = [
+    "matplotlib>=3.11",
     "numpy>=2.5",
     "scipy>=1.18",
 ]

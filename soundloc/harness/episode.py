@@ -21,6 +21,12 @@ from soundloc.sound_environment import SoundEnvironment
 
 # error_steps for an episode that ended without declaring.
 NOT_DECLARED = -1
+# The arrays in an evaluation file with one entry per episode. The file also holds the step-by-step
+# arrays for some episodes, and the room names.
+EPISODE_ARRAYS = (
+    "episode_idx", "room", "start_dir", "first_obs_itd_us", "first_obs_ild_db", "n_actions", "n_turns",
+    "n_listens", "turned_before_declare", "declared", "error_steps", "episode_return", "oracle_return",
+)
 
 
 @dataclass
@@ -138,6 +144,7 @@ def write_episode_logs(path: Path, logs: list[EpisodeLog], *, room_names: list[R
         "episode_return": np.array([log.episode_return for log in logs], np.float32),
         "oracle_return": np.array([log.oracle_return for log in logs], np.float32),
     }
+    assert tuple(arrays) == EPISODE_ARRAYS
     with_trajectory = [log for log in logs if log.trajectory is not None]
     arrays |= _trajectory_arrays(with_trajectory, n_columns=step_limit + 1)
     arrays["room_names_json"] = json.dumps(room_names)

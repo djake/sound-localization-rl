@@ -115,7 +115,7 @@ Retired with the table builder (D50): W3 (cue function), W9 (point-mic builder),
 | Task | What | Component file | Tests | Depends on | Tier |
 |---|---|---|---|---|---|
 | W14 | Experiment runner, resuming, seed statistics, the choice of the setting shown alone | [harness.md](components/harness.md) §5–§6 | AT27 (items 2–3), AT30 | W6 | 2 |
-| W15 | All figures and tables, built first against a fake experiment in the harness's formats and checked against real output at W20 | [analysis.md](components/analysis.md) | AT32, AT33 | W1 | 1 |
+| W15 | ~~All figures and tables, built first against a fake experiment in the harness's formats~~ done 2026-12-06, without the rules (D61); checked against real output at W20 | [analysis.md](components/analysis.md) | AT32, AT33 | W1 | 1 |
 
 ## Phase 4: retired
 
