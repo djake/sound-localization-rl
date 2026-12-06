@@ -1,7 +1,6 @@
 """AT13, AT4, AT6, and AT16 item 5: the committed room tables, and reading from them.
 
-AT5 (the echo-free table matches the raw KEMAR data) is not here yet: it needs pyroomacoustics
-and the KEMAR download (uv sync --extra acoustics), and will be marked slow.
+AT5 (the echo-free table matches the raw KEMAR data) is in test_table_kemar.py, as a slow test.
 """
 import json
 

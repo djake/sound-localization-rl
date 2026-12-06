@@ -32,3 +32,6 @@ packages = ["soundloc"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+# Slow tests need downloads or minutes of compute. They run only on request: uv run pytest -m slow
+markers = ["slow: needs downloads or minutes of compute; run with -m slow"]
+addopts = "-m 'not slow'"

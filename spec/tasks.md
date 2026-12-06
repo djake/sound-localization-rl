@@ -16,7 +16,7 @@ Task IDs (W1…) are local to this file and are not reused.
 
 - **Inputs:** the coding agent is given `spec.md`, the task's component file, and the acceptance tests it must pass. It builds only from **Frozen** sections. If it hits something the spec doesn't answer, it stops and raises an open question; it does not guess.
 - **One task, one pull request,** on its own branch (a git worktree per agent). Tests are named after their acceptance test (`test_at15_...`).
-- **Fast and slow tests.** Tests that train for minutes or need the KEMAR data are marked `@pytest.mark.slow`: AT4, AT5, AT6, and AT26. CI runs the fast tests on every PR. The agent runs the slow tests on the laptop and pastes their output into the PR.
+- **Fast and slow tests.** Tests that train for minutes or need the KEMAR data are marked `@pytest.mark.slow`: AT5 and AT26. (AT4 and AT6 only read the committed tables and take under a second, so they are fast.) `uv run pytest` skips slow tests; `uv run pytest -m slow` runs only them. CI runs the fast tests on every PR. The agent runs the slow tests on the laptop and pastes their output into the PR.
 - The spikes' scaffolding (`spikes/ild_window/scaffold/`) is a tested reference, not code to copy unchanged.
 
 ## Review policy (D49)

@@ -381,7 +381,7 @@ Retired with the point-mic table builder (D50). The ID is not reused.
 ### AT5. The echo-free head table matches the KEMAR data
 - **Covers:** the head receiver (§4.12)
 - **Setup:** head receiver, room with no reflections, no mic noise, no internal noise.
-- **Pass:** for every cell, the median reading is within **1 sample (≈ 20.8 µs)** for ITD and **0.5 dB** for ILD of the values computed with the same estimator from the raw KEMAR responses at the nearest measured direction, with a source on the left giving positive values. The pilots agreed to within 1.3 µs and 0.38 dB.
+- **Pass:** for every cell, the median reading is within **1 sample (≈ 20.8 µs)** for ITD and **0.5 dB** for ILD of the values computed with the same estimators (GCC-PHAT ITD, 50 ms ILD) from the raw KEMAR responses at the nearest measured direction, with a source on the left giving positive values. The pilots agreed to within 1.3 µs and 0.38 dB (with the 5 ms ILD); `tests/test_table_kemar.py` on the committed table, 2.6 µs and 0.16 dB.
 
 ### AT6. Each room's table is sound
 - **Covers:** the estimators' settings in reverb (§4.4). Run for every room's table, held-out rooms included, since all nine are committed.
