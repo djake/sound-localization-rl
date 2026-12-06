@@ -3,6 +3,7 @@
 AT5 (the echo-free table matches the raw KEMAR data) is in test_table_kemar.py, as a slow test.
 """
 import json
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -10,7 +11,8 @@ import pytest
 from soundloc import grid
 from soundloc.environment import Action, Split
 from soundloc.seeding import episode_draws
-from soundloc.sound_environment import SoundEnvironment, SoundEnvironmentSettings, SoundEnvironmentSpec
+from soundloc.experiments.e1 import SOUND_ENVIRONMENT
+from soundloc.sound_environment import SoundEnvironment
 from soundloc.table import TABLES_DIR, RoomTable, load_named_table, load_table
 
 ROOMS = ("t1", "t2", "t3", "t4", "ho1", "ho2", "ho3", "ho4")
@@ -134,7 +136,7 @@ def small_table(table_id, offset):
 def test_at16_readings_come_from_the_table_and_the_drawn_room():
     rooms = {"a": small_table("a", 0), "b": small_table("b", 1_000_000)}
     sound_environment = SoundEnvironment(
-        training_rooms=rooms, settings=SoundEnvironmentSettings(sigma_us=0), seed=3, eval_seed=4,
+        training_rooms=rooms, test_rooms=rooms, settings=replace(SOUND_ENVIRONMENT.settings, sigma_us=0), seed=3, eval_seed=4,
     )
     for episode_idx in range(20):
         reading = sound_environment.reset(Split.TRAIN, episode_idx)
@@ -153,11 +155,11 @@ def test_at16_readings_come_from_the_table_and_the_drawn_room():
 # SoundEnvironmentSpec
 
 def test_spec_builds_on_the_training_rooms():
-    sound_environment = SoundEnvironmentSpec().build(seed=0)
+    sound_environment = SOUND_ENVIRONMENT.build(seed=0)
     sound_environment.reset(Split.TRAIN, 0)
     assert sound_environment.hidden_state().room in sound_environment.training_room_names
     sound_environment.reset(Split.TEST, 0, room="t4__white50__kemar")
     with pytest.raises(ValueError):
         sound_environment.reset(Split.TEST, 0, room=ECHO_FREE)
     with pytest.raises(ValueError):
-        SoundEnvironmentSpec(training_rooms=("t1__white50__kemar", "t1__white50__kemar"))
+        replace(SOUND_ENVIRONMENT, training_rooms=("t1__white50__kemar", "t1__white50__kemar"))

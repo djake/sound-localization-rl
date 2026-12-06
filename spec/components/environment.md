@@ -21,7 +21,7 @@ sound_environment = SoundEnvironment(training_rooms, settings, seed, eval_seed, 
 ```
 
 - `training_rooms` maps each training room's name to its front end, in the order of `tables.train` in the run config. The order fixes the room numbers. (A mapping rather than a list, so `hidden_state()` can report the room's name.)
-- `test_rooms` maps a room name to a front end, for the `"test"` split. It defaults to the training rooms.
+- `test_rooms` maps a room name to a front end, for the `"test"` split. It is always given (no defaults, D61); E1 uses the training rooms.
 - `settings` is a `SoundEnvironmentSettings`, made from the `[env]` section of the run config ([interfaces.md](interfaces.md) §2). The values are set in spec.md §4.4 and §4.6. `ild_edge_db` and `train_start_rule` belong to the run config but not to these settings: the environment doesn't use them.
 
 | Setting | Meaning | Checked at construction |
@@ -34,7 +34,7 @@ sound_environment = SoundEnvironment(training_rooms, settings, seed, eval_seed, 
 | `step_cost` | The cost of each action (§4.6) | ≥ 0 |
 | `train_start_rule` | How training episodes start. Only `"uniform"` is defined (§4.5). | |
 
-**Building from a description.** `SoundEnvironmentSpec` (rooms by table id, settings, `eval_seed`) describes an environment completely except for the training seed, and `spec.build(seed)` returns a `SoundEnvironment` on the committed tables. Its defaults are the spec's: training and test rooms T1–T4 (D57), σ_ITD = 80 µs (D60), and `eval_seed` = 20261116.
+**Building from a description.** `SoundEnvironmentSpec` (rooms by table id, settings, `eval_seed`) describes an environment completely except for the training seed, and `spec.build(seed)` returns a `SoundEnvironment` on the committed tables. It has no defaults: every value is written out where it is built. E1 (`soundloc/experiments/e1.py`) gives the spec's values: training and test rooms T1–T4 (D57), σ_ITD = 80 µs (D60), and `eval_seed` = 20261116.
 
 ## 2. Episode rules
 

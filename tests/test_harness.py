@@ -1,26 +1,24 @@
 """AT27 item 1 (a run is repeatable), AT28 (evaluation logs are complete and consistent), and
 AT29 on a real file, from a short run in two of the real training rooms."""
 import json
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from soundloc.agents.sarsa import SarsaSpec
 from soundloc.environment import Action, Split
-# Imported as a module: pytest would try to collect a class named Testbed as tests.
-from soundloc.harness import experiment
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.metrics import compute_metrics
 from soundloc.harness.train import do_run
-from soundloc.sound_environment import SoundEnvironmentSpec
+from soundloc.experiments.e1 import E1, SEEDS, SOUND_ENVIRONMENT, TESTBED
 
 ROOMS = ("t1__white50__kemar", "t2__white50__kemar")
 SHORT = Experiment(
     name="short",
-    agent=SarsaSpec(),
-    sound_environment=SoundEnvironmentSpec(training_rooms=ROOMS, test_rooms=ROOMS),
-    testbed=experiment.Testbed(
-        training_episodes=2_000, validate_every=500, validation_episodes=160,
+    agent=E1[0].agent,
+    sound_environment=replace(SOUND_ENVIRONMENT, training_rooms=ROOMS, test_rooms=ROOMS),
+    testbed=replace(
+        TESTBED, training_episodes=2_000, validate_every=500, validation_episodes=160,
         test_episodes_per_room=400, trajectory_episodes=80,
     ),
     seeds=(3,),
@@ -143,12 +141,12 @@ def test_at28_summary_matches_the_trajectory(test_file):
 
 def test_experiment_rejects_bad_names_and_seeds():
     with pytest.raises(ValueError):
-        Experiment(name="has a space", agent=SarsaSpec())
+        replace(SHORT, name="has a space")
     with pytest.raises(ValueError):
-        Experiment(name="ok", agent=SarsaSpec(), seeds=(1, 1))
+        replace(SHORT, seeds=(1, 1))
     with pytest.raises(ValueError):
-        experiment.Testbed(trajectory_episodes=30_000)
-    assert len(Experiment(name="ok", agent=SarsaSpec()).seeds) == 30
+        replace(TESTBED, trajectory_episodes=30_000)
+    assert len(SEEDS) == 30
 
 
 # AT29 on a real file: completion by direction averages to overall completion, since every

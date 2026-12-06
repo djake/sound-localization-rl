@@ -26,18 +26,18 @@ from soundloc.table import load_named_table
 
 @dataclass(frozen=True)
 class SoundEnvironmentSettings:
-    """The environment's settings, from the [env] section of the run config. The values are set
-    in spec §4.4 and §4.6; the defaults here are the spec's."""
+    """The environment's settings. The values are set in spec §4.4 and §4.6; experiments write
+    them out in full (e.g. soundloc/experiments/e1.py)."""
     # σ_ITD, the standard deviation of the internal noise added to each ITD reading.
-    sigma_us: float = 80.0
+    sigma_us: float
     # ρ: σ_ILD = ρ · σ_ITD, so one dial sets the noise on both cues.
-    ild_noise_ratio_db_per_us: float = 0.025
+    ild_noise_ratio_db_per_us: float
     # The most actions in one episode.
-    step_limit: int = 50
+    step_limit: int
     # The reward for declaring while facing the source exactly.
-    declare_scale: float = 1000.0
+    declare_scale: float
     # The cost of every action, declare included.
-    step_cost: float = 1.0
+    step_cost: float
 
     def __post_init__(self) -> None:
         if self.sigma_us < 0:
@@ -94,8 +94,7 @@ class SoundEnvironment:
     """See the module docstring. Rooms are given as {room name: front end}.
 
     The order of training_rooms numbers the rooms, and the random room draw picks by that number,
-    so the same rooms in a different order give different episodes. test_rooms defaults to the
-    training rooms.
+    so the same rooms in a different order give different episodes.
     """
 
     def __init__(
@@ -104,14 +103,14 @@ class SoundEnvironment:
         settings: SoundEnvironmentSettings,
         seed: int,
         eval_seed: int,
-        test_rooms: Mapping[RoomName, AcousticFrontEnd] | None = None,
+        test_rooms: Mapping[RoomName, AcousticFrontEnd],
         n_directions: int = grid.N_DIRECTIONS,
     ) -> None:
         if not training_rooms:
             raise ValueError("at least one training room is needed")
         self.training_rooms = training_rooms
         self.training_room_names = list(training_rooms)
-        self.test_rooms = training_rooms if test_rooms is None else test_rooms
+        self.test_rooms = test_rooms
         self.settings = settings
         # Training episodes come from the run's own seed. Validation and test episodes come from
         # a seed shared by every run, so every run is scored on exactly the same episodes.
@@ -239,23 +238,19 @@ class SoundEnvironment:
         return (float(itd_us), float(ild_db))
 
 
-# The four training rooms, T1–T4 (spec §4.2). Their order numbers the rooms for the room draw.
-TRAINING_ROOMS = ("t1__white50__kemar", "t2__white50__kemar", "t3__white50__kemar", "t4__white50__kemar")
-# Shared by every run, so every run is scored on the same validation and test episodes.
-EVAL_SEED = 20261116
-
-
 @dataclass(frozen=True)
 class SoundEnvironmentSpec:
     """Everything that defines an environment except the training seed, which build() takes.
 
-    Rooms are named by table id. The tests are scored in the training rooms (D57), so test_rooms
-    defaults to them.
+    Rooms are named by table id. The order of training_rooms numbers the rooms for the random
+    room draw.
     """
-    training_rooms: tuple[RoomName, ...] = TRAINING_ROOMS
-    test_rooms: tuple[RoomName, ...] = TRAINING_ROOMS
-    settings: SoundEnvironmentSettings = SoundEnvironmentSettings()
-    eval_seed: int = EVAL_SEED
+    training_rooms: tuple[RoomName, ...]
+    test_rooms: tuple[RoomName, ...]
+    settings: SoundEnvironmentSettings
+    # Validation and test episodes come from this seed, shared by every run, so every run is
+    # scored on exactly the same episodes.
+    eval_seed: int
 
     def __post_init__(self) -> None:
         if not self.training_rooms:

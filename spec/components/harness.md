@@ -26,7 +26,7 @@ Anything marked **New** was first written down here and especially needs review.
 
 ## 2. One run (`train.py`)
 
-1. **Set up.** Write the run's resolved config (`Experiment.run_config(seed)`, every setting including defaults) to `config.json`. Load every table it names and record their SHA-256 in `tables.json`. Build the environment and the agent (the agent spec's `build(seed=...)`, which uses `agent_rng(seed)`).
+1. **Set up.** Write the run's resolved config (`Experiment.run_config(seed)`, every setting) to `config.json`. Load every table it names and record their SHA-256 in `tables.json`. Build the environment and the agent (the agent spec's `build(seed=...)`, which uses `agent_rng(seed)`).
 2. **Train.** For training episode i = 0 … N − 1: `run_episode(env, agent, "train", i, greedy=False)`. Append one row to the training summary ([interfaces.md](interfaces.md) §5).
 3. **Validate** before the first training episode, then after every 5,000 training episodes (§4.8, D53). A validation pass is 1,120 greedy episodes on the `"val"` split, one room per block of 40. Write `eval/val__<n>.npz` with **episode summaries only** ([interfaces.md](interfaces.md) §5). For learners, save the policy each time it gives the best mean validation return so far, as `policy_best.npz`. Ties go to the earlier checkpoint (**New**).
 4. **Finish training.** Save `policy_final.npz`.
@@ -50,7 +50,7 @@ Testbed(
 )
 ```
 
-**Measured cost.** One full run with the defaults takes about 42 s on the laptop and writes about 12 MB.
+**Measured cost.** One full E1 run takes about 42 s on the laptop and writes about 12 MB.
 
 ## 3. One episode (`episode.py`)
 
@@ -99,7 +99,7 @@ E1 = [
 ]
 ```
 
-Each `Experiment` is one setting with its seeds (30 by default).
+Each `Experiment` is one setting with its seeds. The config classes (`Experiment`, `Testbed`, `SoundEnvironmentSpec`, `SoundEnvironmentSettings`, `TabularAgentSettings`) have no defaults, so an experiment module writes out every value, and reads as the complete list of settings (D61). In practice `e1.py` spells out the environment and testbed once each and every agent hyperparameter for each of its four settings.
 
 - Each run is one process using one core and little memory, so experiments use up to 8 workers on the laptop (D54). Results do not depend on the number of workers or on the order runs finish.
 - A run whose folder already holds a complete `summary.json` is skipped, so an interrupted experiment resumes where it stopped. A run folder without one is deleted and the run started again.

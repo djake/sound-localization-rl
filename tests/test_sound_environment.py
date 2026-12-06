@@ -1,6 +1,7 @@
 """AT3 (in part), AT9, AT15–AT18, and AT19 (validation rooms): the environment on the formula
 front end."""
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -8,16 +9,23 @@ import pytest
 from soundloc import grid
 from soundloc.environment import Action, Split
 from soundloc.seeding import episode_draws
-from soundloc.sound_environment import FormulaFrontEnd, SoundEnvironment, SoundEnvironmentSettings
+from soundloc.experiments.e1 import SOUND_ENVIRONMENT
+from soundloc.sound_environment import FormulaFrontEnd, SoundEnvironment
 
 ALL = range(grid.N_DIRECTIONS)
 FORMULA = FormulaFrontEnd()
 
 
+# The spec's environment settings, as written out in E1.
+SPEC_SETTINGS = SOUND_ENVIRONMENT.settings
+
+
 def make_sound_environment(sigma_us=0.0, rooms=("room",), seed=7, eval_seed=11):
+    formula_rooms = {name: FORMULA for name in rooms}
     return SoundEnvironment(
-        training_rooms={name: FORMULA for name in rooms},
-        settings=SoundEnvironmentSettings(sigma_us=sigma_us),
+        training_rooms=formula_rooms,
+        test_rooms=formula_rooms,
+        settings=replace(SPEC_SETTINGS, sigma_us=sigma_us),
         seed=seed,
         eval_seed=eval_seed,
     )
@@ -180,7 +188,7 @@ def test_at18_rooms_and_splits():
 def test_at18_bad_settings():
     for bad in (dict(sigma_us=-1), dict(step_limit=0), dict(declare_scale=0), dict(step_cost=-1)):
         with pytest.raises(ValueError):
-            SoundEnvironmentSettings(**bad)
+            replace(SPEC_SETTINGS, **bad)
 
 
 # AT9 and AT19: evaluation starts and validation rooms are balanced

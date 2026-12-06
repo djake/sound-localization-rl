@@ -2,32 +2,29 @@
 results), and the statistics across seeds."""
 import json
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
 from soundloc.agents.sarsa import SarsaSpec
-from soundloc.agents.tabular_agent import TabularAgentSettings
-from soundloc.experiments.e1 import E1
-# Imported as a module: pytest would try to collect a class named Testbed as tests.
-from soundloc.harness import experiment
+from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT, TESTBED
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.experiments import do_experiments
 from soundloc.harness.stats import across_seeds, choose_setting
 from soundloc.harness.train import run_dir
-from soundloc.sound_environment import SoundEnvironmentSpec
 
 ROOM = ("t1__white50__kemar",)
-TINY_TESTBED = experiment.Testbed(
-    training_episodes=500, validate_every=250, validation_episodes=80, test_episodes_per_room=80, trajectory_episodes=40,
+TINY_TESTBED = replace(
+    TESTBED, training_episodes=500, validate_every=250, validation_episodes=80, test_episodes_per_room=80, trajectory_episodes=40,
 )
 
 
 def tiny(name, seeds=(0, 1, 2, 3), alpha=0.01):
     return Experiment(
         name=name,
-        agent=SarsaSpec(TabularAgentSettings(alpha_start=alpha)),
-        sound_environment=SoundEnvironmentSpec(training_rooms=ROOM, test_rooms=ROOM),
+        agent=SarsaSpec(replace(E1[0].agent.settings, alpha_start=alpha)),
+        sound_environment=replace(SOUND_ENVIRONMENT, training_rooms=ROOM, test_rooms=ROOM),
         testbed=TINY_TESTBED,
         seeds=seeds,
     )
@@ -101,6 +98,13 @@ def test_e1_is_listed_in_tie_break_order():
     settings = [(e.agent.settings.alpha_start, e.agent.settings.epsilon_start) for e in E1]
     assert settings == [(0.01, 0.1), (0.01, 0.3), (0.1, 0.1), (0.1, 0.3)]
     assert all(len(e.seeds) == 30 for e in E1)
+
+
+def test_e1_settings_differ_only_in_alpha_and_epsilon():
+    for e1_experiment in E1:
+        assert e1_experiment.sound_environment == SOUND_ENVIRONMENT
+        assert e1_experiment.testbed == TESTBED
+        assert replace(e1_experiment.agent.settings, alpha_start=0.01, epsilon_start=0.1) == E1[0].agent.settings
 
 
 # Statistics across seeds

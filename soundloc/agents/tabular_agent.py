@@ -22,25 +22,25 @@ N_ACTIONS = len(Action)
 
 @dataclass(frozen=True)
 class TabularAgentSettings:
-    """The hyperparameters of every tabular agent. The defaults are the spec's
-    (§4.10); E1 varies alpha_start and epsilon_start."""
-    alpha_start: float = 0.01
-    epsilon_start: float = 0.1
+    """The hyperparameters of every tabular agent. The spec's values are in §4.10; experiments
+    write them out in full (e.g. soundloc/experiments/e1.py)."""
+    alpha_start: float
+    epsilon_start: float
     # The learning rate and ε both fall linearly over this many training episodes, then stay put.
-    decay_episodes: int = 200_000
+    decay_episodes: int
     # The learning rate ends at alpha_start × alpha_end_factor.
-    alpha_end_factor: float = 0.1
-    epsilon_end: float = 0.01
+    alpha_end_factor: float
+    epsilon_end: float
     # Every Q value starts here. 1000 is the most an episode can return, so every action looks
     # promising until it has been tried: optimistic, so the agent explores early on.
-    q_init: float = 1000.0
+    q_init: float
     # Where the state builder splits readings into left, center, and right (spec §4.4). ITD's
     # center edge is about half the ITD change from one turn (86 µs); its far edge separates
     # sources off to the side from those nearly ahead or behind. The ILD edge is half of ILD's
     # one-turn change (2.08 dB), rounded.
-    itd_center_edge_us: float = 40.0
-    itd_far_edge_us: float = 260.0
-    ild_edge_db: float = 1.0
+    itd_center_edge_us: float
+    itd_far_edge_us: float
+    ild_edge_db: float
 
     def __post_init__(self) -> None:
         if not 0 < self.alpha_start <= 1:

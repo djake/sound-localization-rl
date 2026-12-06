@@ -30,7 +30,7 @@ class SarsaAgent(TabularAgent):
 @dataclass(frozen=True)
 class SarsaSpec:
     """A SARSA agent's settings. Implements AgentSpec."""
-    settings: TabularAgentSettings = TabularAgentSettings()
+    settings: TabularAgentSettings
 
     def build(self, *, seed: int) -> SarsaAgent:
         return SarsaAgent(settings=self.settings, rng=agent_rng(seed))
