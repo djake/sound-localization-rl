@@ -74,7 +74,7 @@ The author fixes every serious finding, then merges once the gate in "Review pol
 | W0b | ~~Settle OQ22 and choose HO4~~ Done 2026-12-05 (D41, D42) | — | — |
 | W0c | ~~Settle OQ17~~ Done 2026-12-05 (D45) | — | — |
 | W0d | ~~Decide what happens to `sim/`~~ Deleted 2026-12-05 (D46) | — | — |
-| W0e | Repository setup: ~~Python 3.12, the `soundloc` package, uv with a lockfile~~ done 2026-12-06. Still to do: add the fast pytest run (`uv run pytest`) to CI with the `slow` marker, ignore `runs/` and `.cache/` | Agent | W1 |
+| W0e | Repository setup: ~~Python 3.12, the `soundloc` package, uv with a lockfile, the fast pytest run in CI (`.github/workflows/tests.yml`), ignore `runs/` and `.cache/`~~ done 2026-12-06 | Agent | W1 |
 
 **Sections each phase needs Frozen.** Phase 1: §4.1, §4.4–§4.7, §4.9, §5. Phase 2: §4.2, §4.3, §4.12. Phases 3 and 5: §2, §3.1, §4.8, §4.10.
 

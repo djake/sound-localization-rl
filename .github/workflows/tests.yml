@@ -1,0 +1,29 @@
+name: Tests
+
+# The fast tests, on every push to main and every pull request. Slow tests (marked
+# @pytest.mark.slow: the KEMAR check and training runs) are skipped by default and run on a
+# laptop instead, with their output pasted into the PR (spec tasks.md).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      # --locked fails if uv.lock is out of date with pyproject.toml, so a forgotten lockfile
+      # update shows up here rather than on a teammate's machine.
+      - name: Install Python and the locked packages
+        run: uv sync --locked
+
+      - name: Run the fast tests
+        run: uv run --locked pytest
