@@ -49,14 +49,14 @@ class RoomTable:
     def readings_per_cell(self) -> int:
         return self.itd_us.shape[2]
 
-    def reading(self, *, heading_idx: DirectionIdx, source_idx: DirectionIdx, u: float) -> Reading:
-        """Stored reading number floor(u · K) for this heading and source."""
+    def reading(self, *, heading_idx: DirectionIdx, source_idx: DirectionIdx, burst_choice: float) -> Reading:
+        """Stored reading number floor(burst_choice · K) for this heading and source."""
         # numpy would quietly accept -1 as "the last one", so the indices are checked here.
         if not (0 <= heading_idx < self.n_directions and 0 <= source_idx < self.n_directions):
             raise ValueError(f"heading_idx and source_idx must be in 0 … {self.n_directions - 1}")
-        if not 0 <= u < 1:
-            raise ValueError(f"u must be in [0, 1), got {u}")
-        k = math.floor(u * self.readings_per_cell)
+        if not 0 <= burst_choice < 1:
+            raise ValueError(f"burst_choice must be in [0, 1), got {burst_choice}")
+        k = math.floor(burst_choice * self.readings_per_cell)
         return (float(self.itd_us[heading_idx, source_idx, k]), float(self.ild_db[heading_idx, source_idx, k]))
 
 

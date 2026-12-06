@@ -180,10 +180,10 @@ hidden_state = sound_environment.hidden_state()                     # for loggin
 **Acoustic front end (§4.11).** The environment gets raw readings through one call per room:
 
 ```python
-itd_us, ild_db = front_end.reading(heading_idx=h, source_idx=s, u=u)
+itd_us, ild_db = front_end.reading(heading_idx=h, source_idx=s, burst_choice=b)
 ```
 
-`u` is a float in [0, 1) supplied by the environment. The table front end returns entry `floor(u * K)` of both `itd_us` and `ild_db` for the cell, so both cues come from the same burst. The environment, not the front end, adds the internal noise.
+`burst_choice` is a float in [0, 1) supplied by the environment (the draw `u` in the seeding recipe). The table front end returns entry `floor(burst_choice * K)` of both `itd_us` and `ild_db` for the cell, so both cues come from the same burst. The environment, not the front end, adds the internal noise.
 
 ## 5. Output files
 

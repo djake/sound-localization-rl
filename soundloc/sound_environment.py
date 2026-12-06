@@ -61,7 +61,7 @@ class FormulaFrontEnd:
     ITD is the textbook value for two bare microphones, (b / c) · sin φ, where b is their spacing
     and c the speed of sound. A real head has no simple formula for ILD, so this one is made up:
     10 · sin φ dB, which at least has the right sign and shape. There is one reading per heading
-    and source, so u is ignored.
+    and source, so burst_choice is ignored.
     """
 
     def __init__(self, mic_spacing_m: float = 0.18, speed_of_sound_m_s: float = 343.0, n: int = grid.N_DIRECTIONS) -> None:
@@ -69,7 +69,7 @@ class FormulaFrontEnd:
         self.speed_of_sound_m_s = speed_of_sound_m_s
         self.n = n
 
-    def reading(self, *, heading_idx: DirectionIdx, source_idx: DirectionIdx, u: float) -> Reading:
+    def reading(self, *, heading_idx: DirectionIdx, source_idx: DirectionIdx, burst_choice: float) -> Reading:
         phi = grid.relative_angle_rad(source_idx=source_idx, heading_idx=heading_idx, n=self.n)
         itd_us = self.mic_spacing_m / self.speed_of_sound_m_s * math.sin(phi) * 1e6
         ild_db = 10 * math.sin(phi)
@@ -230,7 +230,7 @@ class SoundEnvironment:
         assert self.draws is not None and self.front_end is not None
         t = self.actions_taken
         raw_itd_us, raw_ild_db = self.front_end.reading(
-            heading_idx=self.heading_idx, source_idx=self.source_idx, u=float(self.draws.burst_choice[t]),
+            heading_idx=self.heading_idx, source_idx=self.source_idx, burst_choice=float(self.draws.burst_choice[t]),
         )
         self.last_raw_reading = (raw_itd_us, raw_ild_db)
         itd_us = raw_itd_us + self.settings.sigma_us * float(self.draws.itd_noise[t])

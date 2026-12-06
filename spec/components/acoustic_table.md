@@ -42,7 +42,7 @@ The results are saved as `.cache/verification.json` and pasted into the PR. The 
 ```python
 room_table = load_table(path)                  # a RoomTable: .itd_us, .ild_db, .meta, .sha256
 room_table = load_named_table("t1__white50__kemar")   # the same, from spikes/shared_tables/tables/, loaded once per process
-room_table.reading(heading_idx=h, source_idx=s, u=u)  # (itd_us[h][s][k], ild_db[h][s][k]), k = floor(u · K)
+room_table.reading(heading_idx=h, source_idx=s, burst_choice=b)  # (itd_us[h][s][k], ild_db[h][s][k]), k = floor(b · K)
 ```
 
 `load_table` checks the file against [interfaces.md](interfaces.md) §3 and raises `ValueError` with a clear message if anything is missing or the wrong shape or type. A `RoomTable` implements the `AcousticFrontEnd` protocol, and its arrays are read-only.
@@ -63,7 +63,7 @@ AT4–AT6 and AT20 in spec.md §6 apply to the committed tables.
   3. `meta_json` has every key listed in [interfaces.md](interfaces.md) §3, and `rt60_measured_s` is positive for every room except echo-free.
   4. Each table's `meta_json.source` names the spike files it came from, with their SHA-256.
   5. `load_table` raises `ValueError` for a file with a missing entry, a wrong shape, or a wrong `schema_version`.
-  6. `table.reading(…, u=0)` returns reading 0, and `u` just below 1 returns reading 199, for both cues.
+  6. `table.reading(…, burst_choice=0)` returns reading 0, and `burst_choice` just below 1 returns reading 199, for both cues.
 
 Retired with the table builder (D50): AT1, AT10, AT11, AT12, AT21. Their IDs are not reused.
 

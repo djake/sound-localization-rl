@@ -76,12 +76,12 @@ class HiddenState:
 class AcousticFrontEnd(Protocol):
     """Supplies the raw readings for one room, before the environment adds its noise."""
 
-    def reading(self, *, heading_idx: DirectionIdx, source_idx: DirectionIdx, u: float) -> Reading:
+    def reading(self, *, heading_idx: DirectionIdx, source_idx: DirectionIdx, burst_choice: float) -> Reading:
         """What the ears measure with the head at heading_idx and the source at source_idx.
 
-        The table stores many readings for each heading and source, one per burst of noise. u, in
-        [0, 1), picks one of them, so the same u always gives the same reading. The environment
-        supplies u from the episode's random draws.
+        The table stores many readings for each heading and source, one per burst of noise.
+        burst_choice, in [0, 1), picks one of them, so the same burst_choice always gives the same
+        reading. The environment supplies it from the episode's random draws.
 
         heading_idx and source_idx are keyword-only because swapping them would give a wrong but
         plausible reading, and nothing downstream would notice.

@@ -62,11 +62,11 @@ sound_environment = SoundEnvironment(training_rooms, settings, seed, eval_seed, 
 At step t (0 for the initial reading, otherwise the count of actions so far):
 
 ```
-r_itd, r_ild = front_end[room].reading(heading_idx=h, source_idx=s, u=u[t])
-obs = (r_itd + sigma_us · z[t],  r_ild + ild_noise_ratio_db_per_us · sigma_us · z_ild[t])
+r_itd, r_ild = front_end[room].reading(heading_idx=h, source_idx=s, burst_choice=burst_choice[t])
+reading = (r_itd + sigma_us · itd_noise[t],  r_ild + ild_noise_ratio_db_per_us · sigma_us · ild_noise[t])
 ```
 
-`u`, `z`, and `z_ild` are the episode's draws. Both cues come from the same stored burst. The reading is always taken at the heading after the action, so a turn returns the reading at the new heading (§4.5, D15).
+`burst_choice`, `itd_noise`, and `ild_noise` are the episode's draws (`u`, `z`, and `z_ild` in the seeding recipe). Both cues come from the same stored burst. The reading is always taken at the heading after the action, so a turn returns the reading at the new heading (§4.5, D15).
 
 ### `hidden_state()`
 
@@ -77,7 +77,7 @@ Returns `room`, `heading_idx`, `source_idx`, the last raw reading pair actually 
 | Front end | Where it is defined | Use |
 |---|---|---|
 | Table | `soundloc/table.py` ([acoustic_table.md](acoustic_table.md) §3) | All reported results |
-| Formula | `soundloc/sound_environment.py`. Constructor takes `mic_spacing_m` (default 0.18) and `speed_of_sound_m_s` (default 343). Returns `formula_itd_us` for the cell and a synthetic ILD of 10 · sin φ dB (**New**), and ignores `u`. | Unit tests only (D39). Written fresh from §4.1, not taken from homework code. |
+| Formula | `soundloc/sound_environment.py`. Constructor takes `mic_spacing_m` (default 0.18) and `speed_of_sound_m_s` (default 343). Returns `formula_itd_us` for the cell and a synthetic ILD of 10 · sin φ dB (**New**), and ignores `burst_choice`. | Unit tests only (D39). Written fresh from §4.1, not taken from homework code. |
 
 ## 4. Speed
 
@@ -103,7 +103,7 @@ AT3 in spec.md §6 applies to this component. These add the build-level checks. 
   2. After turn left, the reading equals the formula pair at the cell one heading to the left of the start. The same holds for turn right.
   3. After listen, the reading equals the formula pair at the unchanged cell.
   4. `step` returns exactly three values: a pair of two floats (or `None` when done), a float, and a bool.
-  5. With the table front end and a small test table, the reading at step t is `(itd_us[h][s][k], ild_db[h][s][k])` with k = floor(u[t] · K), and with two test tables the room follows the draw.
+  5. With the table front end and a small test table, the reading at step t is `(itd_us[h][s][k], ild_db[h][s][k])` with k = floor(burst_choice[t] · K), and with two test tables the room follows the draw.
 
 ### AT17. Internal noise is added as specified
 - **Pass:**

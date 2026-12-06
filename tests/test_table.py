@@ -74,13 +74,13 @@ def test_at13_bad_files_are_rejected(tmp_path):
 
 def test_at13_u_picks_the_first_and_last_readings():
     room_table = load_named_table("t1__white50__kemar")
-    assert room_table.reading(heading_idx=3, source_idx=8, u=0) == (
+    assert room_table.reading(heading_idx=3, source_idx=8, burst_choice=0) == (
         float(room_table.itd_us[3, 8, 0]), float(room_table.ild_db[3, 8, 0]))
     just_below_one = np.nextafter(1.0, 0.0)
-    assert room_table.reading(heading_idx=3, source_idx=8, u=just_below_one) == (
+    assert room_table.reading(heading_idx=3, source_idx=8, burst_choice=just_below_one) == (
         float(room_table.itd_us[3, 8, 199]), float(room_table.ild_db[3, 8, 199]))
     with pytest.raises(ValueError):
-        room_table.reading(heading_idx=-1, source_idx=8, u=0)
+        room_table.reading(heading_idx=-1, source_idx=8, burst_choice=0)
 
 
 # AT4: in the echo-free room, only the direction relative to the nose matters

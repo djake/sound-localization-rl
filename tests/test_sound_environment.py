@@ -94,10 +94,10 @@ def test_at15_one_step_off_and_last_action_declare():
 def test_at16_readings_follow_the_head():
     sound_environment = make_sound_environment()
     start = sound_environment._reset_to(heading_idx=10, source_idx=14, room="room", draws=any_draws())
-    assert start == FORMULA.reading(heading_idx=10, source_idx=14, u=0)
+    assert start == FORMULA.reading(heading_idx=10, source_idx=14, burst_choice=0)
 
     after_left, _, _ = sound_environment.step(Action.TURN_LEFT)
-    assert after_left == FORMULA.reading(heading_idx=11, source_idx=14, u=0)
+    assert after_left == FORMULA.reading(heading_idx=11, source_idx=14, burst_choice=0)
     after_listen, _, _ = sound_environment.step(Action.LISTEN)
     assert after_listen == after_left
     after_right, _, _ = sound_environment.step(Action.TURN_RIGHT)
