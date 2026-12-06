@@ -111,7 +111,7 @@ def do_run(experiment: Experiment, seed: int, runs_dir: Path = RUNS_DIR) -> Path
     wall_time_s = time.perf_counter() - started
     _write_json(folder / "summary.json", {
         "best_checkpoint": best_checkpoint,
-        "validation": {str(n): values for n, values in validation.items()},
+        "validation": {str(n_trained): values for n_trained, values in validation.items()},
         "test": test,
         "wall_time_s": wall_time_s,
         "training_steps_per_second": n_steps / wall_time_s,

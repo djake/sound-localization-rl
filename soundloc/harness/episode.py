@@ -99,18 +99,17 @@ def run_episode(
     end = sound_environment.hidden_state()
     declared = action == Action.DECLARE
     settings = sound_environment.settings
-    n = sound_environment.n
-    steps_to_source = grid.error_steps(start.heading_idx, start.source_idx, n=n)
+    steps_to_source = grid.error_steps(start.heading_idx, start.source_idx)
     return EpisodeLog(
         episode_idx=episode_idx,
         room=start.room,
-        start_direction_idx=grid.relative_idx(source_idx=start.source_idx, heading_idx=start.heading_idx, n=n),
+        start_direction_idx=grid.relative_idx(source_idx=start.source_idx, heading_idx=start.heading_idx),
         first_reading=first_reading,
         n_actions=end.actions_taken,
         n_turns=n_turns,
         n_listens=n_listens,
         declared=declared,
-        error_steps=grid.error_steps(end.heading_idx, end.source_idx, n=n) if declared else NOT_DECLARED,
+        error_steps=grid.error_steps(end.heading_idx, end.source_idx) if declared else NOT_DECLARED,
         episode_return=episode_return,
         oracle_return=settings.declare_scale - settings.step_cost * (steps_to_source + 1),
         trajectory=trajectory,

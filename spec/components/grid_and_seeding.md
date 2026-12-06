@@ -17,7 +17,7 @@ Anything marked **New** was first written down here and especially needs review.
 
 ## 1. Grid helpers (`soundloc/grid.py`)
 
-Directions are integer grid indices 0 to n − 1, where n is `n_directions` (40) and index i means i × 360/n degrees, counter-clockwise (§4.1, §5). Every function takes `n` as a keyword with default 40 and requires n to be even, so that "directly behind" is on the grid.
+Directions are integer grid indices 0 to 39 (`N_DIRECTIONS` = 40), and index i means i × 9 degrees, counter-clockwise (§4.1, §5). The grid is fixed: the functions take no grid-size argument, and the table loader rejects any table that is not 40 × 40 (D61).
 
 | Function | Returns |
 |---|---|
@@ -32,7 +32,7 @@ Directions are integer grid indices 0 to n − 1, where n is `n_directions` (40)
 | `error_rad(a_idx, b_idx)` | The same in radians. This is Δθ in the reward (§4.6). |
 | `apply_action(heading_idx, action)` | The heading after an action, using the action codes in [interfaces.md](interfaces.md) §4. Turn left adds 1. Listen and declare leave it unchanged. |
 
-Functions that take both a source and a heading take them as keyword-only arguments ([interfaces.md](interfaces.md) §1). All functions accept Python ints and return Python ints or floats. An index outside 0 … n − 1 passed to anything except `wrap_idx` raises `ValueError`.
+Functions that take both a source and a heading take them as keyword-only arguments ([interfaces.md](interfaces.md) §1). All functions accept Python ints and return Python ints or floats. An index outside 0 … 39 passed to anything except `wrap_idx` raises `ValueError`.
 
 ## 2. Random streams (`soundloc/seeding.py`)
 
@@ -43,7 +43,7 @@ All of an episode's environment randomness is drawn up front, from a generator t
 ### Episode draws
 
 ```python
-draws = episode_draws(seed, split, episode_idx, step_limit, n_rooms, n=40)
+draws = episode_draws(seed, split, episode_idx, step_limit, n_rooms)
 # draws.a, draws.b : ints in 0 … n − 1
 # draws.u          : float64 array, length step_limit + 1, values in [0, 1)
 # draws.z          : float64 array, length step_limit + 1, standard normal (ITD noise)
@@ -57,8 +57,8 @@ The recipe is fixed exactly, so that every implementation produces the same numb
 SPLIT_ID = {"train": 0, "val": 1, "test": 2}
 ss  = np.random.SeedSequence(entropy=seed, spawn_key=(0, SPLIT_ID[split], episode_idx))
 rng = np.random.Generator(np.random.PCG64(ss))
-a = int(rng.integers(0, n))
-b = int(rng.integers(0, n))
+a = int(rng.integers(0, 40))
+b = int(rng.integers(0, 40))
 u = rng.random(step_limit + 1)
 z = rng.standard_normal(step_limit + 1)
 z_ild = rng.standard_normal(step_limit + 1)

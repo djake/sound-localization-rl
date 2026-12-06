@@ -8,7 +8,7 @@ from soundloc.seeding import agent_rng, episode_draws
 
 
 def draws(seed=7, split=Split.TRAIN, episode_idx=3, step_limit=50, n_rooms=4):
-    return episode_draws(seed=seed, split=split, episode_idx=episode_idx, step_limit=step_limit, n_rooms=n_rooms, n=40)
+    return episode_draws(seed=seed, split=split, episode_idx=episode_idx, step_limit=step_limit, n_rooms=n_rooms)
 
 
 def same(first, second):

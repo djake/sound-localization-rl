@@ -54,8 +54,8 @@ def test_at13_committed_tables_load_and_are_well_formed(table_id):
 
 def write_table(path, *, itd_us=None, ild_db=None, meta=None, drop=()):
     """A small table file for the error cases, with whatever is wrong with it."""
-    itd_us = np.zeros((4, 4, 10), np.float32) if itd_us is None else itd_us
-    ild_db = np.zeros((4, 4, 10), np.float32) if ild_db is None else ild_db
+    itd_us = np.zeros((40, 40, 10), np.float32) if itd_us is None else itd_us
+    ild_db = np.zeros((40, 40, 10), np.float32) if ild_db is None else ild_db
     good_meta = json.loads(str(np.load(TABLES_DIR / f"{ECHO_FREE}.npz")["meta_json"]))
     contents = dict(itd_us=itd_us, ild_db=ild_db, meta_json=json.dumps(good_meta | (meta or {})))
     for entry in drop:
@@ -140,7 +140,7 @@ def test_at16_readings_come_from_the_table_and_the_drawn_room():
     )
     for episode_idx in range(20):
         reading = sound_environment.reset(Split.TRAIN, episode_idx)
-        draws = episode_draws(seed=3, split=Split.TRAIN, episode_idx=episode_idx, step_limit=50, n_rooms=2, n=40)
+        draws = episode_draws(seed=3, split=Split.TRAIN, episode_idx=episode_idx, step_limit=50, n_rooms=2)
         hidden_state = sound_environment.hidden_state()
         assert hidden_state.room == ("a", "b")[draws.training_room_idx]
 

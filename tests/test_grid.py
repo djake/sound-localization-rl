@@ -65,7 +65,5 @@ def test_off_grid_inputs_are_rejected():
         grid.deg_to_idx(4.5)
     with pytest.raises(ValueError):
         grid.error_steps(40, 0)
-    with pytest.raises(ValueError):
-        grid.relative_idx(source_idx=0, heading_idx=0, n=39)
     assert grid.deg_to_idx(360) == 0
     assert grid.deg_to_idx(-9) == 39

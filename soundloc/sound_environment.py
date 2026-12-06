@@ -65,13 +65,12 @@ class FormulaFrontEnd:
     and source, so burst_choice is ignored.
     """
 
-    def __init__(self, mic_spacing_m: float = 0.18, speed_of_sound_m_s: float = 343.0, n: int = grid.N_DIRECTIONS) -> None:
+    def __init__(self, mic_spacing_m: float = 0.18, speed_of_sound_m_s: float = 343.0) -> None:
         self.mic_spacing_m = mic_spacing_m
         self.speed_of_sound_m_s = speed_of_sound_m_s
-        self.n = n
 
     def reading(self, *, heading_idx: DirectionIdx, source_idx: DirectionIdx, burst_choice: float) -> Reading:
-        phi = grid.relative_angle_rad(source_idx=source_idx, heading_idx=heading_idx, n=self.n)
+        phi = grid.relative_angle_rad(source_idx=source_idx, heading_idx=heading_idx)
         itd_us = self.mic_spacing_m / self.speed_of_sound_m_s * math.sin(phi) * 1e6
         ild_db = 10 * math.sin(phi)
         return (itd_us, ild_db)
@@ -104,7 +103,6 @@ class SoundEnvironment:
         seed: int,
         eval_seed: int,
         test_rooms: Mapping[RoomName, AcousticFrontEnd],
-        n_directions: int = grid.N_DIRECTIONS,
     ) -> None:
         if not training_rooms:
             raise ValueError("at least one training room is needed")
@@ -116,7 +114,6 @@ class SoundEnvironment:
         # a seed shared by every run, so every run is scored on exactly the same episodes.
         self.seed = seed
         self.eval_seed = eval_seed
-        self.n = n_directions
 
         # The current episode, set by reset.
         self.room: RoomName | None = None
@@ -136,7 +133,7 @@ class SoundEnvironment:
         seed = self.seed if split == Split.TRAIN else self.eval_seed
         draws = episode_draws(
             seed=seed, split=split, episode_idx=episode_idx, step_limit=self.settings.step_limit,
-            n_rooms=len(self.training_room_names), n=self.n,
+            n_rooms=len(self.training_room_names),
         )
         heading_idx = draws.start_heading_idx
 
@@ -147,7 +144,7 @@ class SoundEnvironment:
             case Split.VALIDATION:
                 # One room per block of n episodes, so the starts stay balanced within each room
                 # (spec §4.8).
-                block = episode_idx // self.n
+                block = episode_idx // grid.N_DIRECTIONS
                 room = self.training_room_names[block % len(self.training_room_names)]
                 front_end = self.training_rooms[room]
             case Split.TEST:
@@ -160,8 +157,8 @@ class SoundEnvironment:
             source_idx = draws.training_source_idx
         else:
             # Place the source so that episode k starts with the source k steps to the left of
-            # the nose (mod n): every block of n episodes covers every starting direction once.
-            source_idx = grid.wrap_idx(heading_idx + episode_idx % self.n, n=self.n)
+            # the nose (mod 40): every block of 40 episodes covers every starting direction once.
+            source_idx = grid.wrap_idx(heading_idx + episode_idx % grid.N_DIRECTIONS)
 
         return self._start(room=room, front_end=front_end, heading_idx=heading_idx, source_idx=source_idx, draws=draws)
 
@@ -194,12 +191,12 @@ class SoundEnvironment:
 
         if action == Action.DECLARE:
             # Full reward facing the source, falling linearly to 0 facing directly away (§4.6).
-            error = grid.error_rad(self.source_idx, self.heading_idx, n=self.n)
+            error = grid.error_rad(self.source_idx, self.heading_idx)
             reward = self.settings.declare_scale * (1 - error / math.pi) - self.settings.step_cost
             self.is_over = True
             return (None, reward, True)
 
-        self.heading_idx = grid.apply_action(self.heading_idx, action, n=self.n)
+        self.heading_idx = grid.apply_action(self.heading_idx, action)
         reward = -self.settings.step_cost
 
         if self.actions_taken == self.settings.step_limit:

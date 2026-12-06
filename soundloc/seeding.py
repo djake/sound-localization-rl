@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from soundloc.grid import N_DIRECTIONS
 from soundloc.environment import DirectionIdx, Split
 
 # Keeps the episode streams apart from the agent stream, which uses SPAWN_KEY_AGENT.
@@ -40,19 +41,19 @@ class EpisodeDraws:
     training_room_idx: int
 
 
-def episode_draws(*, seed: int, split: Split, episode_idx: int, step_limit: int, n_rooms: int, n: int) -> EpisodeDraws:
+def episode_draws(*, seed: int, split: Split, episode_idx: int, step_limit: int, n_rooms: int) -> EpisodeDraws:
     """The random numbers for one episode, the same every time for the same arguments.
 
     seed is the run's seed for training episodes, and the shared evaluation seed for validation
-    and test episodes. n is the number of directions.
+    and test episodes.
     """
     seed_sequence = np.random.SeedSequence(entropy=seed, spawn_key=(SPAWN_KEY_EPISODES, SPLIT_ID[split], episode_idx))
     rng = np.random.Generator(np.random.PCG64(seed_sequence))
 
     # The order matters: the ILD noise and the room were added after the first four draws, and
     # coming last leaves the first four exactly as they were in the earlier spikes.
-    start_heading_idx = int(rng.integers(0, n))
-    training_source_idx = int(rng.integers(0, n))
+    start_heading_idx = int(rng.integers(0, N_DIRECTIONS))
+    training_source_idx = int(rng.integers(0, N_DIRECTIONS))
     burst_choice = rng.random(step_limit + 1)
     itd_noise = rng.standard_normal(step_limit + 1)
     ild_noise = rng.standard_normal(step_limit + 1)

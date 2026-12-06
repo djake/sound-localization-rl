@@ -32,7 +32,7 @@ def make_sound_environment(sigma_us=0.0, rooms=("room",), seed=7, eval_seed=11):
 
 
 def any_draws():
-    return episode_draws(seed=0, split=Split.TRAIN, episode_idx=0, step_limit=50, n_rooms=1, n=40)
+    return episode_draws(seed=0, split=Split.TRAIN, episode_idx=0, step_limit=50, n_rooms=1)
 
 
 def run(sound_environment, actions):

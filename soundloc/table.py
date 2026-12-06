@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from soundloc.environment import DirectionIdx, Reading
+from soundloc.grid import N_DIRECTIONS
 
 TABLES_DIR = Path(__file__).resolve().parents[1] / "spikes" / "shared_tables" / "tables"
 SCHEMA_VERSION = 2
@@ -97,8 +98,8 @@ def _check_readings(name: str, *, itd_us: np.ndarray, ild_db: np.ndarray) -> Non
     for cue, values in (("itd_us", itd_us), ("ild_db", ild_db)):
         if values.dtype != np.float32:
             raise ValueError(f"{name}: {cue} must be float32, got {values.dtype}")
-        if values.ndim != 3 or values.shape[0] != values.shape[1]:
-            raise ValueError(f"{name}: {cue} must have shape (n, n, K), got {values.shape}")
+        if values.ndim != 3 or values.shape[:2] != (N_DIRECTIONS, N_DIRECTIONS):
+            raise ValueError(f"{name}: {cue} must have shape ({N_DIRECTIONS}, {N_DIRECTIONS}, K), got {values.shape}")
         if not np.all(np.isfinite(values)):
             raise ValueError(f"{name}: {cue} has values that are not finite")
     if itd_us.shape != ild_db.shape:

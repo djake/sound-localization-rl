@@ -111,7 +111,7 @@ def test_e1_settings_differ_only_in_alpha_and_epsilon():
 
 def test_across_seeds():
     summary = across_seeds([1.0, 2.0, 3.0, 4.0])
-    assert (summary["n"], summary["median"], summary["min"], summary["max"], summary["mean"]) == (4, 2.5, 1.0, 4.0, 2.5)
+    assert (summary["n_seeds"], summary["median"], summary["min"], summary["max"], summary["mean"]) == (4, 2.5, 1.0, 4.0, 2.5)
     # t(0.975, 3) = 3.18245; standard deviation 1.29099; half-width 3.18245 · 1.29099 / 2.
     assert summary["ci95_low"] == pytest.approx(2.5 - 3.182446 * 1.290994 / 2, abs=1e-5)
     assert summary["ci95_high"] == pytest.approx(2.5 + 3.182446 * 1.290994 / 2, abs=1e-5)
@@ -123,5 +123,5 @@ def test_experiment_summary_has_learning_curves_and_test_results(tmp_path):
     summary = json.loads((tmp_path / "summarized" / "summary.json").read_text())
     assert summary["learning_curves"]["training_episodes"]["value"] == [0.0, 250.0, 500.0]
     assert len(summary["learning_curves"]["completion"]["median"]) == 3
-    assert summary["test"][ROOM[0]]["completion"]["n"] == 2
+    assert summary["test"][ROOM[0]]["completion"]["n_seeds"] == 2
     assert "failed_seeds" in summary

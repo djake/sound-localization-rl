@@ -36,14 +36,14 @@ FAILED_TIMEOUT_RATE = 0.05
 def across_seeds(values: list[float]) -> dict[str, float]:
     """Median, minimum, maximum, mean, and the mean's 95% confidence interval."""
     array = np.asarray(values, dtype=float)
-    n = len(array)
+    n_seeds = len(array)
     mean = float(np.mean(array))
-    if n > 1:
-        half_width = float(scipy_stats.t.ppf(0.975, n - 1) * np.std(array, ddof=1) / math.sqrt(n))
+    if n_seeds > 1:
+        half_width = float(scipy_stats.t.ppf(0.975, n_seeds - 1) * np.std(array, ddof=1) / math.sqrt(n_seeds))
     else:
         half_width = float("nan")
     return {
-        "n": n,
+        "n_seeds": n_seeds,
         "median": float(np.median(array)),
         "min": float(np.min(array)),
         "max": float(np.max(array)),
@@ -111,10 +111,12 @@ def write_experiment_summary(experiment: Experiment, runs_dir: Path = RUNS_DIR) 
 
 def _learning_curves(run_summaries: dict[int, dict]) -> dict[str, dict[str, list[float]]]:
     """Median and interquartile range across seeds at each validation point."""
-    checkpoints = sorted({int(n) for run in run_summaries.values() for n in run["validation"]})
-    curves: dict[str, dict[str, list[float]]] = {"training_episodes": {"value": [float(n) for n in checkpoints]}}
+    checkpoints = sorted({int(n_trained) for run in run_summaries.values() for n_trained in run["validation"]})
+    curves: dict[str, dict[str, list[float]]] = {"training_episodes": {"value": [float(n_trained) for n_trained in checkpoints]}}
     for name in LEARNING_CURVE_METRICS:
-        values = np.array([[run["validation"][str(n)][name] for n in checkpoints] for run in run_summaries.values()])
+        values = np.array([
+            [run["validation"][str(n_trained)][name] for n_trained in checkpoints] for run in run_summaries.values()
+        ])
         curves[name] = {
             "median": np.median(values, axis=0).tolist(),
             "q25": np.quantile(values, 0.25, axis=0).tolist(),
