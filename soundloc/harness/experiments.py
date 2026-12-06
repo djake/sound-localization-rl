@@ -27,14 +27,14 @@ def do_experiments(experiments: list[Experiment], *, workers: int, runs_dir: Pat
         raise ValueError(f"experiment names must be unique, got {names}")
 
     to_do = [
-        (experiment, seed) for experiment in experiments for seed in experiment.seeds
+        (experiment, seed) for experiment in experiments for seed in range(experiment.n_runs)
         if not is_finished(experiment, seed, runs_dir=runs_dir)
     ]
     for experiment, seed in to_do:
         # Left over from an interrupted run: start it again cleanly.
         shutil.rmtree(run_dir(experiment, seed, runs_dir=runs_dir), ignore_errors=True)
 
-    n_runs = sum(len(experiment.seeds) for experiment in experiments)
+    n_runs = sum(experiment.n_runs for experiment in experiments)
     print(f"{n_runs - len(to_do)} of {n_runs} runs already finished; doing {len(to_do)} on {workers} workers")
 
     with ProcessPoolExecutor(max_workers=workers) as pool:

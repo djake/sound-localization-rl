@@ -65,7 +65,7 @@ def choose_setting(experiments: list[Experiment], *, runs_dir: Path) -> Experime
     Ties go to the one listed first, so list experiments in tie-break order (for E1: smaller
     learning rate first, then smaller ε)."""
     medians = [
-        float(np.median([validation_return_at_best(experiment, seed, runs_dir=runs_dir) for seed in experiment.seeds]))
+        float(np.median([validation_return_at_best(experiment, seed, runs_dir=runs_dir) for seed in range(experiment.n_runs)]))
         for experiment in experiments
     ]
     # np.argmax returns the first of equal values.
@@ -75,14 +75,14 @@ def choose_setting(experiments: list[Experiment], *, runs_dir: Path) -> Experime
 def write_experiment_summary(experiment: Experiment, *, runs_dir: Path) -> Path:
     run_summaries = {
         seed: json.loads((run_dir(experiment, seed, runs_dir=runs_dir) / "summary.json").read_text())
-        for seed in experiment.seeds
+        for seed in range(experiment.n_runs)
     }
     summary: dict = {
         "experiment": experiment.name,
-        "seeds": list(experiment.seeds),
+        "n_runs": experiment.n_runs,
         "best_checkpoint": {str(seed): run["best_checkpoint"] for seed, run in run_summaries.items()},
         "validation_return_at_best": across_seeds(
-            [validation_return_at_best(experiment, seed, runs_dir=runs_dir) for seed in experiment.seeds]
+            [validation_return_at_best(experiment, seed, runs_dir=runs_dir) for seed in range(experiment.n_runs)]
         ),
         "learning_curves": _learning_curves(run_summaries),
     }

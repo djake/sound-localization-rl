@@ -1,5 +1,5 @@
 """E1, the main experiment: SARSA at four settings of the starting learning rate and starting
-exploration rate, 30 seeds each (spec §3.1, §4.10).
+exploration rate, 30 runs each (spec §3.1, §4.10).
 
 Every setting is written out below, with no defaults, so this file is the whole description of
 the experiment.
@@ -54,7 +54,8 @@ TESTBED = Testbed(
     run_test=True,
 )
 
-SEEDS = tuple(range(30))
+# Independent runs of each setting. Run i uses seed i.
+N_RUNS = 30
 
 # Agent hyperparameters, one experiment per setting. Listed smaller learning rate first, then
 # smaller ε: the tie-break order for the setting shown alone (spec harness.md §5).
@@ -74,7 +75,7 @@ E1 = [
         )),
         sound_environment=SOUND_ENVIRONMENT,
         testbed=TESTBED,
-        seeds=SEEDS,
+        n_runs=N_RUNS,
     ),
     Experiment(
         name="E1_alpha0.01_epsilon0.3",
@@ -91,7 +92,7 @@ E1 = [
         )),
         sound_environment=SOUND_ENVIRONMENT,
         testbed=TESTBED,
-        seeds=SEEDS,
+        n_runs=N_RUNS,
     ),
     Experiment(
         name="E1_alpha0.1_epsilon0.1",
@@ -108,7 +109,7 @@ E1 = [
         )),
         sound_environment=SOUND_ENVIRONMENT,
         testbed=TESTBED,
-        seeds=SEEDS,
+        n_runs=N_RUNS,
     ),
     Experiment(
         name="E1_alpha0.1_epsilon0.3",
@@ -125,7 +126,7 @@ E1 = [
         )),
         sound_environment=SOUND_ENVIRONMENT,
         testbed=TESTBED,
-        seeds=SEEDS,
+        n_runs=N_RUNS,
     ),
 ]
 

@@ -20,13 +20,13 @@ TINY_TESTBED = replace(
 )
 
 
-def tiny(name, seeds=(0, 1, 2, 3), alpha=0.01):
+def tiny(name, n_runs=4, alpha=0.01):
     return Experiment(
         name=name,
         agent=SarsaSpec(replace(E1[0].agent.settings, alpha_start=alpha)),
         sound_environment=replace(SOUND_ENVIRONMENT, training_rooms=ROOM, test_rooms=ROOM),
         testbed=TINY_TESTBED,
-        seeds=seeds,
+        n_runs=n_runs,
     )
 
 
@@ -52,7 +52,7 @@ def test_at27_one_worker_and_three_give_the_same_results(tmp_path):
 # AT27 item 3: an interrupted experiment resumes
 
 def test_at27_restarting_finishes_the_missing_runs_and_leaves_the_rest(tmp_path):
-    do_experiments([tiny("resumed", seeds=(0, 1))], workers=2, runs_dir=tmp_path)
+    do_experiments([tiny("resumed", n_runs=2)], workers=2, runs_dir=tmp_path)
     finished = {seed: (run_dir(tiny("resumed"), seed, runs_dir=tmp_path) / "summary.json").stat().st_mtime_ns for seed in (0, 1)}
 
     # Seed 2 was interrupted part-way: its folder exists but has no summary.
@@ -67,28 +67,28 @@ def test_at27_restarting_finishes_the_missing_runs_and_leaves_the_rest(tmp_path)
         assert (run_dir(tiny("resumed"), seed, runs_dir=tmp_path) / "summary.json").exists()
     assert not (interrupted / "half_written.npz").exists()
     summary = json.loads((tmp_path / "resumed" / "summary.json").read_text())
-    assert summary["seeds"] == [0, 1, 2, 3]
+    assert summary["n_runs"] == 4
 
 
 # AT30: choices never read test results
 
 def test_at30_choices_ignore_test_files(tmp_path):
-    experiments = [tiny("slow_learner", seeds=(0, 1)), tiny("fast_learner", seeds=(0, 1), alpha=0.5)]
+    experiments = [tiny("slow_learner", n_runs=2), tiny("fast_learner", n_runs=2, alpha=0.5)]
     do_experiments(experiments, workers=2, runs_dir=tmp_path)
     chosen = choose_setting(experiments, runs_dir=tmp_path)
     best_checkpoints = [json.loads((run_dir(e, s, runs_dir=tmp_path) / "summary.json").read_text())["best_checkpoint"]
-                        for e in experiments for s in e.seeds]
+                        for e in experiments for s in range(e.n_runs)]
 
     for path in tmp_path.rglob("test__*.npz"):
         path.unlink()
     assert choose_setting(experiments, runs_dir=tmp_path) == chosen
     assert best_checkpoints == [json.loads((run_dir(e, s, runs_dir=tmp_path) / "summary.json").read_text())["best_checkpoint"]
-                                for e in experiments for s in e.seeds]
+                                for e in experiments for s in range(e.n_runs)]
 
 
 def test_at30_tied_settings_go_to_the_one_listed_first(tmp_path):
     # Two experiments with identical settings give identical results: a tie.
-    first, second = tiny("first", seeds=(0,)), tiny("second", seeds=(0,))
+    first, second = tiny("first", n_runs=1), tiny("second", n_runs=1)
     do_experiments([first, second], workers=2, runs_dir=tmp_path)
     assert choose_setting([first, second], runs_dir=tmp_path) == first
     assert choose_setting([second, first], runs_dir=tmp_path) == second
@@ -97,7 +97,7 @@ def test_at30_tied_settings_go_to_the_one_listed_first(tmp_path):
 def test_e1_is_listed_in_tie_break_order():
     settings = [(e.agent.settings.alpha_start, e.agent.settings.epsilon_start) for e in E1]
     assert settings == [(0.01, 0.1), (0.01, 0.3), (0.1, 0.1), (0.1, 0.3)]
-    assert all(len(e.seeds) == 30 for e in E1)
+    assert all(e.n_runs == 30 for e in E1)
 
 
 def test_e1_settings_differ_only_in_alpha_and_epsilon():
@@ -119,7 +119,7 @@ def test_across_seeds():
 
 
 def test_experiment_summary_has_learning_curves_and_test_results(tmp_path):
-    do_experiments([tiny("summarized", seeds=(0, 1))], workers=2, runs_dir=tmp_path)
+    do_experiments([tiny("summarized", n_runs=2)], workers=2, runs_dir=tmp_path)
     summary = json.loads((tmp_path / "summarized" / "summary.json").read_text())
     assert summary["learning_curves"]["training_episodes"]["value"] == [0.0, 250.0, 500.0]
     assert len(summary["learning_curves"]["completion"]["median"]) == 3

@@ -10,7 +10,7 @@ from soundloc.environment import Action, Split
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.metrics import compute_metrics
 from soundloc.harness.train import do_run
-from soundloc.experiments.e1 import E1, SEEDS, SOUND_ENVIRONMENT, TESTBED
+from soundloc.experiments.e1 import E1, N_RUNS, SOUND_ENVIRONMENT, TESTBED
 
 ROOMS = ("t1__white50__kemar", "t2__white50__kemar")
 SHORT = Experiment(
@@ -21,7 +21,7 @@ SHORT = Experiment(
         TESTBED, training_episodes=2_000, validate_every=500, validation_episodes=160,
         test_episodes_per_room=400, trajectory_episodes=80,
     ),
-    seeds=(3,),
+    n_runs=1,
 )
 
 
@@ -139,14 +139,14 @@ def test_at28_summary_matches_the_trajectory(test_file):
 
 # The experiment description
 
-def test_experiment_rejects_bad_names_and_seeds():
+def test_experiment_rejects_bad_names_and_run_counts():
     with pytest.raises(ValueError):
         replace(SHORT, name="has a space")
     with pytest.raises(ValueError):
-        replace(SHORT, seeds=(1, 1))
+        replace(SHORT, n_runs=0)
     with pytest.raises(ValueError):
         replace(TESTBED, trajectory_episodes=30_000)
-    assert len(SEEDS) == 30
+    assert N_RUNS == 30
 
 
 # AT29 on a real file: completion by direction averages to overall completion, since every

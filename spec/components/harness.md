@@ -99,7 +99,7 @@ E1 = [
 ]
 ```
 
-Each `Experiment` is one setting with its seeds. The config classes (`Experiment`, `Testbed`, `SoundEnvironmentSpec`, `SoundEnvironmentSettings`, `TabularAgentSettings`) have no defaults, so an experiment module writes out every value, and reads as the complete list of settings (D61). In practice `e1.py` spells out the environment and testbed once each and every agent hyperparameter for each of its four settings.
+Each `Experiment` is one setting, run `n_runs` times (30 in E1); run i uses seed i. The config classes (`Experiment`, `Testbed`, `SoundEnvironmentSpec`, `SoundEnvironmentSettings`, `TabularAgentSettings`) have no defaults, so an experiment module writes out every value, and reads as the complete list of settings (D61). In practice `e1.py` spells out the environment and testbed once each and every agent hyperparameter for each of its four settings.
 
 - Each run is one process using one core and little memory, so experiments use up to 8 workers on the laptop (D54). Results do not depend on the number of workers or on the order runs finish.
 - A run whose folder already holds a complete `summary.json` is skipped, so an interrupted experiment resumes where it stopped. A run folder without one is deleted and the run started again.

@@ -6,7 +6,7 @@ and the testbed config.
         agent=SarsaSpec(TabularAgentSettings(...)),       # agent hyperparameters
         sound_environment=SoundEnvironmentSpec(...),      # environment config
         testbed=Testbed(...),                             # testbed config
-        seeds=...,
+        n_runs=...,
     )
 
 None of these has defaults: an experiment writes out every value, so it can be read as a
@@ -47,19 +47,20 @@ class Testbed:
 
 @dataclass(frozen=True)
 class Experiment:
-    """One agent setting, trained and scored once for each seed."""
+    """One agent setting, trained and scored n_runs times. Run i uses seed i, which fixes its
+    training episodes and the agent's own random choices; nothing else differs between runs."""
     # Names the experiment's folder, so letters, digits, ".", "_" and "-" only.
     name: str
     agent: AgentSpec
     sound_environment: SoundEnvironmentSpec
     testbed: Testbed
-    seeds: tuple[int, ...]
+    n_runs: int
 
     def __post_init__(self) -> None:
         if not self.name or not all(c.isalnum() or c in "._-" for c in self.name):
             raise ValueError(f"name must use letters, digits, '.', '_' and '-' only, got {self.name!r}")
-        if not self.seeds or len(set(self.seeds)) != len(self.seeds):
-            raise ValueError(f"seeds must be non-empty with no repeats, got {self.seeds}")
+        if self.n_runs < 1:
+            raise ValueError(f"n_runs must be at least 1, got {self.n_runs}")
 
     def run_config(self, seed: int) -> dict:
         """Everything that defines one run, as plain data for config.json."""
