@@ -82,8 +82,9 @@ def _as_action(action: object) -> Action:
     Python treats True as 1 and 1.0 == 1, so either would silently pass for "turn right".
     Only real integers are accepted.
     """
-    is_integer = isinstance(action, (int, np.integer)) and not isinstance(action, (bool, np.bool_))
-    if not is_integer or not 0 <= int(action) <= 3:
+    if isinstance(action, (bool, np.bool_)) or not isinstance(action, (int, np.integer)):
+        raise ValueError(f"action must be an integer from 0 to 3, got {action!r}")
+    if not 0 <= action <= 3:
         raise ValueError(f"action must be an integer from 0 to 3, got {action!r}")
     return Action(int(action))
 
