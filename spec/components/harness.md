@@ -24,7 +24,7 @@ Anything marked **New** was first written down here and especially needs review.
 
 ## 2. One run (`train.py`)
 
-1. **Set up.** Load and validate the run config. Load every table it names and record their SHA-256 in `tables.json`. Build the environment and the agent (the agent spec's `build(seed=..., bins=...)`, which uses `agent_rng(seed)`). Write the resolved `config.toml`.
+1. **Set up.** Load and validate the run config. Load every table it names and record their SHA-256 in `tables.json`. Build the environment and the agent (the agent spec's `build(seed=...)`, which uses `agent_rng(seed)`). Write the resolved `config.toml`.
 2. **Train.** For training episode i = 0 … N − 1: `run_episode(env, agent, "train", i, greedy=False)`. Append one row to the training summary ([interfaces.md](interfaces.md) §5).
 3. **Validate** before the first training episode, then after every 5,000 training episodes (§4.8, D53). A validation pass is 1,120 greedy episodes on the `"val"` split, one room per block of 40. Write `eval/val__<n>.npz` with **episode summaries only** ([interfaces.md](interfaces.md) §5). For learners, save the policy each time it gives the best mean validation return so far, as `policy_best.npz`. Ties go to the earlier checkpoint (**New**).
 4. **Finish training.** Save `policy_final.npz`.

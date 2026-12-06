@@ -13,7 +13,6 @@ from typing import ClassVar
 import numpy as np
 
 from soundloc.agents import policy_io
-from soundloc.agents.bins import Bins
 from soundloc.agents.schedules import LinearSchedule
 from soundloc.agents.states import StateBuilder, StateIdx
 from soundloc.environment import Action, IsTerminal, Reading, Reward
@@ -35,6 +34,13 @@ class LearnerSettings:
     # Every Q value starts here. 1000 is the most an episode can return, so every action looks
     # promising until it has been tried: optimistic, so the agent explores early on.
     q_init: float = 1000.0
+    # Where the state builder splits readings into left, center, and right (spec §4.4). ITD's
+    # center edge is about half the ITD change from one turn (86 µs); its far edge separates
+    # sources off to the side from those nearly ahead or behind. The ILD edge is half of ILD's
+    # one-turn change (2.08 dB), rounded.
+    itd_center_edge_us: float = 40.0
+    itd_far_edge_us: float = 260.0
+    ild_edge_db: float = 1.0
 
     def __post_init__(self) -> None:
         if not 0 < self.alpha_start <= 1:
@@ -58,11 +64,14 @@ class TabularLearner(ABC):
     # Name of the method in figure legends and policy files, e.g. "SARSA". Every subclass sets it.
     label: ClassVar[str]
 
-    def __init__(self, settings: LearnerSettings, bins: Bins, rng: np.random.Generator) -> None:
+    def __init__(self, settings: LearnerSettings, rng: np.random.Generator) -> None:
         self.settings = settings
-        self.bins = bins
         self.rng = rng
-        self.state_builder = StateBuilder(bins)
+        self.state_builder = StateBuilder(
+            itd_center_edge_us=settings.itd_center_edge_us,
+            itd_far_edge_us=settings.itd_far_edge_us,
+            ild_edge_db=settings.ild_edge_db,
+        )
         self.q = np.full((self.state_builder.n_states, N_ACTIONS), settings.q_init, dtype=np.float64)
 
         self.alpha_schedule = LinearSchedule(
@@ -137,7 +146,6 @@ class TabularLearner(ABC):
             "agent": self.label,
             "learning": asdict(self.settings),
             "state": "option_b_ild",
-            "bins": asdict(self.bins),
             "n_training_episodes_begun": self.n_training_episodes_begun,
             "alpha": self.alpha,
             "epsilon": self.epsilon,
@@ -146,12 +154,16 @@ class TabularLearner(ABC):
 
     def load_policy(self, path: Path) -> None:
         """Replace this agent's Q table with a saved one. The saved policy must have been learned
-        by the same kind of agent with the same bins, or its states would mean something else."""
+        by the same kind of agent with the same bin edges, or its states would mean something
+        else."""
         q, meta = policy_io.load_policy(path)
         if meta["agent"] != self.label:
             raise ValueError(f"{path} holds a {meta['agent']} policy, not {self.label}")
-        if meta["bins"] != asdict(self.bins):
-            raise ValueError(f"{path} was learned with bins {meta['bins']}, not {asdict(self.bins)}")
+        for edge in ("itd_center_edge_us", "itd_far_edge_us", "ild_edge_db"):
+            if meta["learning"][edge] != getattr(self.settings, edge):
+                raise ValueError(
+                    f"{path} was learned with {edge} = {meta['learning'][edge]}, not {getattr(self.settings, edge)}"
+                )
         if q.shape != self.q.shape:
             raise ValueError(f"{path} has a Q table of shape {q.shape}, expected {self.q.shape}")
         self.q = q

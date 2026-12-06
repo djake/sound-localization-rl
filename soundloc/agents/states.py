@@ -12,14 +12,31 @@ actions. This is "Option B + ILD" (spec §4.7, D34, D51). It remembers:
 "At the current heading" means since the last turn. The reading heard on arriving counts toward
 both means but is not a listen, and the means keep using every reading after the listen count
 reaches its cap.
+
+Readings are sorted into bins by the edges in the agent's settings (spec §4.4). A reading exactly
+on an edge falls in the bin nearer the center.
 """
 from dataclasses import dataclass
+from enum import IntEnum
 
-from soundloc.agents.bins import Bins, IldBin, ItdBin
-from soundloc.environment import Action, Reading
+from soundloc.environment import Action, IldDb, ItdUs, Reading
 
 # An index into the learner's table, 0 … N_STATES − 1.
 type StateIdx = int
+
+class ItdBin(IntEnum):
+    FAR_RIGHT = 0
+    RIGHT = 1
+    CENTER = 2
+    LEFT = 3
+    FAR_LEFT = 4
+
+
+class IldBin(IntEnum):
+    RIGHT = 0
+    CENTER = 1
+    LEFT = 2
+
 
 MAX_LISTENS = 3
 # 5 ITD bins × 4 listen counts × 18 tails (none, or 6 previous bins × 2 turns, with room for
@@ -97,8 +114,16 @@ class StateBuilder:
 
     n_states = N_STATES
 
-    def __init__(self, bins: Bins) -> None:
-        self.bins = bins
+    def __init__(self, *, itd_center_edge_us: float, itd_far_edge_us: float, ild_edge_db: float) -> None:
+        if not 0 < itd_center_edge_us < itd_far_edge_us:
+            raise ValueError(
+                f"need 0 < itd_center_edge_us < itd_far_edge_us, got {itd_center_edge_us} and {itd_far_edge_us}"
+            )
+        if ild_edge_db <= 0:
+            raise ValueError(f"ild_edge_db must be positive, got {ild_edge_db}")
+        self.itd_center_edge_us = itd_center_edge_us
+        self.itd_far_edge_us = itd_far_edge_us
+        self.ild_edge_db = ild_edge_db
         # What has been heard at the current heading.
         self.itd_sum = 0.0
         self.ild_sum = 0.0
@@ -121,7 +146,7 @@ class StateBuilder:
                 self.listens = min(self.listens + 1, MAX_LISTENS)
             case Action.TURN_LEFT | Action.TURN_RIGHT:
                 # Remember where the evidence pointed just before turning, then start afresh.
-                self.previous_itd_bin = self.bins.itd_bin(self.itd_sum / self.n_readings)
+                self.previous_itd_bin = self.itd_bin(self.itd_sum / self.n_readings)
                 self.last_turn = action
                 self._start_heading(reading)
             case _:
@@ -130,15 +155,33 @@ class StateBuilder:
 
     def parts(self) -> StateParts:
         return StateParts(
-            itd_bin=self.bins.itd_bin(self.itd_sum / self.n_readings),
+            itd_bin=self.itd_bin(self.itd_sum / self.n_readings),
             listens=self.listens,
             previous_itd_bin=self.previous_itd_bin,
             last_turn=self.last_turn,
-            ild_bin=self.bins.ild_bin(self.ild_sum / self.n_readings),
+            ild_bin=self.ild_bin(self.ild_sum / self.n_readings),
         )
 
     def describe(self, state_idx: StateIdx) -> str:
         return StateParts.from_index(state_idx).describe()
+
+    def itd_bin(self, itd_us: ItdUs) -> ItdBin:
+        if itd_us < -self.itd_far_edge_us:
+            return ItdBin.FAR_RIGHT
+        if itd_us < -self.itd_center_edge_us:
+            return ItdBin.RIGHT
+        if itd_us <= self.itd_center_edge_us:
+            return ItdBin.CENTER
+        if itd_us <= self.itd_far_edge_us:
+            return ItdBin.LEFT
+        return ItdBin.FAR_LEFT
+
+    def ild_bin(self, ild_db: IldDb) -> IldBin:
+        if ild_db < -self.ild_edge_db:
+            return IldBin.RIGHT
+        if ild_db <= self.ild_edge_db:
+            return IldBin.CENTER
+        return IldBin.LEFT
 
     def _start_heading(self, reading: Reading) -> None:
         """Arriving at a heading: its reading counts toward the means, but isn't a listen."""

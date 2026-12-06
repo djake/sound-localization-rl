@@ -2,7 +2,6 @@
 from dataclasses import dataclass
 from typing import override
 
-from soundloc.agents.bins import Bins
 from soundloc.agents.states import StateIdx
 from soundloc.agents.tabular_learner import LearnerSettings, TabularLearner
 from soundloc.environment import Action, Reward
@@ -33,8 +32,8 @@ class SarsaSpec:
     """A SARSA agent's settings. Implements AgentSpec."""
     learning: LearnerSettings = LearnerSettings()
 
-    def build(self, *, seed: int, bins: Bins) -> SarsaAgent:
-        return SarsaAgent(settings=self.learning, bins=bins, rng=agent_rng(seed))
+    def build(self, *, seed: int) -> SarsaAgent:
+        return SarsaAgent(settings=self.learning, rng=agent_rng(seed))
 
     def __str__(self) -> str:
         # Used in figure legends.

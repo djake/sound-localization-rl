@@ -17,7 +17,6 @@ Anything marked **New** was first written down here and especially needs review.
 | Module | Holds | Written by |
 |---|---|---|
 | `soundloc/agents/agent.py` | The `Agent` and `AgentSpec` protocols and the contract below | Agents |
-| `soundloc/agents/bins.py` | `Bins`: the ITD and ILD bin edges, shared by the state builder and the rules | Agents |
 | `soundloc/agents/states.py` | The state builder for Option B + ILD | Agents |
 | `soundloc/agents/schedules.py` | Linear schedules for the learning rate and ε | Agents |
 | `soundloc/agents/baselines.py` | Random agent and the hand-written rules (§4.9) | Agents |
@@ -25,7 +24,7 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/agents/tabular_learner.py` | `TabularLearner`, the base every tabular learner shares (Q table, state builder, schedules, ε-greedy choice, saving policies), and `LearnerSettings` | Agents |
 | `soundloc/agents/sarsa.py` | `SarsaAgent` and `SarsaSpec`. A later learner adds a module like this and writes only its update | Agents |
 
-Each kind of agent has a spec: a frozen dataclass of its settings with `build(*, seed, bins) -> Agent` (the `AgentSpec` protocol), as `SoundEnvironmentSpec` builds the environment. This replaces `make_agent` and `factory.py` (D61).
+Each kind of agent has a spec: a frozen dataclass of all its hyperparameters with `build(*, seed) -> Agent` (the `AgentSpec` protocol), as `SoundEnvironmentSpec` builds the environment. This replaces `make_agent` and `factory.py` (D61).
 
 ## 2. The agent interface (`soundloc/agents/api.py`)
 
@@ -73,16 +72,19 @@ decay_episodes = 200000   # both fall linearly over this many training episodes
 alpha_end_factor = 0.1    # alpha ends at alpha_start × this
 epsilon_end = 0.01
 q_init = 1000.0
+itd_center_edge_us = 40.0   # bin edges (§4 below)
+itd_far_edge_us = 260.0
+ild_edge_db = 1.0
 ```
 
-The agent's spec builds the agent with `build(seed=..., bins=...)`. The bins (`Bins`: the ITD edges from spec §4.4 and `ild_edge_db`) belong to the experiment, which passes the same `Bins` to every agent it builds, so agents in one experiment can never disagree about the bins. The environment doesn't use them (D61).
+The agent's spec builds the agent with `build(seed=...)`. The bin edges (`itd_center_edge_us`, `itd_far_edge_us`, `ild_edge_db`) are agent hyperparameters in `LearnerSettings`, next to the learning settings, so every agent hyperparameter is listed in one place. The environment doesn't use them (D61).
 
 ## 4. State builders (`soundloc/agents/states.py`)
 
 A state builder turns the history of readings and actions into one integer index. The learners use it; the baselines do not. Only Option B + ILD is built (D51); spec §4.7 records the options that were considered.
 
 ```python
-state_builder = StateBuilder(Bins())          # ild_edge_db = 1.0 by default
+state_builder = StateBuilder(itd_center_edge_us=40.0, itd_far_edge_us=260.0, ild_edge_db=1.0)
 state = state_builder.reset(reading)           # index for the first step
 state = state_builder.update(action, reading)  # index after a non-terminal action
 state_builder.n_states                         # size of the table

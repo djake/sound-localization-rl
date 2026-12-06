@@ -7,13 +7,11 @@ learns, is a slow test still to come.
 import numpy as np
 import pytest
 
-from soundloc.agents.bins import Bins
 from soundloc.agents.sarsa import SarsaAgent, SarsaSpec
 from soundloc.agents.tabular_learner import LearnerSettings
 from soundloc.environment import Action, Split
 from soundloc.sound_environment import FormulaFrontEnd, SoundEnvironment, SoundEnvironmentSettings
 
-BINS = Bins()
 CENTERED = (0.0, 0.0)
 
 
@@ -52,7 +50,7 @@ def no_exploration(alpha):
 
 
 def test_sarsa_update_by_hand():
-    agent = SarsaSpec(no_exploration(0.5)).build(seed=0, bins=BINS)
+    agent = SarsaSpec(no_exploration(0.5)).build(seed=0)
     agent.begin_episode(CENTERED, greedy=False)
     assert agent.act() == Action.TURN_LEFT                   # all Q equal: lowest code
 
@@ -70,7 +68,7 @@ def test_sarsa_update_by_hand():
 def test_sarsa_updates_toward_the_action_it_actually_takes_next():
     # Always explore, so the next action is random and usually not the best one.
     settings = LearnerSettings(alpha_start=1.0, alpha_end_factor=1.0, epsilon_start=1.0, epsilon_end=1.0)
-    agent = SarsaSpec(settings).build(seed=3, bins=BINS)
+    agent = SarsaSpec(settings).build(seed=3)
     for _ in range(20):
         agent.q[:] = np.arange(4.0)                          # Q(s, a) = a in every state
         agent.begin_episode(CENTERED, greedy=False)
@@ -85,7 +83,7 @@ def test_sarsa_updates_toward_the_action_it_actually_takes_next():
 # AT24: agents keep the contract
 
 def test_at24_a_greedy_episode_changes_nothing():
-    agent = SarsaSpec().build(seed=1, bins=BINS)
+    agent = SarsaSpec().build(seed=1)
     sound_environment = make_sound_environment()
     train(agent, sound_environment, 50)
     q_before = agent.q.copy()
@@ -99,15 +97,15 @@ def test_at24_a_greedy_episode_changes_nothing():
 
 
 def test_at24_evaluating_during_training_changes_nothing_learned():
-    without_evaluation = SarsaSpec().build(seed=2, bins=BINS)
+    without_evaluation = SarsaSpec().build(seed=2)
     train(without_evaluation, make_sound_environment(), 2000)
-    with_evaluation = SarsaSpec().build(seed=2, bins=BINS)
+    with_evaluation = SarsaSpec().build(seed=2)
     train(with_evaluation, make_sound_environment(), 2000, evaluate_every=500)
     assert np.array_equal(without_evaluation.q, with_evaluation.q)
 
 
 def test_at24_ties_go_to_the_lowest_action():
-    agent = SarsaSpec().build(seed=0, bins=BINS)
+    agent = SarsaSpec().build(seed=0)
     agent.begin_episode(CENTERED, greedy=True)
     assert agent.act() == Action.TURN_LEFT == 0
     agent.q[362] = [5.0, 7.0, 7.0, 1.0]
@@ -115,7 +113,7 @@ def test_at24_ties_go_to_the_lowest_action():
 
 
 def test_at24_act_returns_an_int_from_0_to_3():
-    agent = SarsaSpec(LearnerSettings(epsilon_start=1.0)).build(seed=4, bins=BINS)
+    agent = SarsaSpec(LearnerSettings(epsilon_start=1.0)).build(seed=4)
     sound_environment = make_sound_environment()
     seen = set()
     for episode_idx in range(200):
@@ -132,7 +130,7 @@ def test_at24_act_returns_an_int_from_0_to_3():
 
 
 def test_at24_bad_order_of_calls():
-    agent = SarsaSpec().build(seed=0, bins=BINS)
+    agent = SarsaSpec().build(seed=0)
     with pytest.raises(RuntimeError):
         agent.act()
     agent.begin_episode(CENTERED, greedy=True)
@@ -143,7 +141,7 @@ def test_at24_bad_order_of_calls():
 
 def test_schedules_advance_once_per_training_episode():
     settings = LearnerSettings(alpha_start=0.1, epsilon_start=0.3, decay_episodes=10)
-    agent = SarsaSpec(settings).build(seed=0, bins=BINS)
+    agent = SarsaSpec(settings).build(seed=0)
     sound_environment = make_sound_environment()
     train(agent, sound_environment, 5)
     assert agent.n_training_episodes_begun == 5
@@ -157,11 +155,11 @@ def test_schedules_advance_once_per_training_episode():
 # AT25: saved policies round-trip exactly
 
 def test_at25_saved_policy_round_trips(tmp_path):
-    trained = SarsaSpec().build(seed=5, bins=BINS)
+    trained = SarsaSpec().build(seed=5)
     train(trained, make_sound_environment(), 2000)
     trained.save_policy(tmp_path / "policy.npz")
 
-    loaded = SarsaSpec().build(seed=99, bins=BINS)
+    loaded = SarsaSpec().build(seed=99)
     loaded.load_policy(tmp_path / "policy.npz")
     assert np.array_equal(loaded.q, trained.q) and loaded.q.dtype == np.float64
     assert all(loaded.greedy_action(state) == trained.greedy_action(state) for state in range(loaded.q.shape[0]))
@@ -172,10 +170,10 @@ def test_at25_saved_policy_round_trips(tmp_path):
     assert sum(returns_loaded) == sum(returns_trained)
 
 
-def test_at25_a_policy_with_other_bins_is_refused(tmp_path):
-    SarsaSpec().build(seed=0, bins=BINS).save_policy(tmp_path / "policy.npz")
-    other = SarsaSpec().build(seed=0, bins=Bins(ild_edge_db=2.0))
-    with pytest.raises(ValueError, match="bins"):
+def test_at25_a_policy_with_other_bin_edges_is_refused(tmp_path):
+    SarsaSpec().build(seed=0).save_policy(tmp_path / "policy.npz")
+    other = SarsaSpec(LearnerSettings(ild_edge_db=2.0)).build(seed=0)
+    with pytest.raises(ValueError, match="ild_edge_db"):
         other.load_policy(tmp_path / "policy.npz")
 
 
@@ -199,11 +197,11 @@ def episode_starts(agent, n_training_episodes):
 
 
 def test_at3_different_agents_on_the_same_seed_face_the_same_episodes():
-    cautious = SarsaSpec(LearnerSettings(epsilon_start=0.1)).build(seed=7, bins=BINS)
-    exploring = SarsaSpec(LearnerSettings(epsilon_start=0.3, alpha_start=0.1)).build(seed=7, bins=BINS)
+    cautious = SarsaSpec(LearnerSettings(epsilon_start=0.1)).build(seed=7)
+    exploring = SarsaSpec(LearnerSettings(epsilon_start=0.3, alpha_start=0.1)).build(seed=7)
     assert episode_starts(cautious, 300) == episode_starts(exploring, 300)
 
 
 def test_sarsa_spec_name():
     assert str(SarsaSpec()) == "SARSA (α₀ = 0.01, ε₀ = 0.1)"
-    assert isinstance(SarsaSpec().build(seed=0, bins=BINS), SarsaAgent)
+    assert isinstance(SarsaSpec().build(seed=0), SarsaAgent)

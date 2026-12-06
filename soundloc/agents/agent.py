@@ -16,7 +16,6 @@ so the harness trains and evaluates them the same way.
 """
 from typing import Protocol
 
-from soundloc.agents.bins import Bins
 from soundloc.environment import Action, IsTerminal, Reading, Reward
 
 
@@ -47,10 +46,10 @@ class Agent(Protocol):
 
 
 class AgentSpec(Protocol):
-    """Everything that defines an agent except its seed and the bins, which build() takes.
+    """Everything that defines an agent except its seed, which build() takes.
 
-    Each kind of agent has its own spec: a frozen dataclass of its settings. The bins come from
-    the experiment, so every agent in an experiment reads the readings the same way.
+    Each kind of agent has its own spec: a frozen dataclass of all its hyperparameters, so they
+    can be read in one place.
     """
 
-    def build(self, *, seed: int, bins: Bins) -> Agent: ...
+    def build(self, *, seed: int) -> Agent: ...
