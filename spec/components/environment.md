@@ -34,6 +34,8 @@ sound_environment = SoundEnvironment(training_rooms, settings, seed, eval_seed, 
 | `step_cost` | The cost of each action (§4.6) | ≥ 0 |
 | `train_start_rule` | How training episodes start. Only `"uniform"` is defined (§4.5). | |
 
+**Building from a description.** `SoundEnvironmentSpec` (rooms by table id, settings, `eval_seed`) describes an environment completely except for the training seed, and `spec.build(seed)` returns a `SoundEnvironment` on the committed tables. Its defaults are the spec's: training and test rooms T1–T4 (D57), σ_ITD = 80 µs (D60), and `eval_seed` = 20261116.
+
 ## 2. Episode rules
 
 ### `reset(split, episode_idx, room=None)`

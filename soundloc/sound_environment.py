@@ -5,6 +5,9 @@ hidden state (the room, the head's heading, the source's position), asks the roo
 front end for a raw reading after each action, adds the internal noise, and works out the reward
 (spec §4.4–§4.6).
 
+SoundEnvironmentSpec describes an environment completely (rooms, settings, evaluation seed), and
+builds one for a given training seed. It reads the rooms from the committed tables.
+
 FormulaFrontEnd is a stand-in for the room tables, for fast unit tests only (spec §4.11, D39).
 """
 import math
@@ -17,6 +20,7 @@ from soundloc.environment import (
     AcousticFrontEnd, Action, DirectionIdx, HiddenState, Reading, RoomName, Split, StepResult,
 )
 from soundloc.seeding import EpisodeDraws, episode_draws
+from soundloc.table import load_named_table
 
 
 @dataclass(frozen=True)
@@ -231,3 +235,41 @@ class SoundEnvironment:
         itd_us = raw_itd_us + self.settings.sigma_us * float(self.draws.itd_noise[t])
         ild_db = raw_ild_db + self.settings.sigma_ild_db * float(self.draws.ild_noise[t])
         return (float(itd_us), float(ild_db))
+
+
+# The four training rooms, T1–T4 (spec §4.2). Their order numbers the rooms for the room draw.
+TRAINING_ROOMS = ("t1__white50__kemar", "t2__white50__kemar", "t3__white50__kemar", "t4__white50__kemar")
+# Shared by every run, so every run is scored on the same validation and test episodes.
+EVAL_SEED = 20261116
+
+
+@dataclass(frozen=True)
+class SoundEnvironmentSpec:
+    """Everything that defines an environment except the training seed, which build() takes.
+
+    Rooms are named by table id. The tests are scored in the training rooms (D57), so test_rooms
+    defaults to them.
+    """
+    training_rooms: tuple[RoomName, ...] = TRAINING_ROOMS
+    test_rooms: tuple[RoomName, ...] = TRAINING_ROOMS
+    settings: SoundEnvironmentSettings = SoundEnvironmentSettings()
+    eval_seed: int = EVAL_SEED
+
+    def __post_init__(self) -> None:
+        if not self.training_rooms:
+            raise ValueError("at least one training room is needed")
+        if len(set(self.training_rooms)) != len(self.training_rooms):
+            raise ValueError(f"training rooms must not repeat, got {self.training_rooms}")
+
+    def build(self, seed: int) -> SoundEnvironment:
+        return SoundEnvironment(
+            training_rooms={room: load_named_table(room) for room in self.training_rooms},
+            test_rooms={room: load_named_table(room) for room in self.test_rooms},
+            settings=self.settings,
+            seed=seed,
+            eval_seed=self.eval_seed,
+        )
+
+    def __str__(self) -> str:
+        # Used in figure subtitles.
+        return f"{len(self.training_rooms)} training rooms, σ_ITD = {self.settings.sigma_us:g} µs"

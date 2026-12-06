@@ -40,11 +40,12 @@ The results are saved as `.cache/verification.json` and pasted into the PR. The 
 ## 4. Table loader (`soundloc/table.py`)
 
 ```python
-table = load_table(path)      # table.itd_us, table.ild_db, table.meta, table.sha256
-table.reading(heading_idx=h, source_idx=s, u=u)   # (itd_us[h][s][k], ild_db[h][s][k]), k = floor(u · K)
+room_table = load_table(path)                  # a RoomTable: .itd_us, .ild_db, .meta, .sha256
+room_table = load_named_table("t1__white50__kemar")   # the same, from spikes/shared_tables/tables/, loaded once per process
+room_table.reading(heading_idx=h, source_idx=s, u=u)  # (itd_us[h][s][k], ild_db[h][s][k]), k = floor(u · K)
 ```
 
-`load_table` checks the file against [interfaces.md](interfaces.md) §3 and raises `ValueError` with a clear message if anything is missing or the wrong shape or type.
+`load_table` checks the file against [interfaces.md](interfaces.md) §3 and raises `ValueError` with a clear message if anything is missing or the wrong shape or type. A `RoomTable` implements the `AcousticFrontEnd` protocol, and its arrays are read-only.
 
 ## 5. If new rooms are ever needed
 
