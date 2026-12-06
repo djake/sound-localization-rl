@@ -90,7 +90,7 @@ Algorithm~\ref{alg:gcc-phat} shows how each stored ITD reading is measured from 
 Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
 
 \begin{algorithm}[h!]
-\caption{Tabular Sarsa as we train it, adapted from \citet[Section~6.4]{sutton1998reinforcement}. The agent never sees the room, its heading, or the source. Its state $s$ is a summary $\phi(h)$ that it builds from its history $h$ of readings and actions. The learning rate and exploration rate fall linearly over the first $D$ episodes, and Q-values start high (optimistically) so that every action is tried early on. An episode ends when the agent declares or reaches the step limit; either way the update has no next state.}
+\caption{Tabular Sarsa as we train it, adapted from \citet[Section~6.4]{sutton1998reinforcement}. The agent never sees the room, its heading, or the source. Its state $s$ is a summary $\phi(h)$ that it builds from its history $h$ of readings and actions. The learning rate and exploration rate fall linearly over the first $D$ episodes and then stay fixed, as the exploration rate does in DQN \citep{mnih2015human}, and Q-values start high (optimistically) so that every action is tried early on. An episode ends when the agent declares or reaches the step limit; either way the update has no next state.}
 \label{alg:sarsa}
 \begin{algorithmic}[1]
 \Require starting learning rate $\alpha_0$, starting exploration rate $\varepsilon_0$, decay length $D = 200{,}000$ episodes, discount $\gamma = 1$
