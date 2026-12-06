@@ -28,7 +28,7 @@ sound_environment = SoundEnvironment(training_rooms, settings, seed, eval_seed, 
 |---|---|---|
 | `sigma_us` | ITD noise σ_ITD (§4.4) | ≥ 0 |
 | `ild_noise_ratio_db_per_us` | ρ, so σ_ILD = ρ · σ_ITD (§4.4) | ≥ 0 |
-| `ild_edge_db` | Recorded for the agents and baselines; not used by the environment | > 0 |
+| `ild_edge_db` | Moved to the experiment's `Bins`, which it passes to the agents ([learning_agents.md](learning_agents.md) §3); not used by the environment | > 0 |
 | `step_limit` | Most actions in one episode (§4.6) | ≥ 1 |
 | `declare_scale` | The reward for a perfect declaration (§4.6) | > 0 |
 | `step_cost` | The cost of each action (§4.6) | ≥ 0 |
