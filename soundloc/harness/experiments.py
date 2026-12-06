@@ -21,7 +21,7 @@ def is_finished(experiment: Experiment, run_idx: int, *, runs_dir: Path) -> bool
 
 def do_experiments(experiments: list[Experiment], *, workers: int, runs_dir: Path) -> None:
     """Do every unfinished run of every experiment on `workers` processes, then write each
-    experiment's summary. The laptop has 8 performance cores, so 8 workers suits it (D54)."""
+    experiment's summary."""
     names = [experiment.name for experiment in experiments]
     if len(set(names)) != len(names):
         raise ValueError(f"experiment names must be unique, got {names}")

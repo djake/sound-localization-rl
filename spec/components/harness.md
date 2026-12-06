@@ -20,7 +20,7 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/harness/episode.py` | `run_episode`: one episode, with full trajectory logging (R4), and `write_episode_logs` for the evaluation file |
 | `soundloc/harness/train.py` | `do_run(experiment, run_idx, runs_dir=...)`: one run, from training through the test passes, into `runs/<experiment>/run_<NN>/` |
 | `soundloc/harness/metrics.py` | Metrics from evaluation files (§4) |
-| `soundloc/harness/experiments.py` | `do_experiments(experiments, workers=..., runs_dir=...)` (both required; 8 workers on the laptop): every run of every experiment, in parallel, skipping finished runs (§5) |
+| `soundloc/harness/experiments.py` | `do_experiments(experiments, workers=..., runs_dir=...)` (both required): every run of every experiment, in parallel, skipping finished runs (§5) |
 | `soundloc/experiments/<name>.py` | One module per experiment, listing its `Experiment`s. Command: `uv run python -m soundloc.experiments.e1 --workers 8` |
 | `soundloc/harness/stats.py` | Summaries across runs and confidence intervals (§6), learning curves, failed runs, and the choice of the setting shown alone |
 
@@ -101,7 +101,7 @@ E1 = [
 
 Each `Experiment` is one setting, run `n_runs` times (30 in E1). The runs are independent repeats; run i is seeded with i so that it can be reproduced. The config classes (`Experiment`, `Testbed`, `SoundEnvironmentSpec`, `SoundEnvironmentSettings`, `TabularAgentSettings`) have no defaults, so an experiment module writes out every value, and reads as the complete list of settings (D61). In practice `e1.py` spells out the environment and testbed once each and every agent hyperparameter for each of its four settings.
 
-- Each run is one process using one core and little memory, so experiments use up to 8 workers on the laptop (D54). Results do not depend on the number of workers or on the order runs finish.
+- Each run is one process using one core and little memory, so runs can be spread over as many workers as the machine has cores. The number of workers is given when the experiment is started, never written into the code. Results do not depend on the number of workers or on the order runs finish.
 - A run whose folder already holds a complete `summary.json` is skipped, so an interrupted experiment resumes where it stopped. A run folder without one is deleted and the run started again.
 - Each experiment writes `runs/<name>/summary.json` (§6) next to its runs' folders, `runs/<name>/run_NN/`, each of which holds its own `config.json`.
 

@@ -4,10 +4,10 @@ exploration rate, 30 runs each (spec §3.1, §4.10).
 Every setting is written out below, with no defaults, so this file is the whole description of
 the experiment.
 
-    uv run python -m soundloc.experiments.e1 --workers 8
+    uv run python -m soundloc.experiments.e1 --workers <worker processes>
 
-About 42 s per run, so the 120 runs take roughly 15–25 minutes on 8 workers. Runs already
-finished are skipped, so it can be stopped and started again.
+Runs already finished are skipped, so it can be stopped and started again. Each run records how
+long it took in its summary.json.
 """
 import argparse
 
@@ -133,7 +133,7 @@ E1 = [
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--workers", type=int, required=True, help="worker processes; 8 on the laptop")
+    parser.add_argument("--workers", type=int, required=True, help="how many runs to do at once, each in its own process")
     args = parser.parse_args()
 
     do_experiments(E1, workers=args.workers, runs_dir=RUNS_DIR)
