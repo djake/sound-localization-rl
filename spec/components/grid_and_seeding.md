@@ -51,7 +51,7 @@ draws = episode_draws(seed, split, episode_idx, step_limit, n_rooms, n=40)
 # draws.room       : int in 0 … n_rooms − 1
 ```
 
-The recipe is fixed exactly, so that every implementation produces the same numbers (**New**). The ILD noise and the room are drawn **after** the original four draws, so `a`, `b`, `u`, and `z` are the same as before ILD and rooms were added, and `z_ild` does not depend on the number of rooms.
+The recipe is fixed exactly, so that every implementation produces the same numbers (**New**). In the code the draws have descriptive names (D56): `a` is `start_heading_idx`, `b` is `training_source_idx`, `u` is `burst_choice`, `z` is `itd_noise`, `z_ild` is `ild_noise`, and `room` is `training_room_idx`. The ILD noise and the room are drawn **after** the original four draws, so `a`, `b`, `u`, and `z` are the same as before ILD and rooms were added, and `z_ild` does not depend on the number of rooms.
 
 ```python
 SPLIT_ID = {"train": 0, "val": 1, "test": 2}

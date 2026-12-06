@@ -17,12 +17,12 @@ Anything marked **New** was first written down here and especially needs review.
 ## 1. Construction
 
 ```python
-sound_environment = SoundEnvironment(train_front_ends, env_config, seed, eval_seed, eval_front_ends=None, n_directions=40)
+sound_environment = SoundEnvironment(training_rooms, settings, seed, eval_seed, test_rooms=None, n_directions=40)
 ```
 
-- `train_front_ends` is a list of front ends, one per training room, in the order of `tables.train` in the run config. The order fixes the room numbers.
-- `eval_front_ends` maps a room name to a front end, for the `"test"` split. It defaults to the training rooms.
-- `env_config` is the `[env]` section of the run config ([interfaces.md](interfaces.md) §2). The values are set in spec.md §4.4 and §4.6.
+- `training_rooms` maps each training room's name to its front end, in the order of `tables.train` in the run config. The order fixes the room numbers. (A mapping rather than a list, so `hidden_state()` can report the room's name.)
+- `test_rooms` maps a room name to a front end, for the `"test"` split. It defaults to the training rooms.
+- `settings` is a `SoundEnvironmentSettings`, made from the `[env]` section of the run config ([interfaces.md](interfaces.md) §2). The values are set in spec.md §4.4 and §4.6. `ild_edge_db` and `train_start_rule` belong to the run config but not to these settings: the environment doesn't use them.
 
 | Setting | Meaning | Checked at construction |
 |---|---|---|
