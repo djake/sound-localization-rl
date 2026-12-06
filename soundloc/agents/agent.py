@@ -11,7 +11,7 @@ The harness drives one episode like this:
         agent.observe(reward, reading, is_terminal)
 
 The agent sees only readings and rewards, never the room, the heading, the source, or the step
-count (spec learning_agents.md §2). Hand-written rules and learners implement the same interface,
+count (spec learning_agents.md §2). Every agent, learning or hand-written, implements the same interface,
 so the harness trains and evaluates them the same way.
 """
 from typing import Protocol

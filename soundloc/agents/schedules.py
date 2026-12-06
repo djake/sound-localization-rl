@@ -7,8 +7,8 @@ class LinearSchedule:
     """A value that moves in a straight line from start to end over the first `steps` steps,
     then stays at end.
 
-    For the learners a step is one training episode begun, so evaluation episodes, which don't
-    advance the schedules, can't change what is learned.
+    For the tabular agents a step is one training episode begun, so evaluation episodes, which
+    don't advance the schedules, can't change what is learned.
     """
     start: float
     end: float

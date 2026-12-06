@@ -86,8 +86,8 @@ base = "configs/base_run.toml"
 workers = 8
 
 [vary]
-"agent.learning.alpha_start" = [0.01, 0.1]
-"agent.learning.epsilon_start" = [0.1, 0.3]
+"agent.settings.alpha_start" = [0.01, 0.1]
+"agent.settings.epsilon_start" = [0.1, 0.3]
 seed = { from = 0, count = 30 }
 ```
 

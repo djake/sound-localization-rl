@@ -1,5 +1,5 @@
-"""What every tabular learner shares: the Q table, the state builder, the schedules, and
-ε-greedy action choice. A learner subclasses TabularLearner and writes only its update.
+"""What every tabular agent shares: the Q table, the state builder, the schedules, and
+ε-greedy action choice. An agent such as SARSA subclasses TabularAgent and writes only its update.
 
 This follows TabularEpsilonGreedyAgent from Jake's assignment 3, adapted to this project's agent
 interface (soundloc/agents/agent.py): the agent builds its own state from the readings, and a
@@ -21,8 +21,8 @@ N_ACTIONS = len(Action)
 
 
 @dataclass(frozen=True)
-class LearnerSettings:
-    """The learning settings shared by every tabular learner. The defaults are the spec's
+class TabularAgentSettings:
+    """The hyperparameters of every tabular agent. The defaults are the spec's
     (§4.10); E1 varies alpha_start and epsilon_start."""
     alpha_start: float = 0.01
     epsilon_start: float = 0.1
@@ -54,8 +54,8 @@ class LearnerSettings:
             raise ValueError(f"decay_episodes must be at least 1, got {self.decay_episodes}")
 
 
-class TabularLearner(ABC):
-    """A learner with a table of action values, Q[state][action].
+class TabularAgent(ABC):
+    """An agent with a table of action values, Q[state][action].
 
     In a training episode it chooses ε-greedily and updates Q after every action. In a greedy
     episode it always takes the best action, ties going to the lowest action code, and changes
@@ -64,7 +64,7 @@ class TabularLearner(ABC):
     # Name of the method in figure legends and policy files, e.g. "SARSA". Every subclass sets it.
     label: ClassVar[str]
 
-    def __init__(self, settings: LearnerSettings, rng: np.random.Generator) -> None:
+    def __init__(self, settings: TabularAgentSettings, rng: np.random.Generator) -> None:
         self.settings = settings
         self.rng = rng
         self.state_builder = StateBuilder(
@@ -144,7 +144,7 @@ class TabularLearner(ABC):
     def save_policy(self, path: Path) -> None:
         meta = {
             "agent": self.label,
-            "learning": asdict(self.settings),
+            "settings": asdict(self.settings),
             "state": "option_b_ild",
             "n_training_episodes_begun": self.n_training_episodes_begun,
             "alpha": self.alpha,
@@ -160,9 +160,9 @@ class TabularLearner(ABC):
         if meta["agent"] != self.label:
             raise ValueError(f"{path} holds a {meta['agent']} policy, not {self.label}")
         for edge in ("itd_center_edge_us", "itd_far_edge_us", "ild_edge_db"):
-            if meta["learning"][edge] != getattr(self.settings, edge):
+            if meta["settings"][edge] != getattr(self.settings, edge):
                 raise ValueError(
-                    f"{path} was learned with {edge} = {meta['learning'][edge]}, not {getattr(self.settings, edge)}"
+                    f"{path} was learned with {edge} = {meta['settings'][edge]}, not {getattr(self.settings, edge)}"
                 )
         if q.shape != self.q.shape:
             raise ValueError(f"{path} has a Q table of shape {q.shape}, expected {self.q.shape}")

@@ -1,14 +1,14 @@
-"""SARSA (Sutton and Barto, 2nd ed., §6.4), the project's learner (spec learning_agents.md §5)."""
+"""SARSA (Sutton and Barto, 2nd ed., §6.4), the project's agent (spec learning_agents.md §5)."""
 from dataclasses import dataclass
 from typing import override
 
 from soundloc.agents.states import StateIdx
-from soundloc.agents.tabular_learner import LearnerSettings, TabularLearner
+from soundloc.agents.tabular_agent import TabularAgent, TabularAgentSettings
 from soundloc.environment import Action, Reward
 from soundloc.seeding import agent_rng
 
 
-class SarsaAgent(TabularLearner):
+class SarsaAgent(TabularAgent):
     label = "SARSA"
 
     @override
@@ -30,11 +30,11 @@ class SarsaAgent(TabularLearner):
 @dataclass(frozen=True)
 class SarsaSpec:
     """A SARSA agent's settings. Implements AgentSpec."""
-    learning: LearnerSettings = LearnerSettings()
+    settings: TabularAgentSettings = TabularAgentSettings()
 
     def build(self, *, seed: int) -> SarsaAgent:
-        return SarsaAgent(settings=self.learning, rng=agent_rng(seed))
+        return SarsaAgent(settings=self.settings, rng=agent_rng(seed))
 
     def __str__(self) -> str:
         # Used in figure legends.
-        return f"SARSA (α₀ = {self.learning.alpha_start:g}, ε₀ = {self.learning.epsilon_start:g})"
+        return f"SARSA (α₀ = {self.settings.alpha_start:g}, ε₀ = {self.settings.epsilon_start:g})"

@@ -21,8 +21,8 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/agents/schedules.py` | Linear schedules for the learning rate and ε | Agents |
 | `soundloc/agents/baselines.py` | Random agent and the hand-written rules (§4.9) | Agents |
 | `soundloc/agents/policy_io.py` | Saving and loading learned policies (R2) | Agents |
-| `soundloc/agents/tabular_learner.py` | `TabularLearner`, the base every tabular learner shares (Q table, state builder, schedules, ε-greedy choice, saving policies), and `LearnerSettings` | Agents |
-| `soundloc/agents/sarsa.py` | `SarsaAgent` and `SarsaSpec`. A later learner adds a module like this and writes only its update | Agents |
+| `soundloc/agents/tabular_agent.py` | `TabularAgent`, the base every tabular agent shares (Q table, state builder, schedules, ε-greedy choice, saving policies), and `TabularAgentSettings`, its hyperparameters | Agents |
+| `soundloc/agents/sarsa.py` | `SarsaAgent` and `SarsaSpec`. A later tabular agent adds a module like this and writes only its update | Agents |
 
 Each kind of agent has a spec: a frozen dataclass of all its hyperparameters with `build(*, seed) -> Agent` (the `AgentSpec` protocol), as `SoundEnvironmentSpec` builds the environment. This replaces `make_agent` and `factory.py` (D61).
 
@@ -65,7 +65,7 @@ The `[agent]` section of the run config ([interfaces.md](interfaces.md) §2), **
 kind = "sarsa"            # "sarsa", "random", "no_memory", "check",
                           # "check_2", "both_cues"
 
-[agent.learning]          # learners only
+[agent.settings]          # tabular agents only (TabularAgentSettings)
 alpha_start = 0.01        # E1 varies this: 0.01 or 0.1
 epsilon_start = 0.1       # E1 varies this: 0.1 or 0.3
 decay_episodes = 200000   # both fall linearly over this many training episodes
@@ -77,7 +77,7 @@ itd_far_edge_us = 260.0
 ild_edge_db = 1.0
 ```
 
-The agent's spec builds the agent with `build(seed=...)`. The bin edges (`itd_center_edge_us`, `itd_far_edge_us`, `ild_edge_db`) are agent hyperparameters in `LearnerSettings`, next to the learning settings, so every agent hyperparameter is listed in one place. The environment doesn't use them (D61).
+The agent's spec builds the agent with `build(seed=...)`. The bin edges (`itd_center_edge_us`, `itd_far_edge_us`, `ild_edge_db`) are agent hyperparameters in `TabularAgentSettings`, next to the learning settings, so every agent hyperparameter is listed in one place. The environment doesn't use them (D61).
 
 ## 4. State builders (`soundloc/agents/states.py`)
 

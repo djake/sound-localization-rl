@@ -1,4 +1,4 @@
-"""The learners' state: a summary of what the agent has heard, as one table index.
+"""The tabular agents' state: a summary of what the agent has heard, as one table index.
 
 The agent never knows where its head points, so its state is built from the readings and its own
 actions. This is "Option B + ILD" (spec §4.7, D34, D51). It remembers:
@@ -21,7 +21,7 @@ from enum import IntEnum
 
 from soundloc.environment import Action, IldDb, ItdUs, Reading
 
-# An index into the learner's table, 0 … N_STATES − 1.
+# An index into the agent's Q table, 0 … N_STATES − 1.
 type StateIdx = int
 
 class ItdBin(IntEnum):
