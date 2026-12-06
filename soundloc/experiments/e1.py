@@ -23,7 +23,7 @@ from soundloc.sound_environment import SoundEnvironmentSettings, SoundEnvironmen
 SOUND_ENVIRONMENT = SoundEnvironmentSpec(
     # One training room is drawn at random for each training episode.
     training_rooms=("t1__white50__kemar", "t2__white50__kemar", "t3__white50__kemar", "t4__white50__kemar"),
-    # Each test room is scored on its own 20,000 episodes (D57: the training rooms).
+    # Rooms the best checkpoint is tested in.
     test_rooms=("t1__white50__kemar", "t2__white50__kemar", "t3__white50__kemar", "t4__white50__kemar"),
     settings=SoundEnvironmentSettings(
         sigma_us=80.0,                      # internal noise on each ITD reading (D60)
@@ -38,18 +38,17 @@ SOUND_ENVIRONMENT = SoundEnvironmentSpec(
 
 # Testbed config: the same for every E1 run.
 TESTBED = Testbed(
-    # Training episodes per run. The learning curves level off well before this.
+    # Training episodes per run.
     training_episodes=400_000,
     # Training episodes between validation passes. There is also one pass before training.
     validate_every=5_000,
     # Greedy episodes per validation pass: 28 blocks of 40 starting directions, 7 blocks per
-    # room. The best checkpoint is the pass with the highest mean return.
+    # room. The pass with the highest mean return is the run's best checkpoint.
     validation_episodes=1_120,
-    # Greedy episodes in each test room, played by the best checkpoint. Every room gets the
-    # same episodes, so rooms can be compared pair by pair.
+    # Greedy episodes in each test room, played by the best checkpoint.
     test_episodes_per_room=20_000,
     # Of those, how many per room are logged step by step. The rest are logged as one summary
-    # row each, which keeps a run at about 12 MB.
+    # row each.
     trajectory_episodes=1_000,
     # Whether to run the test passes at all.
     run_test=True,
@@ -68,7 +67,7 @@ E1 = [
             decay_episodes=200_000,         # α and ε fall linearly over this many episodes
             alpha_end_factor=0.1,           # α ends at a tenth of its start
             epsilon_end=0.01,
-            q_init=1000.0,                  # optimistic: the most an episode can return
+            q_init=1000.0,                  # starting value of every Q entry
             itd_center_edge_us=40.0,        # state bins (spec §4.4)
             itd_far_edge_us=260.0,
             ild_edge_db=1.0,
