@@ -18,7 +18,7 @@ Anything marked **New** was first written down here and especially needs review.
 |---|---|---|
 | Package | `soundloc/` | **New.** Replaces the old `sim/` code, which was deleted (D46). |
 | Python | 3.12 or later | Needed for the built-in TOML reader and the `type` statement. |
-| Pinned versions | numpy and pyroomacoustics (0.10.1) | The seeding recipe needs a fixed numpy. pyroomacoustics is needed only for the AT5 check, through the spike's estimator ([acoustic_table.md](acoustic_table.md) §3). |
+| Pinned versions | Every package, through `uv.lock`; pyroomacoustics 0.10.1 in the `acoustics` extra | The seeding recipe needs a fixed numpy. pyroomacoustics is needed only for the AT5 check, through the spike's estimator ([acoustic_table.md](acoustic_table.md) §3). |
 | Tests | `tests/`, run with pytest | Each acceptance test maps to at least one test function whose name contains its ID, e.g. `test_at1_...`. Tests that build tables or train for minutes carry `@pytest.mark.slow`; CI runs the rest ([tasks.md](../tasks.md)). |
 
 | Module | Holds | Component file |

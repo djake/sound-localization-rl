@@ -38,17 +38,23 @@ report/
   main_final.tex      Final report (deliverable 2)
   references.bib      BibTeX references, shared by both
   Makefile            latexmk build targets
-pyproject.toml        Python package and dependencies (the soundloc package arrives with the build)
+pyproject.toml        Python package and dependencies; uv.lock pins exact versions
+soundloc/             The project's code
 ```
 
 ## Setup
 
-The spikes were run with Python 3.12 and the exact package versions in [`spikes/requirements.txt`](spikes/requirements.txt). The build targets Python 3.11 or later.
+The project uses [uv](https://docs.astral.sh/uv/) to manage Python and its packages. Install it once (`brew install uv`, or see its docs), then from the repository root:
 
 ```sh
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r spikes/requirements.txt
+uv sync                    # creates .venv with Python 3.12 and the locked package versions
+uv run pytest              # run the tests
+uv run python -m ...       # run anything else inside the environment
 ```
+
+`uv sync` installs exactly the versions in `uv.lock`, so everyone gets the same ones. To add a package, use `uv add <package>` and commit the updated `pyproject.toml` and `uv.lock`.
+
+The build itself needs only numpy and scipy. Checking the tables against the raw head data (test AT5), or rerunning a spike, also needs pyroomacoustics and the packages that read the KEMAR file: `uv sync --extra acoustics`. These are the versions the spikes ran with, as recorded in [`spikes/requirements.txt`](spikes/requirements.txt).
 
 The KEMAR head data (about 125 MB) downloads automatically the first time pyroomacoustics needs it. The build itself needs only the committed tables in `spikes/shared_tables/tables/`. Rerunning a spike from scratch rebuilds its tables, which takes from minutes to a couple of hours; each spike's RESULTS.md says how.
 
