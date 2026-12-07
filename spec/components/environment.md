@@ -4,7 +4,7 @@
 
 **Depends on:** [spec.md](../spec.md) §3.4 (R3–R5), §4.2, §4.4–§4.6, §4.8, §4.11, test AT3, and the component files [interfaces.md](interfaces.md) and [grid_and_seeding.md](grid_and_seeding.md).
 
-**Module:** `soundloc/env.py`. It uses numpy, `soundloc/grid.py`, and `soundloc/seeding.py`. It does not import pyroomacoustics.
+**Module:** `soundloc/sound_environment.py`, implementing the `Environment` protocol in `soundloc/environment.py`. It uses numpy, `soundloc/grid.py`, and `soundloc/seeding.py`. It does not import pyroomacoustics.
 
 ## What this component is for
 
@@ -17,22 +17,24 @@ Anything marked **New** was first written down here and especially needs review.
 ## 1. Construction
 
 ```python
-env = SoundEnv(train_front_ends, env_config, seed, eval_seed, eval_front_ends=None, n_directions=40)
+sound_environment = SoundEnvironment(training_rooms, settings, seed, eval_seed, test_rooms=None, n_directions=40)
 ```
 
-- `train_front_ends` is a list of front ends, one per training room, in the order of `tables.train` in the run config. The order fixes the room numbers.
-- `eval_front_ends` maps a room name to a front end, for the `"test"` split. It defaults to the training rooms.
-- `env_config` is the `[env]` section of the run config ([interfaces.md](interfaces.md) §2). The values are set in spec.md §4.4 and §4.6.
+- `training_rooms` maps each training room's name to its front end, in the order of `tables.train` in the run config. The order fixes the room numbers. (A mapping rather than a list, so `hidden_state()` can report the room's name.)
+- `test_rooms` maps a room name to a front end, for the `"test"` split. It is always given (no defaults, D61); E1 uses the training rooms.
+- `settings` is a `SoundEnvironmentSettings`, made from the `[env]` section of the run config ([interfaces.md](interfaces.md) §2). The values are set in spec.md §4.4 and §4.6. `ild_edge_db` and `train_start_rule` belong to the run config but not to these settings: the environment doesn't use them.
 
 | Setting | Meaning | Checked at construction |
 |---|---|---|
 | `sigma_us` | ITD noise σ_ITD (§4.4) | ≥ 0 |
 | `ild_noise_ratio_db_per_us` | ρ, so σ_ILD = ρ · σ_ITD (§4.4) | ≥ 0 |
-| `ild_edge_db` | Recorded for the agents and baselines; not used by the environment | > 0 |
+| `ild_edge_db` | Moved to the agent's settings with the ITD edges ([learning_agents.md](learning_agents.md) §3); not used by the environment | > 0 |
 | `step_limit` | Most actions in one episode (§4.6) | ≥ 1 |
 | `declare_scale` | The reward for a perfect declaration (§4.6) | > 0 |
 | `step_cost` | The cost of each action (§4.6) | ≥ 0 |
 | `train_start_rule` | How training episodes start. Only `"uniform"` is defined (§4.5). | |
+
+**Building from a description.** `SoundEnvironmentSpec` (rooms by table id, settings, `eval_seed`) describes an environment completely except for the training seed, and `spec.build(seed)` returns a `SoundEnvironment` on the committed tables. It has no defaults: every value is written out where it is built. E1 (`soundloc/experiments/e1.py`) gives the spec's values: training and test rooms T1–T4 (D57), σ_ITD = 80 µs (D60), and `eval_seed` = 20261116.
 
 ## 2. Episode rules
 
@@ -60,11 +62,11 @@ env = SoundEnv(train_front_ends, env_config, seed, eval_seed, eval_front_ends=No
 At step t (0 for the initial reading, otherwise the count of actions so far):
 
 ```
-r_itd, r_ild = front_end[room].reading(heading_idx=h, source_idx=s, u=u[t])
-obs = (r_itd + sigma_us · z[t],  r_ild + ild_noise_ratio_db_per_us · sigma_us · z_ild[t])
+r_itd, r_ild = front_end[room].reading(heading_idx=h, source_idx=s, burst_choice=burst_choice[t])
+reading = (r_itd + sigma_us · itd_noise[t],  r_ild + ild_noise_ratio_db_per_us · sigma_us · ild_noise[t])
 ```
 
-`u`, `z`, and `z_ild` are the episode's draws. Both cues come from the same stored burst. The reading is always taken at the heading after the action, so a turn returns the reading at the new heading (§4.5, D15).
+`burst_choice`, `itd_noise`, and `ild_noise` are the episode's draws (`u`, `z`, and `z_ild` in the seeding recipe). Both cues come from the same stored burst. The reading is always taken at the heading after the action, so a turn returns the reading at the new heading (§4.5, D15).
 
 ### `hidden_state()`
 
@@ -75,7 +77,7 @@ Returns `room`, `heading_idx`, `source_idx`, the last raw reading pair actually 
 | Front end | Where it is defined | Use |
 |---|---|---|
 | Table | `soundloc/table.py` ([acoustic_table.md](acoustic_table.md) §3) | All reported results |
-| Formula | `soundloc/env.py`. Constructor takes `mic_spacing_m` (default 0.18) and `speed_of_sound_m_s` (default 343). Returns `formula_itd_us` for the cell and a synthetic ILD of 10 · sin φ dB (**New**), and ignores `u`. | Unit tests only (D39). Written fresh from §4.1, not taken from homework code. |
+| Formula | `soundloc/sound_environment.py`. Constructor takes `mic_spacing_m` (default 0.18) and `speed_of_sound_m_s` (default 343). Returns `formula_itd_us` for the cell and a synthetic ILD of 10 · sin φ dB (**New**), and ignores `burst_choice`. | Unit tests only (D39). Written fresh from §4.1, not taken from homework code. |
 
 ## 4. Speed
 
@@ -101,7 +103,7 @@ AT3 in spec.md §6 applies to this component. These add the build-level checks. 
   2. After turn left, the reading equals the formula pair at the cell one heading to the left of the start. The same holds for turn right.
   3. After listen, the reading equals the formula pair at the unchanged cell.
   4. `step` returns exactly three values: a pair of two floats (or `None` when done), a float, and a bool.
-  5. With the table front end and a small test table, the reading at step t is `(itd_us[h][s][k], ild_db[h][s][k])` with k = floor(u[t] · K), and with two test tables the room follows the draw.
+  5. With the table front end and a small test table, the reading at step t is `(itd_us[h][s][k], ild_db[h][s][k])` with k = floor(burst_choice[t] · K), and with two test tables the room follows the draw.
 
 ### AT17. Internal noise is added as specified
 - **Pass:**

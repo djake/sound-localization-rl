@@ -16,40 +16,42 @@ Anything marked **New** was first written down here and especially needs review.
 
 | Module | Holds | Written by |
 |---|---|---|
-| `soundloc/agents/api.py` | The `Agent` base class and the contract below | Agents |
+| `soundloc/agents/agent.py` | The `Agent` and `AgentSpec` protocols and the contract below | Agents |
 | `soundloc/agents/states.py` | The state builder for Option B + ILD | Agents |
 | `soundloc/agents/schedules.py` | Linear schedules for the learning rate and ε | Agents |
 | `soundloc/agents/baselines.py` | Random agent and the hand-written rules (§4.9) | Agents |
 | `soundloc/agents/policy_io.py` | Saving and loading learned policies (R2) | Agents |
-| `soundloc/agents/factory.py` | `make_agent(agent_config, env_config, rng)` | Agents |
-| `soundloc/agents/learners/` | `sarsa.py` | Agents |
+| `soundloc/agents/tabular_agent.py` | `TabularAgent`, the base every tabular agent shares (Q table, state builder, schedules, ε-greedy choice, saving policies), and `TabularAgentSettings`, its hyperparameters | Agents |
+| `soundloc/agents/sarsa.py` | `SarsaAgent` and `SarsaSpec`. A later tabular agent adds a module like this and writes only its update | Agents |
+
+Each kind of agent has a spec: a frozen dataclass of all its hyperparameters with `build(*, seed) -> Agent` (the `AgentSpec` protocol), as `SoundEnvironmentSpec` builds the environment. This replaces `make_agent` and `factory.py` (D61).
 
 ## 2. The agent interface (`soundloc/agents/api.py`)
 
 The harness drives one episode like this:
 
 ```python
-obs = env.reset(split, episode_idx)
-agent.begin_episode(obs, greedy)
-done = False
-while not done:
+reading = sound_environment.reset(split, episode_idx)
+agent.begin_episode(reading, greedy=greedy)
+is_terminal = False
+while not is_terminal:
     action = agent.act()
-    obs, reward, done = env.step(action)
-    agent.observe(reward, obs, done)
+    reading, reward, is_terminal = sound_environment.step(action)
+    agent.observe(reward, reading, is_terminal)
 ```
 
 | Method | Contract |
 |---|---|
-| `begin_episode(obs, greedy)` | Called once per episode with the first reading, a pair `(itd_us, ild_db)`. `greedy=False` is a training episode: explore and learn. `greedy=True` is an evaluation episode (below). |
-| `act() -> int` | The action for the current step: 0 turn left, 1 turn right, 2 listen, 3 declare. Called exactly once per step, after `begin_episode` or after an `observe` with `done=False`. Must return a Python `int`. |
-| `observe(reward, obs, done)` | The result of the action just returned. If `done` is false, `obs` is the new reading. If `done` is true, `obs` is `None` and the episode is over, either because the agent declared or because it used its last allowed action (a timeout). The agent can tell which from its own last action. |
+| `begin_episode(reading, *, greedy)` | Called once per episode with the first reading, a pair `(itd_us, ild_db)`. `greedy=False` is a training episode: explore and learn. `greedy=True` is an evaluation episode (below). |
+| `act() -> Action` | The action for the current step: 0 turn left, 1 turn right, 2 listen, 3 declare. Called exactly once per step, after `begin_episode` or after an `observe` with `is_terminal=False`. Returns an `Action`, which is a Python `int`. |
+| `observe(reward, reading, is_terminal)` | The result of the action just returned. If `is_terminal` is false, `reading` is the new reading. If `is_terminal` is true, `reading` is `None` and the episode is over, either because the agent declared or because it used its last allowed action (a timeout). The agent can tell which from its own last action. |
 | `save_policy(path)`, `load_policy(path)` | Learning agents only (§6). |
 
 **Rules.**
 1. **Evaluation must not change training (R5).** In a greedy episode the agent does not explore, does not learn, and does not draw from its random generator. How often the harness evaluates can then never change what is learned. (Learning pilot.)
 2. **Greedy ties go to the lowest action code**, with no randomness. With an optimistic start, ties are common early on.
 3. **Timeouts end the episode for learning purposes.** There is nothing after a terminal step to bootstrap from, whichever way the episode ended (§4.6).
-4. **The agent sees only `obs`, `reward`, and `done`.** It never receives the room, heading, source, or step counter. It may count its own steps.
+4. **The agent sees only `reading`, `reward`, and `is_terminal`.** It never receives the room, heading, source, or step counter. It may count its own steps.
 5. **Randomness comes only from the generator given at construction:** `agent_rng(seed)` from [grid_and_seeding.md](grid_and_seeding.md). The random agent is the one exception to rule 1: it has nothing to learn, so it draws from its generator in every episode.
 
 **The oracle is not an agent.** It needs the hidden source direction, which no agent may see. The harness computes its return from the hidden state (spec §4.6).
@@ -63,27 +65,30 @@ The `[agent]` section of the run config ([interfaces.md](interfaces.md) §2), **
 kind = "sarsa"            # "sarsa", "random", "no_memory", "check",
                           # "check_2", "both_cues"
 
-[agent.learning]          # learners only
+[agent.settings]          # tabular agents only (TabularAgentSettings)
 alpha_start = 0.01        # E1 varies this: 0.01 or 0.1
 epsilon_start = 0.1       # E1 varies this: 0.1 or 0.3
 decay_episodes = 200000   # both fall linearly over this many training episodes
 alpha_end_factor = 0.1    # alpha ends at alpha_start × this
 epsilon_end = 0.01
 q_init = 1000.0
+itd_center_edge_us = 40.0   # bin edges (§4 below)
+itd_far_edge_us = 260.0
+ild_edge_db = 1.0
 ```
 
-`make_agent(agent_config, env_config, rng)` builds the agent. Rules and state builders take the ITD edges from spec §4.4 and the ILD edge from `env_config.ild_edge_db`, so an agent and the run it is in can never disagree about the bins.
+The agent's spec builds the agent with `build(seed=...)`. The bin edges (`itd_center_edge_us`, `itd_far_edge_us`, `ild_edge_db`) are agent hyperparameters in `TabularAgentSettings`, next to the learning settings, so every agent hyperparameter is listed in one place. The environment doesn't use them (D61).
 
 ## 4. State builders (`soundloc/agents/states.py`)
 
 A state builder turns the history of readings and actions into one integer index. The learners use it; the baselines do not. Only Option B + ILD is built (D51); spec §4.7 records the options that were considered.
 
 ```python
-sb = StateBuilder(ild_edge_db=1.0)
-s = sb.reset(obs)              # index for the first step
-s = sb.update(action, obs)     # index after a non-terminal action
-sb.n_states                    # size of the table
-sb.describe(s)                 # readable text, for logs and Q-table inspection
+state_builder = StateBuilder(itd_center_edge_us=40.0, itd_far_edge_us=260.0, ild_edge_db=1.0)
+state = state_builder.reset(reading)           # index for the first step
+state = state_builder.update(action, reading)  # index after a non-terminal action
+state_builder.n_states                         # size of the table
+state_builder.describe(state)                  # readable text, for logs and Q-table inspection
 ```
 
 **Bins.**

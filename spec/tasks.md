@@ -16,7 +16,7 @@ Task IDs (W1…) are local to this file and are not reused.
 
 - **Inputs:** the coding agent is given `spec.md`, the task's component file, and the acceptance tests it must pass. It builds only from **Frozen** sections. If it hits something the spec doesn't answer, it stops and raises an open question; it does not guess.
 - **One task, one pull request,** on its own branch (a git worktree per agent). Tests are named after their acceptance test (`test_at15_...`).
-- **Fast and slow tests.** Tests that train for minutes or need the KEMAR data are marked `@pytest.mark.slow`: AT4, AT5, AT6, and AT26. CI runs the fast tests on every PR. The agent runs the slow tests on the laptop and pastes their output into the PR.
+- **Fast and slow tests.** Tests that train for minutes or need the KEMAR data are marked `@pytest.mark.slow`: AT5 and AT26. (AT4 and AT6 only read the committed tables and take under a second, so they are fast.) `uv run pytest` skips slow tests; `uv run pytest -m slow` runs only them. CI runs the fast tests on every PR. The agent runs the slow tests on the laptop and pastes their output into the PR.
 - The spikes' scaffolding (`spikes/ild_window/scaffold/`) is a tested reference, not code to copy unchanged.
 
 ## Review policy (D49)
@@ -74,7 +74,7 @@ The author fixes every serious finding, then merges once the gate in "Review pol
 | W0b | ~~Settle OQ22 and choose HO4~~ Done 2026-12-05 (D41, D42) | — | — |
 | W0c | ~~Settle OQ17~~ Done 2026-12-05 (D45) | — | — |
 | W0d | ~~Decide what happens to `sim/`~~ Deleted 2026-12-05 (D46) | — | — |
-| W0e | Repository setup: `pyproject.toml` to Python 3.11 with the `soundloc` package, pin numpy and pyroomacoustics 0.10.1, add the fast pytest run to CI with the `slow` marker, ignore `runs/` and `.cache/` | Agent | W1 |
+| W0e | Repository setup: ~~Python 3.12, the `soundloc` package, uv with a lockfile, the fast pytest run in CI (`.github/workflows/tests.yml`), ignore `runs/` and `.cache/`~~ done 2026-12-06 | Agent | W1 |
 
 **Sections each phase needs Frozen.** Phase 1: §4.1, §4.4–§4.7, §4.9, §5. Phase 2: §4.2, §4.3, §4.12. Phases 3 and 5: §2, §3.1, §4.8, §4.10.
 
@@ -115,7 +115,7 @@ Retired with the table builder (D50): W3 (cue function), W9 (point-mic builder),
 | Task | What | Component file | Tests | Depends on | Tier |
 |---|---|---|---|---|---|
 | W14 | Experiment runner, resuming, seed statistics, the choice of the setting shown alone | [harness.md](components/harness.md) §5–§6 | AT27 (items 2–3), AT30 | W6 | 2 |
-| W15 | All figures and tables, built first against a fake experiment in the harness's formats and checked against real output at W20 | [analysis.md](components/analysis.md) | AT32, AT33 | W1 | 1 |
+| W15 | ~~All figures and tables, built first against a fake experiment in the harness's formats~~ done 2026-12-06, without the rules (D61); checked against real output at W20 | [analysis.md](components/analysis.md) | AT32, AT33 | W1 | 1 |
 
 ## Phase 4: retired
 

@@ -1,0 +1,255 @@
+"""One function per figure (spec analysis.md §2). Each writes <name>.pdf, <name>.png and the data
+behind it, <name>.csv, to out_dir.
+
+F1 (the head table against the raw KEMAR data) is the E0 pipeline check, which is not in the
+report, so it is not built here. No figure shows the hand-written rules yet: they are deferred,
+so the oracle is the reference instead.
+"""
+from pathlib import Path
+
+import numpy as np
+
+from soundloc import grid
+from soundloc.agents.sarsa import SarsaSpec
+from soundloc.analysis import style
+from soundloc.analysis.results import ExperimentResults, room_label, write_csv
+from soundloc.environment import Action
+from soundloc.grid import BEHIND_STEPS, N_DIRECTIONS
+from soundloc.harness.metrics import NEAR_STEPS, STEP_DEG, load_evaluation
+from soundloc.harness.train import run_dir
+from soundloc.table import load_named_table
+
+# The two headline numbers (D58), as (key in the harness's files, axis label).
+HEADLINE_METRICS = (
+    ("completion", "Completion (%)"),
+    ("actions_relative_to_oracle", "Actions relative to the oracle"),
+)
+# Completion is stored as a share and shown as a percentage.
+SCALE = {"completion": 100.0, "actions_relative_to_oracle": 1.0}
+# F12 shows this many episodes.
+N_EXAMPLE_EPISODES = 3
+ACTION_MARKERS = {Action.TURN_LEFT: "^", Action.TURN_RIGHT: "v", Action.LISTEN: "o", Action.DECLARE: "*"}
+ACTION_NAMES = {Action.TURN_LEFT: "turn left", Action.TURN_RIGHT: "turn right", Action.LISTEN: "listen", Action.DECLARE: "declare"}
+
+
+def signed_deg(relative_idx: int) -> float:
+    """A direction relative to the nose in degrees, positive to the left: -171 to 180."""
+    return grid.signed_steps(source_idx=relative_idx, heading_idx=0) * STEP_DEG
+
+
+def f2_ild_by_room(room_ids: tuple[str, ...], echo_free_id: str, out_dir: Path) -> None:
+    """ILD against the source's direction relative to the nose, averaged over every heading and
+    every stored reading, in each room and in the echo-free room. Rooms are listed by RT60."""
+    def mean_ild_by_direction(table_id: str) -> list[float]:
+        ild_db = load_named_table(table_id).ild_db
+        return [
+            float(np.mean([ild_db[heading, grid.wrap_idx(heading + relative), :] for heading in range(N_DIRECTIONS)]))
+            for relative in range(N_DIRECTIONS)
+        ]
+
+    by_rt60 = sorted(room_ids, key=lambda table_id: load_named_table(table_id).meta["rt60_measured_s"])
+    order = sorted(range(N_DIRECTIONS), key=signed_deg)
+    x = [signed_deg(relative) for relative in order]
+
+    figure, ((ax,),) = style.new_figure(1, 1, height_per_row=2.8)
+    echo_free = mean_ild_by_direction(echo_free_id)
+    ax.plot(x, [echo_free[relative] for relative in order], color=style.INK, linewidth=1.6, label="echo-free")
+    curves = {echo_free_id: echo_free}
+    blues = ["#86b6ef", "#2a78d6", "#1a56a0", "#0d2f5e"]
+    for table_id, color in zip(by_rt60, blues):
+        curves[table_id] = mean_ild_by_direction(table_id)
+        rt60 = load_named_table(table_id).meta["rt60_measured_s"]
+        ax.plot(x, [curves[table_id][relative] for relative in order], color=color, linewidth=1.1,
+                label=f"{room_label(table_id)} (RT60 {rt60:.2f} s)")
+    ax.axhline(0, color=style.MUTED_INK, linewidth=0.6)
+    ax.set_xticks([-180, -90, 0, 90, 180])
+    style.style_axes(ax, title="ILD by room", xlabel="Source direction relative to the nose (°, positive to the left)",
+                     ylabel="ILD, 50 ms window (dB)")
+    style.legend_right_of(ax)
+    style.save_figure(figure, out_dir, "F2_ild_by_room")
+
+    write_csv(out_dir / "F2_ild_by_room.csv", ["relative_deg", *curves],
+              [[x[i], *(curves[table_id][relative] for table_id in curves)] for i, relative in enumerate(order)])
+
+
+def f3_learning_curves(results: list[ExperimentResults], out_dir: Path) -> None:
+    """Validation completion and actions relative to the oracle against training episodes: the
+    median and interquartile range across runs, one line per setting."""
+    figure, (axes,) = style.new_figure(1, 2, height_per_row=2.6)
+    rows = []
+    for series, result in enumerate(results):
+        curves = result.summary["learning_curves"]
+        thousands = np.array(curves["training_episodes"]["value"]) / 1000
+        for ax, (metric, _) in zip(axes, HEADLINE_METRICS):
+            median, q25, q75 = (np.array(curves[metric][key]) * SCALE[metric] for key in ("median", "q25", "q75"))
+            color = style.SERIES_COLORS[series]
+            ax.plot(thousands, median, color=color, linestyle=style.SERIES_LINESTYLES[series % 4], linewidth=1.1,
+                    label=str(result.experiment.agent))
+            ax.fill_between(thousands, q25, q75, color=color, alpha=0.15, linewidth=0)
+        for i, n_trained in enumerate(curves["training_episodes"]["value"]):
+            rows.append([result.experiment.name, n_trained, *(
+                curves[metric][key][i] for metric, _ in HEADLINE_METRICS for key in ("median", "q25", "q75")
+            )])
+
+    decay_episodes = {result.experiment.agent.settings.decay_episodes for result in results
+                      if isinstance(result.experiment.agent, SarsaSpec)}
+    for ax, (metric, label) in zip(axes, HEADLINE_METRICS):
+        ax.axhline(SCALE[metric], color=style.REFERENCE_COLOR, linestyle="--", linewidth=0.8, label="oracle")
+        for episodes in decay_episodes:
+            ax.axvline(episodes / 1000, color=style.REFERENCE_COLOR, linestyle=":", linewidth=0.8)
+        style.style_axes(ax, title="", xlabel="Training episodes (thousands)", ylabel=label)
+    axes[0].set_ylim(bottom=max(0.0, axes[0].get_ylim()[0]))
+    handles, labels = axes[0].get_legend_handles_labels()
+    figure.legend(handles, labels, loc="outside lower center", ncols=2, fontsize=style.SMALL_TEXT_SIZE, frameon=False)
+    style.save_figure(figure, out_dir, "F3_learning_curves")
+
+    write_csv(out_dir / "F3_learning_curves.csv",
+              ["experiment", "training_episodes",
+               *(f"{metric}_{key}" for metric, _ in HEADLINE_METRICS for key in ("median", "q25", "q75"))], rows)
+
+
+def f4_completion_by_direction(shown: ExperimentResults, out_dir: Path) -> None:
+    """Test completion by starting direction for the setting shown alone: the median and range
+    across runs, with the starts near straight ahead and directly behind shaded."""
+    by_run = np.array([run["test_all_rooms"]["by_direction"]["completion"] for run in shown.run_summaries]) * 100
+    order = sorted(range(N_DIRECTIONS), key=signed_deg)
+    x = [signed_deg(relative) for relative in order]
+    median, low, high = (np.array([f(by_run[:, relative]) for relative in order]) for f in (np.median, np.min, np.max))
+
+    figure, ((ax,),) = style.new_figure(1, 1, height_per_row=2.6)
+    near_deg = NEAR_STEPS * STEP_DEG + STEP_DEG / 2
+    for i, (start, end) in enumerate(((-near_deg, near_deg), (180 - near_deg, 180 + STEP_DEG / 2), (-180, -180 + near_deg))):
+        ax.axvspan(start, end, color=style.REGION_SHADE, linewidth=0,
+                   label="within 18° of ahead or behind" if i == 0 else None)
+    color = style.SERIES_COLORS[0]
+    ax.fill_between(x, low, high, color=color, alpha=0.15, linewidth=0, label=f"range of {shown.experiment.n_runs} runs")
+    ax.plot(x, median, color=color, marker="o", markersize=2.5, linewidth=1.1, label="median")
+    ax.set_xticks([-180, -135, -90, -45, 0, 45, 90, 135, 180])
+    style.style_axes(ax, title=str(shown.experiment.agent),
+                     xlabel="Starting direction of the source relative to the nose (°, positive to the left)",
+                     ylabel="Completion (%)")
+    handles, labels = ax.get_legend_handles_labels()
+    figure.legend(handles, labels, loc="outside lower center", ncols=3, fontsize=style.SMALL_TEXT_SIZE, frameon=False)
+    style.save_figure(figure, out_dir, "F4_completion_by_direction")
+
+    write_csv(out_dir / "F4_completion_by_direction.csv",
+              ["relative_deg", "start_dir", "completion_median", "completion_min", "completion_max"],
+              [[x[i], relative, float(median[i]) / 100, float(low[i]) / 100, float(high[i]) / 100]
+               for i, relative in enumerate(order)])
+
+
+def f9_rooms(results: list[ExperimentResults], out_dir: Path) -> None:
+    """Test completion and actions relative to the oracle in each test room: the median and range
+    across runs, read from the experiment summaries, for every setting."""
+    rooms = results[0].experiment.sound_environment.test_rooms
+    figure, (axes,) = style.new_figure(1, 2, height_per_row=2.6)
+    offsets = np.linspace(-0.24, 0.24, len(results))
+    rows = []
+    for series, result in enumerate(results):
+        for ax, (metric, _) in zip(axes, HEADLINE_METRICS):
+            values = [result.summary["test"][room][metric] for room in rooms]
+            median, low, high = (np.array([value[key] for value in values]) * SCALE[metric] for key in ("median", "min", "max"))
+            x = np.arange(len(rooms)) + offsets[series]
+            ax.errorbar(x, median, yerr=[median - low, high - median], fmt="o", markersize=3, linewidth=1,
+                        color=style.SERIES_COLORS[series], label=str(result.experiment.agent))
+        for room in rooms:
+            for metric, _ in HEADLINE_METRICS:
+                value = result.summary["test"][room][metric]
+                rows.append([result.experiment.name, room, metric, value["median"], value["min"], value["max"]])
+
+    for ax, (metric, label) in zip(axes, HEADLINE_METRICS):
+        ax.axhline(SCALE[metric], color=style.REFERENCE_COLOR, linestyle="--", linewidth=0.8, label="oracle")
+        ax.set_xticks(range(len(rooms)), [room_label(room) for room in rooms])
+        style.style_axes(ax, title="", xlabel="Test room", ylabel=label)
+    handles, labels = axes[0].get_legend_handles_labels()
+    figure.legend(handles, labels, loc="outside lower center", ncols=2, fontsize=style.SMALL_TEXT_SIZE, frameon=False)
+    style.save_figure(figure, out_dir, "F9_rooms")
+
+    write_csv(out_dir / "F9_rooms.csv", ["experiment", "room", "metric", "median", "min", "max"], rows)
+
+
+def f11_learning_rate_and_exploration(results: list[ExperimentResults], out_dir: Path) -> None:
+    """Median test completion and actions relative to the oracle, every test room together, over
+    the grid of starting learning rate and starting ε, read from the experiment summaries."""
+    settings = {
+        (result.experiment.agent.settings.alpha_start, result.experiment.agent.settings.epsilon_start): result
+        for result in results if isinstance(result.experiment.agent, SarsaSpec)
+    }
+    if len(settings) != len(results):
+        raise ValueError("F11 needs one SARSA experiment per (starting learning rate, starting ε)")
+    alphas = sorted({alpha for alpha, _ in settings})
+    epsilons = sorted({epsilon for _, epsilon in settings})
+
+    figure, (axes,) = style.new_figure(1, 2, height_per_row=2.2)
+    rows = []
+    for ax, (metric, label) in zip(axes, HEADLINE_METRICS):
+        grid_values = np.full((len(epsilons), len(alphas)), np.nan)
+        for (alpha, epsilon), result in settings.items():
+            median = result.summary["test_all_rooms"][metric]["median"]
+            grid_values[epsilons.index(epsilon), alphas.index(alpha)] = median
+            rows.append([alpha, epsilon, metric, median])
+        shown = grid_values * SCALE[metric]
+        ax.imshow(shown, cmap="Blues" if metric == "completion" else "Blues_r", aspect="auto", origin="lower")
+        for row, column in np.ndindex(shown.shape):
+            text = f"{shown[row, column]:.1f}" if metric == "completion" else f"{shown[row, column]:.3f}"
+            ax.text(column, row, text, ha="center", va="center", fontsize=style.TEXT_SIZE, color=style.INK,
+                    bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.7, "pad": 1.5})
+        ax.set_xticks(range(len(alphas)), [f"{alpha:g}" for alpha in alphas])
+        ax.set_yticks(range(len(epsilons)), [f"{epsilon:g}" for epsilon in epsilons])
+        style.style_axes(ax, title=label, xlabel="Starting learning rate α₀", ylabel="Starting ε₀")
+        ax.grid(False)
+    style.save_figure(figure, out_dir, "F11_learning_rate_and_exploration")
+
+    write_csv(out_dir / "F11_learning_rate_and_exploration.csv", ["alpha_start", "epsilon_start", "metric", "median"], rows)
+
+
+def f12_example_episodes(shown: ExperimentResults, *, runs_dir: Path, out_dir: Path) -> None:
+    """Example test episodes that start with the source near directly behind (within 18°), for
+    the setting shown alone. The episodes are picked by a fixed rule: run 0, the first test room,
+    and the lowest episode numbers among those logged step by step."""
+    room = shown.experiment.sound_environment.test_rooms[0]
+    evaluation = load_evaluation(run_dir(shown.experiment, 0, runs_dir=runs_dir) / "eval" / f"test__{room}.npz")
+    start_dir_by_episode = dict(zip(evaluation["episode_idx"].tolist(), evaluation["start_dir"].tolist()))
+    near_behind = [
+        row for row, episode_idx in enumerate(evaluation["traj_episode_idx"].tolist())
+        if grid.error_steps(start_dir_by_episode[episode_idx], BEHIND_STEPS) <= NEAR_STEPS
+    ][:N_EXAMPLE_EPISODES]
+
+    figure, ((angle_ax,), (itd_ax,)) = style.new_figure(2, 1, height_per_row=1.9)
+    rows = []
+    for series, row in enumerate(near_behind):
+        episode_idx = int(evaluation["traj_episode_idx"][row])
+        headings = [int(heading) for heading in evaluation["heading_idx"][row] if heading >= 0]
+        source_idx = grid.wrap_idx(headings[0] + start_dir_by_episode[episode_idx])
+        angles = [grid.error_steps(heading, source_idx) * STEP_DEG for heading in headings]
+        itd_us = evaluation["obs_itd_us"][row][:len(headings)]
+        actions = evaluation["action"][row][:len(headings)].tolist()
+        steps = range(len(headings))
+        color = style.SERIES_COLORS[series]
+
+        angle_ax.plot(steps, angles, color=color, linewidth=0.8, linestyle=style.SERIES_LINESTYLES[series],
+                      label=f"episode {episode_idx}")
+        for step, action in zip(steps, actions):
+            if action >= 0:
+                angle_ax.plot(step, angles[step], marker=ACTION_MARKERS[Action(action)], color=color, markersize=4,
+                              linestyle="none")
+        itd_ax.plot(steps, itd_us, color=color, marker=".", markersize=3, linewidth=0.8,
+                    linestyle=style.SERIES_LINESTYLES[series])
+        for step in steps:
+            rows.append([episode_idx, start_dir_by_episode[episode_idx], step, headings[step], angles[step],
+                         float(itd_us[step]), float(evaluation["obs_ild_db"][row][step]), actions[step]])
+
+    for action, marker in ACTION_MARKERS.items():
+        angle_ax.plot([], [], marker=marker, color=style.SECONDARY_INK, linestyle="none", markersize=4,
+                      label=ACTION_NAMES[action])
+    angle_ax.set_yticks([0, 45, 90, 135, 180])
+    style.style_axes(angle_ax, title=f"Starting near directly behind, room {room_label(room)}",
+                     xlabel="", ylabel="Nose to source (°)")
+    style.legend_right_of(angle_ax)
+    itd_ax.axhline(0, color=style.MUTED_INK, linewidth=0.6)
+    style.style_axes(itd_ax, title="ITD the agent was given", xlabel="Step", ylabel="ITD (µs)")
+    style.save_figure(figure, out_dir, "F12_example_episodes")
+
+    write_csv(out_dir / "F12_example_episodes.csv",
+              ["episode_idx", "start_dir", "step", "heading_idx", "nose_to_source_deg", "obs_itd_us", "obs_ild_db", "action"],
+              rows)
