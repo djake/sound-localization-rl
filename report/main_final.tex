@@ -176,6 +176,14 @@ Figure~\ref{fig:ild-by-room} shows the ILD in each room against the source's dir
 % episodes before training and every 5,000 episodes; the checkpoint with the highest mean
 % validation return is tested greedily on 20,000 episodes in each room. Run i is seeded with i.
 
+During training we move an agent through a series of rooms with different sound source positions, starting agent positions, and source noise bands. Each run has 400,000 training episodes, with a maximum of 50 steps for the agent to select the declare action, which is terminal. Every 5,000 episodes, we pause to sample the learned policy greedily for 1,120 episodes.
+
+Once an agent completes its 400,000 runs, we run it through a fixed series of 20,000 episodes in each of the four rooms described in [cite Rooms section] and collect the agent's action count and and final position declaration position.
+
+We perform this sequence in 30 parallel runs to average results accross random seeds (seeded by run index).
+
+We form that experiment 4 times, with with combinations of the learning rate $\alpha$ in the set of (0.1, 0.01) and the initial value of epsilon in the set of (0.3, 0.1).
+
 \subsubsection{Metrics}
 
 % TODO (Jake): prose. Completion: the share of episodes declared while facing the source exactly.
