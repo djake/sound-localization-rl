@@ -58,14 +58,14 @@ A detailed description of your problem (with math, notation, algorithms, figures
 
 \subsection{Notation and Problem Formulation}
 
-% TODO (Jake): prose. Suggested order: the two cues (ITD, ILD) and why one reading cannot tell
-% front from back; how a reading is measured (Algorithm~\ref{alg:gcc-phat}); then the learning
-% problem and Sarsa (Algorithm~\ref{alg:sarsa}).
-%
+The broad goal of our experiment is to train an agent to orient itself toward a sound source in as few actions as possible. We will create simulated rooms, which start off with a sound source in some position in the room and an agent with some head orientation near the center of the room. The agent will select from a finite set of actions to rotate its head, one of which is declaring that it is facing the sound source. We will evaluate both the accuracy of its declarations and compare the number of actions it has to take against an oracle, whose performance is always optimal, as described below.
+
+% TODO (Jake): prose. The two cues (ITD, ILD) and why one reading cannot tell front from back.
 % Citations for the cues: \citet{rayleigh1907perception} (the duplex theory: timing differences
 % for low frequencies, level differences for high) and \citet{blauert1997spatial} (the standard
-% reference on spatial hearing; also covers the front-back ambiguity). The head is the MIT KEMAR
-% \citep{gardner1995kemar}, simulated in rooms with pyroomacoustics \citep{scheibler2018pyroomacoustics}.
+% reference on spatial hearing; also covers the front-back ambiguity).
+
+Directions are measured in the horizontal plane, counter-clockwise, so positive directions are to the left. Both cues are positive when the source is on the left.
 
 % ITD. t_L and t_R: when the sound reaches the left and right ear. Positive when the source is on
 % the left, because the sound then reaches the left ear first.
@@ -86,7 +86,25 @@ A detailed description of your problem (with math, notation, algorithms, figures
   \label{eq:ild}
 \end{equation}
 
-Algorithm~\ref{alg:gcc-phat} shows how each stored ITD reading is measured from the signals at the two ears.
+\subsection{Tasks}
+
+Subsections are useful for breaking down the problem into sub-parts. For example, you could break down the tasks for your project and list them one by one. 
+
+\subsection{Environment}
+
+The environment simulates a head in a room with one sound source. It keeps the room, the head's heading and the source's direction to itself, and gives the agent only readings and rewards.
+
+\subsubsection{Rooms}
+
+Our simulation environment consists of four rooms. The agent's observation of the environment is the ITD and ILD observed from its position. Its concept of state consists of those observations, and its own actions.
+
+The environment state includes factors not observable to the agent, which contribute to the ITD and ILD observations the environment simulator returns to the agent at each step. These include certain room characteristics (which affect the amount of echo) and the position of the source sound, as well as some arbitrary noise meant to simulate instrumentation noise. We precompute tables keyed on agent orientation and sound source, which contain ITD and ILD for each of four rooms, whose characteristics vary as per below.
+
+To build the table, we use pyroomacoustics \citep{scheibler2018pyroomacoustics} to create an audio transformation vector, the room impulse response, for each ``ear'', for each head orientation and each source location in the room. We convolve that with our source audio (white noise) to produce left and right ear signals, which are vectors of pressure sampled at 48 kHz for 100 ms. From those vectors, starting at the onset of noise to the ear, we feed 5 ms into a GCC-PHAT algorithm \citep{knapp1976generalized} to produce ITD, and 50 ms to calculate ILD directly. We do this with 200 different variations of white noise, with each result stored in the table to provide varying training and testing conditions.
+
+Every room is 6 $\times$ 5 $\times$ 3\,m, with the head at (2.6, 2.2, 1.2)\,m and the source 1.75\,m from the head at ear height. The rooms differ only in their surface materials. The ears are those of the MIT KEMAR dummy head \citep{gardner1995kemar}: its measured left and right ear responses are applied to every arrival of the sound, direct and reflected, and turn with the head.
+
+Algorithm~\ref{alg:gcc-phat} shows how each stored ITD reading is measured from the signals at the two ears. The ILD is Equation~\ref{eq:ild}, over the 50\,ms from the same onset.
 
 \begin{algorithm}[h!]
 \caption{Measuring the ITD of one burst with GCC-PHAT \citep{knapp1976generalized}. Phase-transform (PHAT) weighting keeps only the phase of the cross-spectrum, which sharpens the correlation peak and makes it less sensitive to echoes. The settings are the ones used to build our tables.}
@@ -102,6 +120,73 @@ Algorithm~\ref{alg:gcc-phat} shows how each stored ITD reading is measured from 
 \State \Return $\mathrm{ITD} = \arg\max_{|\tau| \le 1\,\text{ms}} R(\tau)$
 \end{algorithmic}
 \end{algorithm}
+
+
+Table~\ref{tab:rooms} lists the four rooms used for training and testing.
+
+\begin{table}[htbp]
+\centering
+\input{tables/T6_rooms.tex}
+\caption{The four rooms. RT60 is the reverberation time measured in each simulated room. The ILD is the mean over every heading and every stored reading for a source $90^\circ$ to the left. Surfaces are the wall, floor and ceiling materials.}
+\label{tab:rooms}
+\end{table}
+
+Figure~\ref{fig:ild-by-room} shows the ILD in each room against the source's direction.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/F2_ild_by_room.pdf}
+\caption{ILD against the source's direction relative to the nose, in each room and in an echo-free room, averaged over every heading and every stored reading. Positive directions are to the left. Rooms are listed by RT60.}
+\label{fig:ild-by-room}
+\end{figure}
+
+\subsubsection{Episodes and Actions}
+
+Headings and source directions lie on the same grid of 40 directions, 9$^\circ$ apart. At the start of a training episode, the environment draws a room, a heading and a source direction, independently and uniformly, and gives the agent one reading at the starting heading. The source does not move during the episode.
+
+The agent has four actions: turn left by 9$^\circ$, turn right by 9$^\circ$, listen (stay at the same heading and take a fresh reading), and declare, which states that the source is straight ahead and ends the episode. Every action except declare returns one reading, taken after any turn. An episode also ends if the agent takes 50 actions without declaring, which we call a timeout.
+
+\subsubsection{Readings}
+
+A reading is a pair of numbers, an ITD and an ILD. For each reading, the environment picks one of the 200 stored readings for the current room, heading and source direction at random, and adds independent Gaussian noise to each cue, with a standard deviation of 80\,$\mu$s for the ITD and 2.0\,dB for the ILD. This internal noise stands for the listener's own measurement error.
+
+\subsubsection{Reward}
+
+Every action, including declare, earns a reward of $-1$. Declaring also earns a reward that falls linearly from 1000 when facing the source to 0 when facing directly away:
+\begin{equation}
+  r_{\text{declare}} = 1000 \left(1 - \frac{\Delta\theta}{\pi}\right) - 1,
+  \label{eq:declare-reward}
+\end{equation}
+where $\Delta\theta \in [0, \pi]$ is the angle between the source and the declared heading, measured the short way round. Declaring one heading (9$^\circ$) off earns 50 less than declaring while facing the source. A timeout earns no declaration reward, so its return is $-50$. Rewards are not discounted ($\gamma = 1$).
+
+\subsection{Agent}
+
+Our agent learns with tabular Sarsa \citep[Section~6.4]{sutton1998reinforcement}.
+
+\subsubsection{State}
+
+The agent never sees the room, its heading or the source. It builds its state from its own history of readings and actions. It sorts the ITD into five bins, with edges at $\pm 40$ and $\pm 260\,\mu$s, and the ILD into three, with edges at $\pm 1$\,dB. Table~\ref{tab:agent-state} lists the five parts of its state. Means ``at the current heading'' use every reading since the last turn, including the one taken on arriving, which does not count as a listen. The state has 1{,}080 combinations, of which 660 can occur.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lc}
+\hline
+Part & Values \\
+\hline
+ITD bin of the mean ITD at the current heading & 5 \\
+Listens at the current heading, capped at 3 & 4 \\
+ITD bin of the final mean ITD at the previous heading, or none & 6 \\
+Direction of the last turn, or none & 3 \\
+ILD bin of the mean ILD at the current heading & 3 \\
+\hline
+\end{tabular}
+\caption{The five parts of the agent's state and how many values each takes. At the first step the means are the first reading, there are no listens, and the previous heading and last turn are none.}
+\label{tab:agent-state}
+\end{table}
+
+\subsubsection{Learning}
+
+The agent acts $\varepsilon$-greedily and updates with Sarsa after every action. Every Q-value starts at 1000. The learning rate falls linearly from its starting value $\alpha_0$ to $\alpha_0/10$ over the first 200{,}000 training episodes, and the exploration rate from $\varepsilon_0$ to 0.01; both then stay fixed. When an episode ends, by a declaration or a timeout, the last update has no next state.
 
 Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
 
@@ -133,63 +218,25 @@ Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{Tasks}
-
-Subsections are useful for breaking down the problem into sub-parts. For example, you could break down the tasks for your project and list them one by one. 
-
 \subsection{Experimental Setup}
 
-% TODO (Jake): prose. What E1 varies (starting learning rate and starting exploration rate, 2 x 2,
-% 30 runs each) and what it holds fixed. All values are in soundloc/experiments/e1.py.
-
-The broad goal of our experiment is to train an agent to orient itself toward a sound source in as few actions as possible. We will create simulated rooms, which start off with a sound source in some position in the room and an agent with some head orientation near the center of the room. The agent will select from a finite set of actions to rotate its head, one of which is declaring that it is facing the sound source. We will evaluate both the accuracy of its declarations and compare the number of actions it has to take against an oracle, whose performance is always optimal, as described below.
-
-\subsubsection{Rooms}
-
-Our simulation environment consists of four rooms. The agent's observation of the environment is the ITD and ILD observed from its position. Its concept of state consists of those observations, and its own actions.
-
-The environment state includes factors not observable to the agent, which contribute to the ITD and ILD observations the environment simulator returns to the agent at each step. These include certain room characteristics (which affect the amount of echo) and the position of the source sound, as well as some arbitrary noise meant to simulate instrumentation noise. We precompute tables keyed on agent orientation and sound source, which contain ITD and ILD for each of four rooms, whose characteristics vary as per below.
-
-To build the table, we use pyroomacoustics \citep{scheibler2018pyroomacoustics} to create an audio transformation vector, the room impulse response, for each ``ear'', for each head orientation and each source location in the room. We convolve that with our source audio (white noise) to produce left and right ear signals, which are vectors of pressure sampled at 48 kHz for 100 ms. From those vectors, starting at the onset of noise to the ear, we feed 5 ms into a GCC-PHAT algorithm \citep{knapp1976generalized} to produce ITD, and 50 ms to calculate ILD directly. We do this with 200 different variations of white noise, with each result stored in the table to provide varying training and testing conditions. 
-
-Table~\ref{tab:rooms} lists the four rooms used for training and testing.
-
-\begin{table}[htbp]
-\centering
-\input{tables/T6_rooms.tex}
-\caption{The four rooms. RT60 is the reverberation time measured in each simulated room. The ILD is the mean over every heading and every stored reading for a source $90^\circ$ to the left. Surfaces are the wall, floor and ceiling materials.}
-\label{tab:rooms}
-\end{table}
-
-Figure~\ref{fig:ild-by-room} shows the ILD in each room against the source's direction.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\textwidth]{figures/F2_ild_by_room.pdf}
-\caption{ILD against the source's direction relative to the nose, in each room and in an echo-free room, averaged over every heading and every stored reading. Positive directions are to the left. Rooms are listed by RT60.}
-\label{fig:ild-by-room}
-\end{figure}
+Our experiment trains the agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. Every value is listed in \texttt{soundloc/experiments/e1.py}.
 
 \subsubsection{Training and Evaluation}
 
-% TODO (Jake): prose. Each run: 400,000 training episodes; a greedy validation pass of 1,120
-% episodes before training and every 5,000 episodes; the checkpoint with the highest mean
-% validation return is tested greedily on 20,000 episodes in each room. Run i is seeded with i.
+Each run trains for 400{,}000 episodes, each in one of the four rooms, drawn at random. Before training and every 5{,}000 episodes, we pause and play 1{,}120 validation episodes greedily, without learning: 280 in each room, with every starting direction equally often. The checkpoint with the highest mean validation return is the run's best checkpoint.
 
-During training we move an agent through a series of rooms with different sound source positions, starting agent positions, and source noise bands. Each run has 400,000 training episodes, with a maximum of 50 steps for the agent to select the declare action, which is terminal. Every 5,000 episodes, we pause to sample the learned policy greedily for 1,120 episodes.
+After training, the best checkpoint plays 20{,}000 test episodes greedily in each of the four rooms: 500 from each of the 40 starting directions of the source relative to the nose, with the starting heading drawn at random. Validation and test episodes are fixed and shared by every run, and every room is tested on the same starts. For each test episode we record the actions taken and the declared heading.
 
-Once an agent completes its 400,000 runs, we run it through a fixed series of 20,000 episodes in each of the four rooms described in [cite Rooms section] and collect the agent's action count and and final position declaration position.
-
-We perform this sequence in 30 parallel runs to average results accross random seeds (seeded by run index).
-
-We form that experiment 4 times, with with combinations of the learning rate $\alpha$ in the set of (0.1, 0.01) and the initial value of epsilon in the set of (0.3, 0.1).
+Each setting has 30 independent runs. Run $i$ is seeded with $i$, so every run can be reproduced. The setting shown alone in some figures is the one with the highest median validation return at the runs' best checkpoints.
 
 \subsubsection{Metrics}
 
-% TODO (Jake): prose. Completion: the share of episodes declared while facing the source exactly.
-% Actions relative to the oracle: mean actions per episode divided by the oracle's (turn the short
-% way to the source, then declare) on the same episodes. Return is used to choose checkpoints and
-% the setting shown alone, and reported as a secondary number.
+\emph{Completion} is the share of episodes in which the agent declares while facing the source exactly. A declaration one heading off and a timeout both count as failures. \emph{Actions relative to the oracle} is the agent's mean number of actions per episode divided by the oracle's on the same episodes, with a timeout counted as its 50 actions. The oracle knows where the source is, turns the short way toward it and declares: $d + 1$ actions from a start $d$ turns away, 11 on average over the test starts, for a mean return of 989.
+
+\emph{Return} is the sum of an episode's rewards. It is used to choose each run's best checkpoint and the setting shown alone, and is reported as a secondary metric. The \emph{timeout rate} is the share of episodes that end in a timeout. A run \emph{failed} if its test timeout rate is above 5\% in any room; failed runs are still included in every result.
+
+We report each test metric as the median across a setting's 30 runs, with the range from the smallest to the largest. Learning curves show the median and the interquartile range of the validation metrics.
 
 % for final report
 \section{Experimental Results / Technical Demonstration}
