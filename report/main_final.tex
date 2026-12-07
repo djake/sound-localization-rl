@@ -142,7 +142,7 @@ Subsections are useful for breaking down the problem into sub-parts. For example
 % TODO (Jake): prose. What E1 varies (starting learning rate and starting exploration rate, 2 x 2,
 % 30 runs each) and what it holds fixed. All values are in soundloc/experiments/e1.py.
 
-The broad goal of our experiment is to train an agent to orient itself toward a sound source in as few actions as possible. We will create simulated rooms, which start off with a sound source in some position in the room and an agent with some head orientation in the center of the room. The agent will select from a finite set of actions to rotate its head, one of which is declaring that it is facing the sound source. We will evaluate both the accuracy of its declarations and compare the number of actions it has to take against an oracle, whose performance is always optimal, as described below.
+The broad goal of our experiment is to train an agent to orient itself toward a sound source in as few actions as possible. We will create simulated rooms, which start off with a sound source in some position in the room and an agent with some head orientation near the center of the room. The agent will select from a finite set of actions to rotate its head, one of which is declaring that it is facing the sound source. We will evaluate both the accuracy of its declarations and compare the number of actions it has to take against an oracle, whose performance is always optimal, as described below.
 
 \subsubsection{Rooms}
 
