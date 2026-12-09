@@ -30,7 +30,7 @@ Head orientation is an important consideration in robotics \citep{ledder2025audi
 % sound and hears its echoes), while our head only listens to a sound that is already there.
 Finally, there may be robot applications where sound is a primary instrument for exploration, such as in a low light environment. Echolocation has independently evolved in species ranging from dolphins to bats, and sound-based approaches may directly aid a robot's ability to develop a physical model of its environment.
 
-Though these topics far exceed the scope of this paper, we seek to undertake a practical exploration of the use of reinforcement learning methods, focusing specifically on the head orientation problem in a simulated environment. There are two tightly coupled components to this problem: learning where a sound is, called sound localization, and learning how to orient the head toward the sound. Consider that two ears get sound signals and are able to piece that together to identify a location. How does that work? One initial part includes calculating the length of time elapsed between the same sound hitting two ears (the interaural time difference, ITD) and the difference in loudness between the two (the interaural level difference, ILD) \citep{rayleigh1907perception}. Though this calculation would be an interesting machine learning application, it doesn't go directly to our reinforcement learning problem, so we apply a well-known formula to calculate it directly. A second problem for sound localization is that ITD and ILD cannot effectively distinguish a sound coming from a certain azimuth in front of the head from one behind it \citep{blauert1997spatial}.
+Though these topics far exceed the scope of this paper, we seek to undertake a practical exploration of the use of reinforcement learning methods, focusing specifically on the head orientation problem in a simulated environment. There are two tightly coupled components to this problem: learning where a sound is, called sound localization, and learning how to orient the head toward the sound. Consider that two ears get sound signals and are able to piece that together to identify a location. How does that work? One initial part includes calculating the length of time elapsed between the same sound hitting two ears (the interaural time difference, ITD) and the difference in loudness between the two (the interaural level difference, ILD) \citep{rayleigh1907perception}. Though this calculation would be an interesting machine learning application, it doesn't go directly to our reinforcement learning problem, so we measure both cues with standard signal-processing methods \citep{knapp1976generalized} from sound simulated in rooms. A second problem for sound localization is that ITD and ILD cannot effectively distinguish a sound coming from a certain azimuth in front of the head from one behind it \citep{blauert1997spatial}.
 
 In this paper, we seek to focus on the motion of the head, which is necessary for two things. First, moving the head should allow it to resolve whether a particular sound is coming from in front or behind it \citep{wallach1940headmovement}. Second, moving the head is necessary to orient the head toward the sound. We believe learning to do so is well suited for reinforcement learning techniques. We will demonstrate that reinforcement learning provides a practical and effective methodology, explore and optimize it, contextualize our work based on other existing research, and discuss interesting topics for future exploration.
 
@@ -85,10 +85,6 @@ Directions are measured in the horizontal plane, counter-clockwise, so positive 
   E_{R} = \sum_{n=n_0}^{n_0+N-1} x_{R}[n]^2
   \label{eq:ild}
 \end{equation}
-
-\subsection{Tasks}
-
-Subsections are useful for breaking down the problem into sub-parts. For example, you could break down the tasks for your project and list them one by one. 
 
 \subsection{Environment}
 
@@ -152,7 +148,7 @@ A reading is a pair of numbers, an ITD and an ILD. For each reading, the environ
 
 \subsubsection{Reward}
 
-Every action, including declare, earns a reward of $-1$. Declaring also earns a reward that falls linearly from 1000 when facing the source to 0 when facing directly away:
+Every action, including declare, earns a reward of $-1$. Declaring also earns a reward that falls linearly from 1000 when facing the source to 0 when facing directly away, so the declare action's total reward is
 \begin{equation}
   r_{\text{declare}} = 1000 \left(1 - \frac{\Delta\theta}{\pi}\right) - 1,
   \label{eq:declare-reward}
