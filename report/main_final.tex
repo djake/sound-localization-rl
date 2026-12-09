@@ -88,14 +88,18 @@ Directions are measured in the horizontal plane, counter-clockwise, so positive 
 
 \subsection{Tasks}
 
-% TODO (Jake): prose. From the template, so it stays. The proposal's Tasks (main_proposal.tex)
-% listed six areas of work: simulation environment, agents, test harness, experiments, physical
-% heads, writeup. One option: the same areas as built, e.g. the room tables (pyroomacoustics +
-% KEMAR), the environment, the Sarsa agent, the harness (seeded runs, validation, checkpoints,
-% test), the analysis (figures and tables from the run summaries), and which proposal items were
-% left out (other algorithms, hand-written rules, moving sources, physical heads).
+We broke the work into five tasks, each building on the ones before it.
+
+\begin{enumerate}
+  \item \textbf{Room tables.} Simulate the rooms with the KEMAR head and store the ITD and ILD readings for every heading and source direction (Section~\ref{sec:environment}).
+  \item \textbf{Environment.} Episodes, actions, readings with internal noise, and reward, built on the tables.
+  \item \textbf{Agent.} Tabular Sarsa, with a state the agent builds from its own readings and actions (Section~\ref{sec:agent}).
+  \item \textbf{Harness.} Seeded training runs with periodic validation, the choice of each run's best checkpoint, and testing in each room.
+  \item \textbf{Experiment and analysis.} Four settings of the agent, 30 runs each (Section~\ref{sec:experimental-setup}), and the figures and tables built from their results.
+\end{enumerate}
 
 \subsection{Environment}
+\label{sec:environment}
 
 The environment simulates a head in a room with one sound source. It keeps the room, the head's heading and the source's direction to itself, and gives the agent only readings and rewards.
 
@@ -167,6 +171,7 @@ where $\Delta\theta \in [0, \pi]$ is the angle between the source and the declar
 The declaration reward is large next to the cost of an action so that an extra reading can pay for itself. At 1000, one action costs as much as 0.18$^\circ$ of declaration error. At 100, the value in our proposal, one action cost as much as 1.8$^\circ$, and in our pilots an extra reading never improved the return.
 
 \subsection{Agent}
+\label{sec:agent}
 
 Our agent learns with tabular Sarsa \citep[Section~6.4]{sutton1998reinforcement}.
 
@@ -228,6 +233,7 @@ Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
 \end{algorithm}
 
 \subsection{Experimental Setup}
+\label{sec:experimental-setup}
 
 Our experiment trains the agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. Every value is listed in \texttt{soundloc/experiments/e1.py}.
 
