@@ -154,7 +154,7 @@ The agent has four actions: turn left by 9$^\circ$, turn right by 9$^\circ$, lis
 
 \subsubsection{Readings}
 
-A reading is a pair of numbers, an ITD and an ILD. For each reading, the environment picks one of the 200 stored readings for the current room, heading and source direction at random, and adds independent Gaussian noise to each cue, with a standard deviation of 80\,$\mu$s for the ITD and 2.0\,dB for the ILD. This internal noise stands for the listener's own measurement error. Without it, the stored readings for one heading differ by only 1--2\,$\mu$s of ITD, so a second reading at the same heading would add almost nothing. With it, a single reading can fall in the wrong bin, and each extra reading at the same heading makes the mean more reliable, so listening can be worth its cost.
+A reading is a pair of numbers, an ITD and an ILD. For each reading, the environment picks one of the 200 stored readings for the current room, heading and source direction at random, and adds independent Gaussian noise to each cue, with a standard deviation of 80\,$\mu$s for the ITD and 2.0\,dB for the ILD. This internal noise stands for the listener's own measurement error. Without it, the stored readings for one heading differ by only 1--2\,$\mu$s of ITD, so a second reading at the same heading would add almost nothing. With it, a single reading can be misleading, and each extra reading at the same heading makes the mean more reliable, so listening can be worth its cost.
 
 \subsubsection{Reward}
 
