@@ -30,7 +30,7 @@ Head orientation is an important consideration in robotics \citep{ledder2025audi
 % sound and hears its echoes), while our head only listens to a sound that is already there.
 Finally, there may be robot applications where sound is a primary instrument for exploration, such as in a low light environment. Echolocation has independently evolved in species ranging from dolphins to bats, and sound-based approaches may directly aid a robot's ability to develop a physical model of its environment.
 
-Though these topics far exceed the scope of this paper, we seek to undertake a practical exploration of the use of reinforcement learning methods, focusing specifically on the head orientation problem in a simulated environment. There are two tightly coupled components to this problem: learning where a sound is, called sound localization, and learning how to orient the head toward the sound. Consider that two ears get sound signals and are able to piece that together to identify a location. How does that work? One initial part includes calculating the length of time elapsed between the same sound hitting two ears (the interaural time difference, ITD) and the difference in loudness between the two (the interaural level difference, ILD) \citep{rayleigh1907perception}. Though this calculation would be an interesting machine learning application, it doesn't go directly to our reinforcement learning problem, so we apply a well-known formula to calculate it directly. A second problem for sound localization is that ITD and ILD cannot effectively distinguish a sound coming from a certain azimuth in front of the head from one behind it \citep{blauert1997spatial}.
+Though these topics far exceed the scope of this paper, we seek to undertake a practical exploration of the use of reinforcement learning methods, focusing specifically on the head orientation problem in a simulated environment. There are two tightly coupled components to this problem: learning where a sound is, called sound localization, and learning how to orient the head toward the sound. Consider that two ears get sound signals and are able to piece that together to identify a location. How does that work? One initial part includes calculating the length of time elapsed between the same sound hitting two ears (the interaural time difference, ITD) and the difference in loudness between the two (the interaural level difference, ILD) \citep{rayleigh1907perception}. Though this calculation would be an interesting machine learning application, it doesn't go directly to our reinforcement learning problem, so we measure both cues with standard signal-processing methods \citep{knapp1976generalized} from sound simulated in rooms. A second problem for sound localization is that ITD and ILD cannot effectively distinguish a sound coming from a certain azimuth in front of the head from one behind it \citep{blauert1997spatial}.
 
 In this paper, we seek to focus on the motion of the head, which is necessary for two things. First, moving the head should allow it to resolve whether a particular sound is coming from in front or behind it \citep{wallach1940headmovement}. Second, moving the head is necessary to orient the head toward the sound. We believe learning to do so is well suited for reinforcement learning techniques. We will demonstrate that reinforcement learning provides a practical and effective methodology, explore and optimize it, contextualize our work based on other existing research, and discuss interesting topics for future exploration.
 
@@ -67,16 +67,12 @@ The broad goal of our experiment is to train an agent to orient itself toward a 
 
 Directions are measured in the horizontal plane, counter-clockwise, so positive directions are to the left. Both cues are positive when the source is on the left.
 
-% ITD. t_L and t_R: when the sound reaches the left and right ear. Positive when the source is on
-% the left, because the sound then reaches the left ear first.
 \begin{equation}
   \mathrm{ITD} = t_R - t_L
   \label{eq:itd}
 \end{equation}
+where $t_L$ and $t_R$ are the times at which the sound reaches the left and right ear. A source on the left reaches the left ear first, so its ITD is positive.
 
-% ILD. x_L[n], x_R[n]: the signals at the two ears; n_0: the onset of the sound (step 1 of
-% Algorithm~\ref{alg:gcc-phat}); N: the 50 ms window, 2400 samples at 48 kHz. Positive when the
-% left ear is louder, i.e. when the source is on the left.
 \begin{equation}
   \mathrm{ILD} = 10 \log_{10} \frac{E_L}{E_R},
   \qquad
@@ -85,12 +81,22 @@ Directions are measured in the horizontal plane, counter-clockwise, so positive 
   E_{R} = \sum_{n=n_0}^{n_0+N-1} x_{R}[n]^2
   \label{eq:ild}
 \end{equation}
+where $x_L[n]$ and $x_R[n]$ are the signals at the left and right ear, sampled at 48\,kHz; $n_0$ is the onset, the sample at which the sound arrives (step~1 of Algorithm~\ref{alg:gcc-phat}); and $N = 2400$ samples is the 50\,ms window. $E_L$ and $E_R$ are the energies at the two ears over that window, so the ILD is positive when the left ear is louder, as it is for a source on the left.
 
 \subsection{Tasks}
 
-Subsections are useful for breaking down the problem into sub-parts. For example, you could break down the tasks for your project and list them one by one. 
+We broke the work into five tasks, each building on the ones before it.
+
+\begin{enumerate}
+  \item \textbf{Room tables.} Simulate the rooms with the KEMAR head and store the ITD and ILD readings for every heading and source direction (Section~\ref{sec:environment}).
+  \item \textbf{Environment.} Episodes, actions, readings with internal noise, and reward, built on the tables.
+  \item \textbf{Agent.} Tabular Sarsa, with a state the agent builds from its own readings and actions (Section~\ref{sec:agent}).
+  \item \textbf{Harness.} Seeded training runs with periodic validation, the choice of each run's best checkpoint, and testing in each room.
+  \item \textbf{Experiment and analysis.} Four settings of the agent, 30 runs each (Section~\ref{sec:experimental-setup}), and the figures and tables built from their results.
+\end{enumerate}
 
 \subsection{Environment}
+\label{sec:environment}
 
 The environment simulates a head in a room with one sound source. It keeps the room, the head's heading and the source's direction to itself, and gives the agent only readings and rewards.
 
@@ -102,7 +108,7 @@ The environment state includes factors not observable to the agent, which contri
 
 To build the table, we use pyroomacoustics \citep{scheibler2018pyroomacoustics} to create an audio transformation vector, the room impulse response, for each ``ear'', for each head orientation and each source location in the room. We convolve that with our source audio (white noise) to produce left and right ear signals, which are vectors of pressure sampled at 48 kHz for 100 ms. From those vectors, starting at the onset of noise to the ear, we feed 5 ms into a GCC-PHAT algorithm \citep{knapp1976generalized} to produce ITD, and 50 ms to calculate ILD directly. We do this with 200 different variations of white noise, with each result stored in the table to provide varying training and testing conditions.
 
-Every room is 6 $\times$ 5 $\times$ 3\,m, with the head at (2.6, 2.2, 1.2)\,m, slightly off center so that echoes from opposite walls do not arrive symmetrically, and the source 1.75\,m from the head at ear height. The rooms differ only in their surface materials. The ears are those of the MIT KEMAR dummy head \citep{gardner1995kemar}: its measured left and right ear responses are applied to every arrival of the sound, direct and reflected, and turn with the head.
+Every room is 6 $\times$ 5 $\times$ 3\,m, with the head at (2.6, 2.2, 1.2)\,m, slightly off center so that echoes from opposite walls do not arrive symmetrically, and the source 1.75\,m from the head at ear height. The rooms differ only in their surface materials, which set how much of the sound each reflection absorbs, and so how long echoes last. We describe each room by its reverberation time, RT60: the time the sound in the room takes to fall by 60\,dB after the source stops. We measure it from each room's simulated responses, as the mean over the octave bands from 500\,Hz to 4\,kHz. The four rooms range from 0.19\,s (T1) to 0.72\,s (T4) (Table~\ref{tab:rooms}). The ears are those of the MIT KEMAR dummy head \citep{gardner1995kemar}: its measured left and right ear responses are applied to every arrival of the sound, direct and reflected, and turn with the head.
 
 Algorithm~\ref{alg:gcc-phat} shows how each stored ITD reading is measured from the signals at the two ears. The ILD is Equation~\ref{eq:ild}, over the 50\,ms from the same onset.
 
@@ -148,11 +154,11 @@ The agent has four actions: turn left by 9$^\circ$, turn right by 9$^\circ$, lis
 
 \subsubsection{Readings}
 
-A reading is a pair of numbers, an ITD and an ILD. For each reading, the environment picks one of the 200 stored readings for the current room, heading and source direction at random, and adds independent Gaussian noise to each cue, with a standard deviation of 80\,$\mu$s for the ITD and 2.0\,dB for the ILD. This internal noise stands for the listener's own measurement error. Without it, the stored readings for one heading differ by only 1--2\,$\mu$s of ITD, so a second reading at the same heading would add almost nothing. With it, a single reading can fall in the wrong bin, and each extra reading at the same heading makes the mean more reliable, so listening can be worth its cost.
+A reading is a pair of numbers, an ITD and an ILD. For each reading, the environment picks one of the 200 stored readings for the current room, heading and source direction at random, and adds independent Gaussian noise to each cue, with a standard deviation of 80\,$\mu$s for the ITD and 2.0\,dB for the ILD. This internal noise stands for the listener's own measurement error. Without it, the stored readings for one heading differ by only 1--2\,$\mu$s of ITD, so a second reading at the same heading would add almost nothing. With it, a single reading can be misleading, and each extra reading at the same heading makes the mean more reliable, so listening can be worth its cost.
 
 \subsubsection{Reward}
 
-Every action, including declare, earns a reward of $-1$. Declaring also earns a reward that falls linearly from 1000 when facing the source to 0 when facing directly away:
+Every action, including declare, earns a reward of $-1$. Declaring also earns a reward that falls linearly from 1000 when facing the source to 0 when facing directly away, so the declare action's total reward is
 \begin{equation}
   r_{\text{declare}} = 1000 \left(1 - \frac{\Delta\theta}{\pi}\right) - 1,
   \label{eq:declare-reward}
@@ -162,6 +168,7 @@ where $\Delta\theta \in [0, \pi]$ is the angle between the source and the declar
 The declaration reward is large next to the cost of an action so that an extra reading can pay for itself. At 1000, one action costs as much as 0.18$^\circ$ of declaration error. At 100, the value in our proposal, one action cost as much as 1.8$^\circ$, and in our pilots an extra reading never improved the return.
 
 \subsection{Agent}
+\label{sec:agent}
 
 Our agent learns with tabular Sarsa \citep[Section~6.4]{sutton1998reinforcement}.
 
@@ -223,6 +230,7 @@ Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
 \end{algorithm}
 
 \subsection{Experimental Setup}
+\label{sec:experimental-setup}
 
 Our experiment trains the agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. Every value is listed in \texttt{soundloc/experiments/e1.py}.
 
@@ -249,8 +257,6 @@ A description of how you evaluated or demonstrated your solution.\footnote{a vid
 
 \subsection{Learning}
 
-% TODO (Jake): prose.
-
 Figure~\ref{fig:learning-curves} shows the learning curves for the four settings.
 
 \begin{figure}[htbp]
@@ -260,9 +266,9 @@ Figure~\ref{fig:learning-curves} shows the learning curves for the four settings
 \label{fig:learning-curves}
 \end{figure}
 
-\subsection{Test Performance}
+Before training, every validation episode times out: every Q-value starts equal, so the greedy policy repeats the same action and never declares. All four settings then learn. With $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, median validation completion reaches 74.5\% by 100{,}000 episodes and stays between 76\% and 78\% from 150{,}000 episodes on. The other settings learn more slowly. The two with $\alpha_0 = 0.1$ are still improving after the learning and exploration rates stop falling at 200{,}000 episodes, and level off only from about 300{,}000 episodes. Early in training, $\alpha_0 = 0.1$ with $\varepsilon_0 = 0.3$ declares quickly and in the wrong place: at 50{,}000 episodes it completes 6\% of validation episodes, with 1.2 times the oracle's actions. By the end of training, every setting takes between 1.4 and 1.6 times the oracle's actions.
 
-% TODO (Jake): prose.
+\subsection{Test Performance}
 
 Table~\ref{tab:settings} summarizes each setting on the test episodes.
 
@@ -291,9 +297,13 @@ Table~\ref{tab:failed-runs} lists the runs that failed.
 \label{tab:failed-runs}
 \end{table}
 
-\subsection{Performance by Room}
+On the test episodes (Table~\ref{tab:settings}), median completion ranges from 73.6\% to 77.7\% across the four settings, and the agent takes 1.41 to 1.56 times the oracle's actions, including 3.6 to 4.6 listens per episode. Timeouts are rare, with a median below 0.1\% for every setting, and no run failed (Table~\ref{tab:failed-runs}). The setting with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$ completes the most episodes. The one with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.3$ takes the fewest actions, but completes fewer.
 
-% TODO (Jake): prose.
+The differences between settings are small next to the differences between runs of one setting: within every setting, completion varies by at least 13 points from the worst run to the best. Neither rate has a consistent effect on its own (Figure~\ref{fig:learning-rate-and-exploration}): a smaller starting learning rate completes more at $\varepsilon_0 = 0.1$ (77.7\% against 73.6\%) but not at $\varepsilon_0 = 0.3$ (75.0\% against 76.0\%).
+
+Since timeouts are rare, almost all of the gap to the oracle's completion is declarations at the wrong heading, and these are close to the source: the median mean angular error at declaration is 2.6--3.1$^\circ$, about a third of one 9$^\circ$ heading. The mean return is 965--968 against the oracle's 989, 98\% of the oracle's return, although the agent completes only about three quarters of episodes. The reward accounts for the difference: declaring one heading off loses only 50 of 1000 points, so policies that complete 74\% and 78\% of episodes earn almost the same return. Since each run's best checkpoint and the setting shown alone are chosen by return, they are chosen by a measure that barely separates them.
+
+\subsection{Performance by Room}
 
 Figure~\ref{fig:rooms} shows the test results in each room.
 
@@ -304,9 +314,9 @@ Figure~\ref{fig:rooms} shows the test results in each room.
 \label{fig:rooms}
 \end{figure}
 
-\subsection{Starting Direction}
+In every setting, completion falls as RT60 rises, by 5 to 6 points from T1 to T4: for $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, from 80.7\% in T1 to 75.3\% in T4. Actions relative to the oracle do not change with the room: within each setting they differ by less than 0.01 between rooms. The agent takes as many actions in the echoiest room as in the driest, but its declarations are less accurate where echoes last longer, which is also where the ILD is smallest (Table~\ref{tab:rooms} and Figure~\ref{fig:ild-by-room}). Its state does not identify the room.
 
-% TODO (Jake): prose.
+\subsection{Starting Direction}
 
 Figure~\ref{fig:completion-by-direction} shows test completion by the source's starting direction for the setting with the highest median validation return ($\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$).
 
@@ -317,9 +327,9 @@ Figure~\ref{fig:completion-by-direction} shows test completion by the source's s
 \label{fig:completion-by-direction}
 \end{figure}
 
-\subsection{Example Episodes}
+Completion is similar from every starting direction, mostly between 75\% and 80\%. A source near directly behind costs the agent little: completion is 78\% for starts within 18$^\circ$ of straight ahead and 75\% for starts within 18$^\circ$ of directly behind (medians over runs). In both regions, the agent turns at least once before declaring in essentially every episode, even when it starts facing the source. Starting exactly facing the source gives one of the lowest completions (70.5\%), and starting one heading to either side the highest (83\%).
 
-% TODO (Jake): prose.
+\subsection{Example Episodes}
 
 Figure~\ref{fig:example-episodes} shows three test episodes that start with the source near directly behind.
 
@@ -330,9 +340,13 @@ Figure~\ref{fig:example-episodes} shows three test episodes that start with the 
 \label{fig:example-episodes}
 \end{figure}
 
+In all three, the agent turns the short way round to the source, listens a few times when it faces it, and declares facing the source exactly. In episodes 18 and 19, which start 162$^\circ$ and 171$^\circ$ to the left, it turns left almost from the first step and declares after 24 and 25 actions, where the oracle needs 19 and 20. Episode 20 starts with the source directly behind, where either way round is equally short. The agent listens three times, turns left once and back, then turns right the rest of the way, stopping twice to listen. Facing the source, it turns one heading away and back before declaring, after 41 actions against the oracle's 21. The ITD readings show the internal noise: consecutive readings often differ by more than the 86\,$\mu$s that one turn changes the ITD near straight ahead.
+
 \subsection{Discussion}
 
-% TODO (Jake): prose.
+Every setting learns to find the source in about three quarters of the test episodes, with about one and a half times the oracle's actions and almost no timeouts. The agent handles the front-back ambiguity by turning, so a source behind it costs little. What separates it from the oracle is the last step: most of the gap is declarations next to the source rather than at it, and they increase with reverberation.
+
+Several parts of the design may contribute, and we have not tested which. The agent's center ITD bin is $\pm 40\,\mu$s, half the standard deviation of the internal noise, so a mean of a few readings at a heading one step off can still read as centered. Its state counts at most three listens. And the reward charges a declaration one heading off only 50 points, so the return it maximizes barely separates exact declarations from near ones. The choice of starting rates matters less than the variation between runs, and the settings with the larger starting learning rate were still improving late in training.
 
 % for proposal
 %\section{Experiments and Evaluation}
