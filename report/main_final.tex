@@ -67,16 +67,12 @@ The broad goal of our experiment is to train an agent to orient itself toward a 
 
 Directions are measured in the horizontal plane, counter-clockwise, so positive directions are to the left. Both cues are positive when the source is on the left.
 
-% ITD. t_L and t_R: when the sound reaches the left and right ear. Positive when the source is on
-% the left, because the sound then reaches the left ear first.
 \begin{equation}
   \mathrm{ITD} = t_R - t_L
   \label{eq:itd}
 \end{equation}
+where $t_L$ and $t_R$ are the times at which the sound reaches the left and right ear. A source on the left reaches the left ear first, so its ITD is positive.
 
-% ILD. x_L[n], x_R[n]: the signals at the two ears; n_0: the onset of the sound (step 1 of
-% Algorithm~\ref{alg:gcc-phat}); N: the 50 ms window, 2400 samples at 48 kHz. Positive when the
-% left ear is louder, i.e. when the source is on the left.
 \begin{equation}
   \mathrm{ILD} = 10 \log_{10} \frac{E_L}{E_R},
   \qquad
@@ -85,6 +81,7 @@ Directions are measured in the horizontal plane, counter-clockwise, so positive 
   E_{R} = \sum_{n=n_0}^{n_0+N-1} x_{R}[n]^2
   \label{eq:ild}
 \end{equation}
+where $x_L[n]$ and $x_R[n]$ are the signals at the left and right ear, sampled at 48\,kHz; $n_0$ is the onset, the sample at which the sound arrives (step~1 of Algorithm~\ref{alg:gcc-phat}); and $N = 2400$ samples is the 50\,ms window. $E_L$ and $E_R$ are the energies at the two ears over that window, so the ILD is positive when the left ear is louder, as it is for a source on the left.
 
 \subsection{Tasks}
 
