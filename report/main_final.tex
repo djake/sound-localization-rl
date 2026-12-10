@@ -257,8 +257,6 @@ A description of how you evaluated or demonstrated your solution.\footnote{a vid
 
 \subsection{Learning}
 
-% TODO (Jake): prose.
-
 Figure~\ref{fig:learning-curves} shows the learning curves for the four settings.
 
 \begin{figure}[htbp]
@@ -268,9 +266,9 @@ Figure~\ref{fig:learning-curves} shows the learning curves for the four settings
 \label{fig:learning-curves}
 \end{figure}
 
-\subsection{Test Performance}
+Before training, every validation episode times out: every Q-value starts equal, so the greedy policy repeats the same action and never declares. All four settings then learn. With $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, median validation completion reaches 74.5\% by 100{,}000 episodes and stays between 76\% and 78\% from 150{,}000 episodes on. The other settings learn more slowly. The two with $\alpha_0 = 0.1$ are still improving after the learning and exploration rates stop falling at 200{,}000 episodes, and level off only from about 300{,}000 episodes. Early in training, $\alpha_0 = 0.1$ with $\varepsilon_0 = 0.3$ declares quickly and in the wrong place: at 50{,}000 episodes it completes 6\% of validation episodes, with 1.2 times the oracle's actions. By the end of training, every setting takes between 1.4 and 1.6 times the oracle's actions.
 
-% TODO (Jake): prose.
+\subsection{Test Performance}
 
 Table~\ref{tab:settings} summarizes each setting on the test episodes.
 
@@ -299,9 +297,13 @@ Table~\ref{tab:failed-runs} lists the runs that failed.
 \label{tab:failed-runs}
 \end{table}
 
-\subsection{Performance by Room}
+On the test episodes (Table~\ref{tab:settings}), median completion ranges from 73.6\% to 77.7\% across the four settings, and the agent takes 1.41 to 1.56 times the oracle's actions, including 3.6 to 4.6 listens per episode. Timeouts are rare, with a median below 0.1\% for every setting, and no run failed (Table~\ref{tab:failed-runs}). The setting with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$ completes the most episodes. The one with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.3$ takes the fewest actions, but completes fewer.
 
-% TODO (Jake): prose.
+The differences between settings are small next to the differences between runs of one setting: within every setting, completion varies by at least 13 points from the worst run to the best. Neither rate has a consistent effect on its own (Figure~\ref{fig:learning-rate-and-exploration}): a smaller starting learning rate completes more at $\varepsilon_0 = 0.1$ (77.7\% against 73.6\%) but not at $\varepsilon_0 = 0.3$ (75.0\% against 76.0\%).
+
+Since timeouts are rare, almost all of the gap to the oracle's completion is declarations at the wrong heading, and these are close to the source: the median mean angular error at declaration is 2.6--3.1$^\circ$, about a third of one 9$^\circ$ heading. The mean return is 965--968 against the oracle's 989, 98\% of the oracle's return, although the agent completes only about three quarters of episodes. The reward accounts for the difference: declaring one heading off loses only 50 of 1000 points, so policies that complete 74\% and 78\% of episodes earn almost the same return. Since each run's best checkpoint and the setting shown alone are chosen by return, they are chosen by a measure that barely separates them.
+
+\subsection{Performance by Room}
 
 Figure~\ref{fig:rooms} shows the test results in each room.
 
@@ -312,9 +314,9 @@ Figure~\ref{fig:rooms} shows the test results in each room.
 \label{fig:rooms}
 \end{figure}
 
-\subsection{Starting Direction}
+In every setting, completion falls as RT60 rises, by 5 to 6 points from T1 to T4: for $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, from 80.7\% in T1 to 75.3\% in T4. Actions relative to the oracle do not change with the room: within each setting they differ by less than 0.01 between rooms. The agent takes as many actions in the echoiest room as in the driest, but its declarations are less accurate where echoes last longer, which is also where the ILD is smallest (Table~\ref{tab:rooms} and Figure~\ref{fig:ild-by-room}). Its state does not identify the room.
 
-% TODO (Jake): prose.
+\subsection{Starting Direction}
 
 Figure~\ref{fig:completion-by-direction} shows test completion by the source's starting direction for the setting with the highest median validation return ($\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$).
 
@@ -325,9 +327,9 @@ Figure~\ref{fig:completion-by-direction} shows test completion by the source's s
 \label{fig:completion-by-direction}
 \end{figure}
 
-\subsection{Example Episodes}
+Completion is similar from every starting direction, mostly between 75\% and 80\%. A source near directly behind costs the agent little: completion is 78\% for starts within 18$^\circ$ of straight ahead and 75\% for starts within 18$^\circ$ of directly behind (medians over runs). In both regions, the agent turns at least once before declaring in essentially every episode, even when it starts facing the source. Starting exactly facing the source gives one of the lowest completions (70.5\%), and starting one heading to either side the highest (83\%).
 
-% TODO (Jake): prose.
+\subsection{Example Episodes}
 
 Figure~\ref{fig:example-episodes} shows three test episodes that start with the source near directly behind.
 
@@ -338,9 +340,13 @@ Figure~\ref{fig:example-episodes} shows three test episodes that start with the 
 \label{fig:example-episodes}
 \end{figure}
 
+In all three, the agent turns the short way round to the source, listens a few times when it faces it, and declares facing the source exactly. In episodes 18 and 19, which start 162$^\circ$ and 171$^\circ$ to the left, it turns left almost from the first step and declares after 24 and 25 actions, where the oracle needs 19 and 20. Episode 20 starts with the source directly behind, where either way round is equally short. The agent listens three times, turns left once and back, then turns right the rest of the way, stopping twice to listen. Facing the source, it turns one heading away and back before declaring, after 41 actions against the oracle's 21. The ITD readings show the internal noise: consecutive readings often differ by more than the 86\,$\mu$s that one turn changes the ITD near straight ahead.
+
 \subsection{Discussion}
 
-% TODO (Jake): prose.
+Every setting learns to find the source in about three quarters of the test episodes, with about one and a half times the oracle's actions and almost no timeouts. The agent handles the front-back ambiguity by turning, so a source behind it costs little. What separates it from the oracle is the last step: most of the gap is declarations next to the source rather than at it, and they increase with reverberation.
+
+Several parts of the design may contribute, and we have not tested which. The agent's center ITD bin is $\pm 40\,\mu$s, half the standard deviation of the internal noise, so a mean of a few readings at a heading one step off can still read as centered. Its state counts at most three listens. And the reward charges a declaration one heading off only 50 points, so the return it maximizes barely separates exact declarations from near ones. The choice of starting rates matters less than the variation between runs, and the settings with the larger starting learning rate were still improving late in training.
 
 % for proposal
 %\section{Experiments and Evaluation}
