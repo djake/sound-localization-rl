@@ -1,6 +1,6 @@
 # DQN compute spike: how much computing would adding a DQN take?
 
-**Date:** 2026-12-12 · **Status:** throwaway spike. Inputs for the team to weigh, not decisions. Part 1 (speed) is done; part 2 (learning test) waits for a team decision.
+**Date:** 2026-12-12 · **Status:** throwaway spike. Inputs for the team to weigh, not decisions. Part 1 (speed) is done, and repeated on a second machine. Part 2 (learning test) is done: **the untuned DQN does not learn our task** (see [part 2](#part-2-learning-test-the-untuned-dqn-does-not-learn)). Part 1's costs assume a DQN that learns, so read them as "what it costs once it works."
 
 ## So what (plain language)
 
@@ -18,7 +18,7 @@
 - **Training:** a replay buffer of 100,000 steps, minibatches of 64, and a target network copied every 2,000 steps. Rewards are divided by 1000, and γ = 1.
 - **Exploration:** ε falls from 1.0 to 0.05 over 200,000 episodes.
 
-The settings are standard and untuned. That doesn't matter for speed.
+The settings are untuned and mostly standard. That doesn't matter for speed. One of them isn't standard: γ = 1. Mnih et al. use 0.99, and part 2 points to γ = 1 as the likely reason this DQN fails to learn.
 
 **Checks** ([`check.py`](check.py), all pass):
 - Backprop matches finite differences (worst relative error 5e-10).
@@ -63,6 +63,77 @@ Wall times assume each process runs at half its solo speed on 8 workers. That is
 - **PyTorch speed.** Only numpy was timed. For a network this small, per-call overhead dominates, and PyTorch on a CPU is unlikely to be faster.
 - **A quiet machine.** The machine was busy during the test (load average about 12, with other apps running), so these speeds are conservative.
 
-## Part 2 (not run yet): learning test
+## Part 1b: speed on a second machine
 
-This waits for a team decision. The proposal is to train DQN runs on E1's validation episodes and record completion and actions relative to the oracle every 10,000 episodes. That shows how many episodes DQN needs to level off, and roughly how close it gets to SARSA.
+The same speed test on a second, faster machine with 12 workers ([`results/machine_2/`](results/machine_2/)). The laptop results above are unchanged.
+
+- **Same work, faster.** DQN trains about 1.7× faster than on the laptop, and SARSA about 2.2× faster. SARSA's calibration run took the same 6,635,984 steps, so the setup reproduces.
+- **Measured slowdown with 12 DQN processes at once: 1.89×** (10,636 → 5,627 steps/s each). [`project_cost.py`](project_cost.py) now uses this measured slowdown instead of the assumed 2×.
+- **The projection held up.** In part 2, with 12 runs at once, each version trained within 25% of its projected speed: the two "every 4 steps" versions about 10% slower, the two "every step" versions 13–25% faster.
+
+| Agent | Training steps/s | Greedy steps/s |
+|---|---|---|
+| SARSA | 323,926 | 378,164 |
+| DQN 2×64, update every step | 10,636 | 171,090 |
+| DQN 2×64, update every 4 steps | 36,119 | 171,420 |
+| DQN 2×128, update every step | 6,413 | 160,205 |
+| DQN 2×128, update every 4 steps | 23,229 | 159,132 |
+
+Cost at E1's budget on this machine, for a DQN that learns ([`results/machine_2/projection.md`](results/machine_2/projection.md)):
+
+| Agent | One run, alone | Wall time on 12 workers: 30 runs | 4 settings × 30 runs |
+|---|---|---|---|
+| SARSA (E1) | 0.5 min | under 0.1 h | 0.1 h |
+| **DQN 2×64, every 4 steps** | **3.3 min** | **0.3 h** | **1.1 h** |
+| DQN 2×128, every step | 17.5 min | 1.7 h | 5.5 h |
+
+## Part 2: learning test: the untuned DQN does not learn
+
+### So what (plain language)
+
+- **No DQN version learned anything.** Across all 4 versions × 3 runs × 400,000 episodes, the trained agent never once finished an episode correctly. At every check after training started, it timed out on all 1,120 validation episodes: it kept turning and listening and never declared. SARSA, on the same episodes, completes about 77% and levels off by about 70,000 episodes.
+- **So this test can't say how many episodes DQN needs, or how close it gets to SARSA.** Those were its two questions, and they stay open.
+- **The cause looks specific and fixable, but fixing it is tuning,** which the handoff says to leave to a team decision. The network's value estimates blew up: it rates "keep going" at about 187,000 when no action in this task can earn more than 1. The likely culprit is γ = 1 (no discounting). With γ = 1, nothing stops overestimates from feeding on themselves. Standard DQN uses γ = 0.99.
+- **Computing time is still not the obstacle.** Even these failed runs, which ran 45% more steps than SARSA's because every episode dragged on to the timeout, took 9–38 minutes each with 12 running at once. A round of 3 runs of the cheapest version takes about 10 minutes on this machine.
+
+### What was run
+
+[`learning_test.py`](learning_test.py) ran the four versions from the handoff, with 3 runs each (seeds 0–2), all 12 at once with one BLAS thread each.
+- **Settings:** otherwise `speed_test.dqn_settings`, unchanged.
+- **Environment and budget:** E1's environment and E1's 400,000 training episodes.
+- **Validation:** E1's 1,120 validation episodes, before training and then every 10,000 episodes.
+- **Metrics:** computed by the project's own harness code (`write_episode_logs` + `compute_metrics`), so they mean what they mean for SARSA.
+
+The curves are in [`results/learning/<version>/run_NN.json`](results/learning/), and [`analyze.py`](analyze.py) draws the figure and table.
+
+![Learning curves](results/learning/learning_curves.png)
+
+| Agent | Runs | Best completion after training starts | Actions ÷ oracle at best | Final completion (360k–400k) | Episodes to 95% of final | Wall time per run (min) |
+|---|---|---|---|---|---|---|
+| SARSA, E1 α0 0.01, ε0 0.1 | 30 | 0.794 [0.741–0.847] | 1.57 [1.41–2.28] | 0.772 [0.689–0.831] | 70,000 [20,000–130,000] | 2 [1–3]* |
+| DQN 2×64, every 4 | 3 | 0.000 | 4.55 (all timeouts) | 0.000 | — | 9 |
+| DQN 2×64, every step | 3 | 0.000 | 4.55 (all timeouts) | 0.000 | — | 26 |
+| DQN 2×128, every 4 | 3 | 0.000 | 4.55 (all timeouts) | 0.000 | — | 15 |
+| DQN 2×128, every step | 3 | 0.000 | 4.55 (all timeouts) | 0.000 | — | 38 |
+
+Each cell gives the median across runs, with the range in brackets. Every DQN run gave the same value, so their ranges are left out. \*SARSA's wall times come from E1's own runs on the laptop and include the test passes. DQN's are on the second machine with 12 runs at once, and include validation but no test passes. Before training, an untrained network declares now and then by luck (about 2% completion). That pass is left out of "best."
+
+### Why it fails
+
+[`diagnose.py`](diagnose.py) retrains one run exactly (2×64, every 4, seed 0) and reads the network's values at the start of each validation episode ([`results/learning/diagnosis_h64_every4_run_00.json`](results/learning/diagnosis_h64_every4_run_00.json)). On the network's scale, rewards are divided by 1000: declaring while facing the source earns 0.999, and each action costs 0.001.
+
+- **The estimates are far too high.** The network values turning or listening at about 187,000, but the most any episode can earn is 0.999.
+- **Declaring is undervalued.** The network values declaring at about −3, but declaring always earns between −0.001 and 0.999.
+- **So the greedy agent never declares**, even when it already faces the source. It earns −0.05 on every episode: 50 actions, then a timeout.
+- **The blow-up starts early.** By 2,000 training episodes, "keep going" is already valued at about 3, above anything reachable.
+
+This is a known DQN failure, overestimation that compounds through bootstrapping. Discounting (γ < 1) normally caps it, because each step shrinks the estimate a little. With γ = 1, nothing caps it.
+
+Two things make it worse here:
+- **The agent has no clock.** It can't see how many actions it has used, so it can't learn that the timeout is coming.
+- **Its future states look like its present ones.** Listening again leads to a state much like the current one, so an overestimate of "listen" feeds straight back into itself.
+
+### What this does not show
+
+- **Whether a fixed DQN learns.** The likely fixes, in rough order of how standard they are: γ = 0.99; Double DQN; giving the agent its action count as an input. Each is a tuning or design change, not run here. Note that γ < 1 also changes what the agent is optimizing compared with SARSA's γ = 1. The completion and action metrics stay comparable, because they're measured on the environment's own terms.
+- **How many episodes a working DQN needs.** Part 1's costs assume E1's 400,000.
