@@ -4,8 +4,8 @@ level off, and how close does it get to SARSA? (HANDOFF.md, step 2.)
     uv run python spikes/dqn_compute/learning_test.py [--runs N] [--workers N]
 
 The handoff's four versions (2×64 or 2×128 units, one update every step or every 4 steps, γ = 1),
-otherwise the settings in speed_test.dqn_settings, which are untuned. A fifth version, run only
-when named with --versions, is the cheapest one with γ = 0.99. Each run trains for E1's
+otherwise the settings in speed_test.dqn_settings, which are untuned. Two follow-up versions, run
+only when named with --versions, are the cheapest one with γ = 0.99 and with γ = 0.8. Each run trains for E1's
 400,000 episodes in E1's environment and is validated before training and then every 10,000
 episodes on E1's 1,120 validation episodes. The metrics come from the project's own harness code
 (write_episode_logs + compute_metrics), so they mean exactly what they mean for SARSA.
@@ -42,14 +42,16 @@ from soundloc.harness.episode import run_episode, write_episode_logs  # noqa: E4
 from soundloc.harness.metrics import compute_metrics, load_evaluation  # noqa: E402
 
 # Version name → (units in each hidden layer, one update every this many training steps, γ).
-# The first four are the handoff's. None of them learned (RESULTS.md, part 2); the last is the
-# one follow-up the team approved: the cheapest version with the standard γ = 0.99.
+# The first four are the handoff's. None of them learned (RESULTS.md, part 2). The last two are
+# the follow-ups the team approved: the cheapest version with the standard γ = 0.99, then with
+# γ = 0.8, the value Ledder et al. (arXiv:2409.10048) used for DQN head orientation.
 VERSIONS = {
     "h64_every4": (64, 4, 1.0),
     "h64_every1": (64, 1, 1.0),
     "h128_every4": (128, 4, 1.0),
     "h128_every1": (128, 1, 1.0),
     "h64_every4_gamma0.99": (64, 4, 0.99),
+    "h64_every4_gamma0.8": (64, 4, 0.8),
 }
 HANDOFF_VERSIONS = ["h64_every4", "h64_every1", "h128_every4", "h128_every1"]
 TRAINING_EPISODES = TESTBED.training_episodes   # 400,000, E1's budget

@@ -41,6 +41,7 @@ VERSION_LABELS = {
     "h128_every4": "DQN 2×128, every 4",
     "h128_every1": "DQN 2×128, every step",
     "h64_every4_gamma0.99": "DQN 2×64, every 4, γ 0.99",
+    "h64_every4_gamma0.8": "DQN 2×64, every 4, γ 0.8",
 }
 
 
@@ -142,6 +143,9 @@ def figure(dqn: dict[str, list[dict]], sarsa: list[dict]) -> None:
         axes[0][0].text(390, 0.16, "4 DQN versions at γ 1: 0 after training starts", ha="right", va="bottom",
                         fontsize=SMALL_TEXT_SIZE, color=SECONDARY_INK)
         axes[1][0].text(390, 4.35, "4 DQN versions at γ 1: every episode times out", ha="right", va="top",
+                        fontsize=SMALL_TEXT_SIZE, color=SECONDARY_INK)
+    if dqn.get("h64_every4_gamma0.8"):
+        axes[1][0].text(390, 0.3, "γ 0.8: declares on the first action, wherever it faces", ha="right", va="bottom",
                         fontsize=SMALL_TEXT_SIZE, color=SECONDARY_INK)
     handles, labels = axes[0][0].get_legend_handles_labels()
     legend = fig.legend(handles, labels, loc="outside lower center", ncol=2, fontsize=SMALL_TEXT_SIZE, frameon=False,

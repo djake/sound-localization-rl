@@ -1,6 +1,6 @@
 # DQN compute spike: how much computing would adding a DQN take?
 
-**Date:** 2026-12-12 · **Status:** throwaway spike. Inputs for the team to weigh, not decisions. Part 1 (speed) is done, and repeated on a second machine. Part 2 (learning test) is done: **the untuned DQN does not learn our task** (see [part 2](#part-2-learning-test-the-untuned-dqn-does-not-learn)). One approved follow-up with γ = 0.99 learned only a little, and unstably (see [part 3](#part-3-one-follow-up-with-γ--099-some-learning-far-from-sarsa)). Part 1's costs assume a DQN that learns, so read them as "what it costs once it works."
+**Date:** 2026-12-12 · **Status:** throwaway spike. Inputs for the team to weigh, not decisions. Part 1 (speed) is done, and repeated on a second machine. Part 2 (learning test) is done: **the untuned DQN does not learn our task** (see [part 2](#part-2-learning-test-the-untuned-dqn-does-not-learn)). Two approved follow-ups: γ = 0.99 learned only a little, and unstably ([part 3](#part-3-one-follow-up-with-γ--099-some-learning-far-from-sarsa)). γ = 0.8 learned stably, but only to guess, which is the best policy at that γ in our framing ([part 4](#part-4-γ--08-as-in-a-published-dqn-head-orientation-study-stable-but-it-learns-to-guess)). Draft sentences for the report are [at the end](#for-the-report-challenges-of-extending-dqn-to-our-framing-draft). Part 1's costs assume a DQN that learns, so read them as "what it costs once it works."
 
 ## So what (plain language)
 
@@ -144,13 +144,13 @@ The team approved one bounded follow-up: the cheapest version (2×64, every 4 st
 
 ### So what (plain language)
 
-- **Discounting stopped the blow-up in 2 runs of 3, but the agent still isn't good.** Those two runs began declaring at about 210,000 episodes, once exploration bottomed out. They now point roughly toward the source: mean return 640–810, against SARSA's 967. But they seldom face it exactly: completion peaks at 13% and wobbles between checks, against SARSA's 77%.
+- **Discounting stopped the blow-up in 2 runs of 3, but the agent still isn't good.** Those two runs began declaring at about 210,000 episodes, once exploration bottomed out. They now point roughly toward the source: mean return 640–810, against SARSA's 969. But they seldom face it exactly: completion peaks at 13% and wobbles between checks, against SARSA's 77%.
 - **The third run never declared.** Its values still inflated past anything reachable (about 1.9 against a maximum of 0.999). Discounting capped how far they could grow but didn't prevent the overestimation.
 - **Getting DQN near SARSA would take open-ended tuning.** There's no single obvious next setting. Candidates include Double DQN, the learning rate, the exploration schedule, and the inputs (the agent has no clock, and its inputs may be too coarse to pinpoint the exact direction). How many rounds that would take is unknown.
 
 | Agent | Runs | Best completion after training starts | Actions ÷ oracle at best | Final completion (360k–400k) | Mean return at the end | Wall time per run (min) |
 |---|---|---|---|---|---|---|
-| SARSA, E1 α0 0.01, ε0 0.1 | 30 | 0.794 [0.741–0.847] | 1.57 [1.41–2.28] | 0.772 [0.689–0.831] | 967 | 2 [1–3] |
+| SARSA, E1 α0 0.01, ε0 0.1 | 30 | 0.794 [0.741–0.847] | 1.57 [1.41–2.28] | 0.772 [0.689–0.831] | 969 | 2 [1–3] |
 | DQN 2×64, every 4, γ 0.99 | 3 | 0.054 [0.000–0.131] | 1.68 [1.59–4.55] | 0.037 [0.000–0.091] | 763, 635, −50 | 3 [3–5] |
 
 The γ = 0.99 runs are the green line in the figure above. Their actions ÷ oracle can dip below SARSA's, but that isn't a good sign: they declare quickly and in the wrong direction. The table's "episodes to 95% of final" isn't given for this version, because its curve is too noisy for that measure to mean anything. The wall times ran with only 3 runs at once, so they aren't comparable with part 2's.
@@ -166,3 +166,30 @@ The γ = 0.99 runs are the green line in the figure above. Their actions ÷ orac
 - **Run 2:**
   - Its values are inflated: turning and listening are rated about 1.8–1.9, above the reachable maximum of 0.999.
   - So it never declares, as at γ = 1.
+
+## Part 4: γ = 0.8, as in a published DQN head-orientation study: stable, but it learns to guess
+
+Ledder, Qin and van der Heijden ([arXiv:2409.10048](https://arxiv.org/abs/2409.10048)) trained a DQN to turn a simulated head toward a talker, and it learned well. The team approved one more run of the cheapest version (2×64, every 4 steps) at their γ = 0.8, with 3 runs and the task unchanged.
+
+### So what (plain language)
+
+- **DQN learned quickly and stably, and what it learned is to guess.** In all 3 runs, by about 50,000 episodes, the agent declares on its very first action, wherever it happens to face. Completion is 2.5% (chance: 1 in 40), and the mean return of about 500 is half the maximum.
+- **That is the correct answer for γ = 0.8, not a failure to learn.** Our declare reward falls in a straight line with the pointing error, and neighbouring directions are 9° apart. Take an agent one step from the source:
+  - declaring now earns 0.95 of the full reward;
+  - turning once and then declaring earns γ × 1.0.
+  So turning pays only when γ is above about 0.95. At γ = 0.8, declaring at once is best from almost every start.
+- **That squeezes DQN from both sides.** At γ = 1 its values blow up (part 2), and γ = 0.99 only half fixed that (part 3). Anything below about 0.95 makes guessing the best policy. The usable range is narrow and sits close to 1, where DQN is least stable.
+- **Why the paper didn't hit this.** Its agent never decides when it's done: the episode ends by itself when the head faces the talker, and every move earns a small reward or penalty. Its directions are also coarser (15°) and cover only the front half. Our agent must choose to declare and is scored only on that choice, which is the part a DQN finds hard here. We kept our task as it is.
+
+| Agent | Runs | Final completion (360k–400k) | Actions ÷ oracle at the end | Mean return at the end | Wall time per run |
+|---|---|---|---|---|---|
+| SARSA, E1 α0 0.01, ε0 0.1 | 30 | 0.772 [0.689–0.831] | 1.51 | 969 | 2 min |
+| DQN 2×64, every 4, γ 0.8 | 3 | 0.025 [0.024–0.025] | 0.09 (one action) | about 500 | under 1 min |
+
+The γ = 0.8 runs are the purple line in the figure in part 2. Their wall times ran with only 3 runs at once.
+
+## For the report: challenges of extending DQN to our framing (draft)
+
+A few sentences for the report, if the team wants them. They aren't in `report/`; adding them there is the team's call.
+
+> We also tried a deep Q-network (DQN; Mnih et al., 2015) over the same history features as SARSA, and it did not learn a useful policy. With γ = 1, as for SARSA, its value estimates diverged, since bootstrapped overestimates compound when nothing is discounted, and the greedy policy never declared. Discounting creates a dilemma specific to our framing: because the declaration reward falls linearly with angular error and directions are 9° apart, for any γ below about 0.95 an agent one step from the source earns more by declaring where it is than by turning onto it. At γ = 0.8, as in a related DQN head-orientation study (Ledder et al., arXiv:2409.10048), our DQN learned exactly that: it declared on its first action, at chance-level completion (2.5%). At γ = 0.99, values stayed bounded in two of three runs, but completion peaked at 13%, against 77% for SARSA. That study's agent did not face this trade-off: its episodes ended automatically on reaching the target, and every move earned a shaped reward. Ours must decide for itself when it has found the source, and that decision is what a DQN found hard to learn.
