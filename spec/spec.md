@@ -38,7 +38,7 @@ We train one algorithm, tabular SARSA, and ask two things: does it find the sour
 
 *Status: Draft*
 
-**Research question:** Can a tabular SARSA agent with a simulated head, hearing timing and level differences, learn to find a sound source, and how do our variables affect how well it does? (D57)
+**Research question:** Can tabular SARSA and Q-learning agents with a simulated head, hearing timing and level differences, learn to find a sound source, and how do our variables affect how well they do? (D57, D62)
 
 - **Does it find the source?** Completion rate and actions relative to the oracle on the test episodes (§4.8), against reference points that give the numbers meaning: random, declaring immediately, the hand-written rules, and the oracle (§4.6, §4.9).
 - **Learning rate and exploration rate.** Completion, actions relative to the oracle, and learning curves for each of the four settings of E1 (§3.1).
@@ -61,6 +61,7 @@ Noise is held fixed at σ_ITD = 80 µs (§4.4). It is not a variable.
 | ~~E2~~ | ~~Noise sweep~~ | Dropped (D57). The ID is retired. | |
 | ~~E3~~ | ~~Room transfer~~ | Dropped (D57). The ID is retired. | |
 | ~~E4~~ | ~~Learning-rate and exploration grid~~ | Folded into E1 (D57). The ID is retired. | |
+| **E5** | Second algorithm | Q-learning at E1's 4 settings, 30 runs each, with E1's environment and run seeds, so each Q-learning run pairs with the SARSA run of the same setting and seed (D62). SARSA stays the featured agent; Q-learning appears in a comparison. | §2, the algorithm comparison |
 
 Training draws one of four rooms with different wall materials for each episode (§4.2). There is no separate reverb sweep: the rooms span measured RT60 0.19–0.72 s.
 
@@ -84,7 +85,7 @@ Training draws one of four rooms with different wall materials for each episode 
 | Live room simulation during training | About 1,000× slower per step. Training draws from four precomputed room tables instead (D28). |
 | Hardware | Dropped (D27). |
 | Sounds other than white noise | The core uses a 50 ms white-noise burst (D40). |
-| Algorithms other than tabular SARSA, Q-learning included | D57 (narrows D29). Can be revisited by a new decision: tabular variants need no design change; function-approximation methods need their own features, policy format, and grid. |
+| Algorithms other than tabular SARSA and Q-learning | D57, D62. Can be revisited by a new decision: tabular variants need no design change; function-approximation methods need their own features, policy format, and grid. A DQN spike (`spikes/dqn_compute/`, on its own branch) did not learn a useful policy. |
 | A noise sweep | D57. Noise is fixed at σ_ITD = 80 µs (§4.4, D60). |
 | Held-out rooms and a formal test of the room effect | D57. Rooms are training variety; results are reported per training room. The held-out tables stay committed but unused. |
 | A moving source | D48. |
