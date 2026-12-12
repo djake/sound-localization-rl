@@ -1,7 +1,9 @@
 """Speed test: how many steps per second a DQN trains and plays at, next to SARSA on the same
 machine, and what that means for one run at E1's budget.
 
-    uv run python spikes/dqn_compute/speed_test.py
+    uv run python spikes/dqn_compute/speed_test.py [--workers N] [--out results/<machine>]
+
+The defaults (5 workers, results/) reproduce the first laptop run.
 
 Every number comes from the real environment (E1's rooms and noise) driven by the real
 run_episode, as the harness does. BLAS is held to one thread, as each E2 run would be one process
@@ -12,15 +14,16 @@ Parts:
    validation pass. Gives the steps in an E1-sized run and SARSA's speed on this machine today.
 2. DQN, one process at a time: 2 network sizes × 2 update rates. After the replay buffer fills to
    learn_start, train for ~60,000 steps, timed; then one validation pass (1,120 greedy episodes).
-3. DQN, 5 processes at once, to see how much a busy machine slows each process.
+3. DQN, --workers processes at once, to see how much a busy machine slows each process.
 
-Writes results/speed.json.
+Writes <out>/speed.json.
 """
 import os
 
 for _var in ("VECLIB_MAXIMUM_THREADS", "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ[_var] = "1"
 
+import argparse  # noqa: E402
 import json  # noqa: E402
 import sys  # noqa: E402
 import time  # noqa: E402
@@ -36,7 +39,7 @@ from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT, TESTBED  # noqa: E402
 from soundloc.harness.episode import run_episode  # noqa: E402
 
 TIMED_TRAINING_STEPS = 60_000
-PARALLEL_WORKERS = 5
+DEFAULT_PARALLEL_WORKERS = 5
 
 
 def dqn_settings(hidden: int, update_every: int) -> DqnSettings:
@@ -103,6 +106,12 @@ def _parallel_worker(_: int) -> float:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--workers", type=int, default=DEFAULT_PARALLEL_WORKERS, help="DQN processes at once in part 3")
+    parser.add_argument("--out", type=Path, default=HERE / "results", help="folder for speed.json")
+    args = parser.parse_args()
+    workers = args.workers
+
     results: dict = {"timed_training_steps": TIMED_TRAINING_STEPS}
 
     print("1. SARSA calibration (one full E1 training run)...", flush=True)
@@ -118,15 +127,15 @@ def main() -> None:
             print(f"   hidden {hidden}, update every {update_every}: train {r['training']['steps_per_second']:,.0f} steps/s, "
                   f"greedy {r['validation']['steps_per_second']:,.0f} steps/s", flush=True)
 
-    print(f"3. DQN, {PARALLEL_WORKERS} processes at once (hidden 64, update every step)...", flush=True)
-    with ProcessPoolExecutor(PARALLEL_WORKERS) as pool:
-        per_process = list(pool.map(_parallel_worker, range(PARALLEL_WORKERS)))
-    results["dqn_parallel"] = {"workers": PARALLEL_WORKERS, "hidden": 64, "update_every": 1, "steps_per_second_each": per_process}
+    print(f"3. DQN, {workers} processes at once (hidden 64, update every step)...", flush=True)
+    with ProcessPoolExecutor(workers) as pool:
+        per_process = list(pool.map(_parallel_worker, range(workers)))
+    results["dqn_parallel"] = {"workers": workers, "hidden": 64, "update_every": 1, "steps_per_second_each": per_process}
     print(f"   per process: {', '.join(f'{x:,.0f}' for x in per_process)} steps/s", flush=True)
 
-    (HERE / "results").mkdir(exist_ok=True)
-    (HERE / "results" / "speed.json").write_text(json.dumps(results, indent=1))
-    print("Wrote results/speed.json")
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "speed.json").write_text(json.dumps(results, indent=1))
+    print(f"Wrote {args.out / 'speed.json'}")
 
 
 if __name__ == "__main__":
