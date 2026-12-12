@@ -104,6 +104,7 @@ The author fixes every serious finding, then merges once the gate in "Review pol
 | W5 | Agent interface, state builder, schedules, baselines, random agent, policy files | [learning_agents.md](components/learning_agents.md) §1–§4, §6, §7 | AT22, AT23, AT25 | W4 | 1 |
 | W6 | Harness: one episode, one run, metrics | [harness.md](components/harness.md) §1–§4 | AT27 (item 1), AT28, AT29 | W5 | 1 |
 | W7 | Tabular SARSA | [learning_agents.md](components/learning_agents.md) §5 | AT24, AT26 | W5 | 2 |
+| W22 | Tabular Q-learning (D62) | [learning_agents.md](components/learning_agents.md) §5 | AT24, AT25 | W7 | 2 |
 | W8 | One learning-curve figure (F3) from a short run | [analysis.md](components/analysis.md) | (none; a visual check) | W6, W7, W15 | 1 |
 
 **Milestone M1:** the whole pipeline runs end to end on the formula front end, and AT3 passes with two agents.
@@ -137,6 +138,7 @@ W16 and W17 (the team writing its own learners, then swapping out throwaway ones
 |---|---|---|---|
 | W18 | Run E1 (SARSA, 4 settings × 30 seeds) and the baselines | 15–25 min on 8 workers | W12, W13, W14, W7, C1 |
 | W20 | Build the figures and tables, then checkpoint **C2** | Minutes | W15, W18 |
+| W23 | Run E5 (Q-learning, 4 settings × 30 runs) (D62) | Minutes on 12 workers | W22, W18 |
 
 W19 (the old E1–E3 run) was folded into W18 (D57). The ID is not reused.
 

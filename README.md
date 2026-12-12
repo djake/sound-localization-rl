@@ -2,7 +2,7 @@
 
 Final project for CS 138 (Reinforcement Learning).
 
-A simulated head (the MIT KEMAR dummy head, in pyroomacoustics rooms) turns left and right to find a sound. On each step the agent hears two numbers: the timing difference between the ears (ITD) and the loudness difference (ILD). A sound dead ahead and one dead behind sound the same, so the agent has to turn to tell them apart. We train a tabular SARSA agent and study whether it finds the source, and how the learning rate, the exploration rate, and the room affect how well it does. Everything is simulated; there is no hardware.
+A simulated head (the MIT KEMAR dummy head, in pyroomacoustics rooms) turns left and right to find a sound. On each step the agent hears two numbers: the timing difference between the ears (ITD) and the loudness difference (ILD). A sound dead ahead and one dead behind sound the same, so the agent has to turn to tell them apart. We train tabular SARSA and Q-learning agents and study whether they find the source, and how the learning rate, the exploration rate, and the room affect how well they do. Everything is simulated; there is no hardware.
 
 **Status (2026-12-08):** the code is built and the main experiment (E1) has run: tabular SARSA at four learning-rate and exploration settings, 30 runs each, trained and tested in four rooms (PR #23). Its figures and tables are in `report/figures/` and `report/tables/`, built by `uv run python -m soundloc.analysis`. The final report is being written: the Introduction and Technical Approach are drafted (PR #24); Background, the results discussion and the abstract are still to do. The hand-written baseline rules are deferred until the team has looked at the E1 figures (D61).
 

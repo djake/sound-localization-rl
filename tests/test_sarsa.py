@@ -1,6 +1,9 @@
 """SARSA: its update, AT24 (agents keep the contract), AT25 (saved policies round-trip), and
 AT3 items 1 and 3 (agents on the same seed face the same episodes).
 
+AT24 and AT25 run for every tabular agent kind, SARSA and Q-learning (D62); Q-learning's own
+update is tested in test_q_learning.py.
+
 Everything runs on the formula front end, so it is fast. AT26, which checks that SARSA actually
 learns, is a slow test still to come.
 """
@@ -9,6 +12,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from soundloc.agents.q_learning import QLearningSpec
 from soundloc.agents.sarsa import SarsaAgent, SarsaSpec
 from soundloc.environment import Action, Split
 from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT
@@ -20,6 +24,8 @@ CENTERED = (0.0, 0.0)
 # The spec's settings, as written out in E1 (E1's first setting has the spec's α and ε).
 SPEC_AGENT_SETTINGS = E1[0].agent.settings
 SPEC_SARSA = SarsaSpec(SPEC_AGENT_SETTINGS)
+# Every tabular agent kind, for the tests every agent must pass.
+AGENT_KINDS = [SarsaSpec, QLearningSpec]
 
 
 def make_sound_environment(seed=7):
@@ -91,8 +97,9 @@ def test_sarsa_updates_toward_the_action_it_actually_takes_next():
 
 # AT24: agents keep the contract
 
-def test_at24_a_greedy_episode_changes_nothing():
-    agent = SPEC_SARSA.build(seed=1)
+@pytest.mark.parametrize("spec_kind", AGENT_KINDS)
+def test_at24_a_greedy_episode_changes_nothing(spec_kind):
+    agent = spec_kind(SPEC_AGENT_SETTINGS).build(seed=1)
     sound_environment = make_sound_environment()
     train(agent, sound_environment, 50)
     q_before = agent.q.copy()
@@ -105,24 +112,27 @@ def test_at24_a_greedy_episode_changes_nothing():
     assert agent.n_training_episodes_begun == episodes_before
 
 
-def test_at24_evaluating_during_training_changes_nothing_learned():
-    without_evaluation = SPEC_SARSA.build(seed=2)
+@pytest.mark.parametrize("spec_kind", AGENT_KINDS)
+def test_at24_evaluating_during_training_changes_nothing_learned(spec_kind):
+    without_evaluation = spec_kind(SPEC_AGENT_SETTINGS).build(seed=2)
     train(without_evaluation, make_sound_environment(), 2000)
-    with_evaluation = SPEC_SARSA.build(seed=2)
+    with_evaluation = spec_kind(SPEC_AGENT_SETTINGS).build(seed=2)
     train(with_evaluation, make_sound_environment(), 2000, evaluate_every=500)
     assert np.array_equal(without_evaluation.q, with_evaluation.q)
 
 
-def test_at24_ties_go_to_the_lowest_action():
-    agent = SPEC_SARSA.build(seed=0)
+@pytest.mark.parametrize("spec_kind", AGENT_KINDS)
+def test_at24_ties_go_to_the_lowest_action(spec_kind):
+    agent = spec_kind(SPEC_AGENT_SETTINGS).build(seed=0)
     agent.begin_episode(CENTERED, greedy=True)
     assert agent.act() == Action.TURN_LEFT == 0
     agent.q[362] = [5.0, 7.0, 7.0, 1.0]
     assert agent.greedy_action(362) == Action.TURN_RIGHT
 
 
-def test_at24_act_returns_an_int_from_0_to_3():
-    agent = SarsaSpec(replace(SPEC_AGENT_SETTINGS, epsilon_start=1.0)).build(seed=4)
+@pytest.mark.parametrize("spec_kind", AGENT_KINDS)
+def test_at24_act_returns_an_int_from_0_to_3(spec_kind):
+    agent = spec_kind(replace(SPEC_AGENT_SETTINGS, epsilon_start=1.0)).build(seed=4)
     sound_environment = make_sound_environment()
     seen = set()
     for episode_idx in range(200):
@@ -138,8 +148,9 @@ def test_at24_act_returns_an_int_from_0_to_3():
     assert seen == {0, 1, 2, 3}
 
 
-def test_at24_bad_order_of_calls():
-    agent = SPEC_SARSA.build(seed=0)
+@pytest.mark.parametrize("spec_kind", AGENT_KINDS)
+def test_at24_bad_order_of_calls(spec_kind):
+    agent = spec_kind(SPEC_AGENT_SETTINGS).build(seed=0)
     with pytest.raises(RuntimeError):
         agent.act()
     agent.begin_episode(CENTERED, greedy=True)
@@ -148,9 +159,10 @@ def test_at24_bad_order_of_calls():
         agent.act()
 
 
-def test_schedules_advance_once_per_training_episode():
+@pytest.mark.parametrize("spec_kind", AGENT_KINDS)
+def test_schedules_advance_once_per_training_episode(spec_kind):
     settings = replace(SPEC_AGENT_SETTINGS, alpha_start=0.1, epsilon_start=0.3, decay_episodes=10)
-    agent = SarsaSpec(settings).build(seed=0)
+    agent = spec_kind(settings).build(seed=0)
     sound_environment = make_sound_environment()
     train(agent, sound_environment, 5)
     assert agent.n_training_episodes_begun == 5
@@ -163,12 +175,13 @@ def test_schedules_advance_once_per_training_episode():
 
 # AT25: saved policies round-trip exactly
 
-def test_at25_saved_policy_round_trips(tmp_path):
-    trained = SPEC_SARSA.build(seed=5)
+@pytest.mark.parametrize("spec_kind", AGENT_KINDS)
+def test_at25_saved_policy_round_trips(spec_kind, tmp_path):
+    trained = spec_kind(SPEC_AGENT_SETTINGS).build(seed=5)
     train(trained, make_sound_environment(), 2000)
     trained.save_policy(tmp_path / "policy.npz")
 
-    loaded = SPEC_SARSA.build(seed=99)
+    loaded = spec_kind(SPEC_AGENT_SETTINGS).build(seed=99)
     loaded.load_policy(tmp_path / "policy.npz")
     assert np.array_equal(loaded.q, trained.q) and loaded.q.dtype == np.float64
     assert all(loaded.greedy_action(state) == trained.greedy_action(state) for state in range(loaded.q.shape[0]))
@@ -179,9 +192,10 @@ def test_at25_saved_policy_round_trips(tmp_path):
     assert sum(returns_loaded) == sum(returns_trained)
 
 
-def test_at25_a_policy_with_other_bin_edges_is_refused(tmp_path):
-    SPEC_SARSA.build(seed=0).save_policy(tmp_path / "policy.npz")
-    other = SarsaSpec(replace(SPEC_AGENT_SETTINGS, ild_edge_db=2.0)).build(seed=0)
+@pytest.mark.parametrize("spec_kind", AGENT_KINDS)
+def test_at25_a_policy_with_other_bin_edges_is_refused(spec_kind, tmp_path):
+    spec_kind(SPEC_AGENT_SETTINGS).build(seed=0).save_policy(tmp_path / "policy.npz")
+    other = spec_kind(replace(SPEC_AGENT_SETTINGS, ild_edge_db=2.0)).build(seed=0)
     with pytest.raises(ValueError, match="ild_edge_db"):
         other.load_policy(tmp_path / "policy.npz")
 

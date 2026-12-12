@@ -1,5 +1,6 @@
 """What every tabular agent shares: the Q table, the state builder, the schedules, and
-ε-greedy action choice. An agent such as SARSA subclasses TabularAgent and writes only its update.
+ε-greedy action choice. An agent such as SARSA or Q-learning subclasses TabularAgent and writes
+only its update.
 
 This follows TabularEpsilonGreedyAgent from Jake's assignment 3, adapted to this project's agent
 interface (soundloc/agents/agent.py): the agent builds its own state from the readings, and a
@@ -63,6 +64,10 @@ class TabularAgent(ABC):
     """
     # Name of the method in figure legends and policy files, e.g. "SARSA". Every subclass sets it.
     label: ClassVar[str]
+    # When the next action is chosen in a training step. SARSA chooses it before its update, since
+    # it updates toward that action (Sutton & Barto §6.4). Q-learning updates toward the best next
+    # value and chooses its next action from the updated table (§6.5). Every subclass sets it.
+    chooses_next_action_before_update: ClassVar[bool]
 
     def __init__(self, settings: TabularAgentSettings, rng: np.random.Generator) -> None:
         self.settings = settings
@@ -110,24 +115,31 @@ class TabularAgent(ABC):
 
         if is_terminal:
             # Declared, or out of actions. Either way nothing follows to learn from (§4.6).
-            next_state, next_action = None, None
+            next_state = None
         else:
             assert reading is not None
             next_state = self.state_builder.update(self.action, reading)
-            # Chosen now, so that SARSA can update toward the action it will actually take.
+
+        next_action = None
+        if next_state is not None and (self.greedy or self.chooses_next_action_before_update):
+            # Before the update: SARSA updates toward the action it will actually take. (A greedy
+            # episode doesn't update, so the order doesn't matter there.)
             next_action = self._choose_action(next_state)
 
         if not self.greedy:
             self._update(
                 state=self.state, action=self.action, reward=reward, next_state=next_state, next_action=next_action,
             )
+            if next_state is not None and not self.chooses_next_action_before_update:
+                next_action = self._choose_action(next_state)
 
         self.state, self.action = next_state, next_action
 
     @abstractmethod
     def _update(self, *, state: StateIdx, action: Action, reward: Reward, next_state: StateIdx | None, next_action: Action | None) -> None:
-        """Update Q after one action. next_state and next_action are None when the episode has
-        just ended."""
+        """Update Q after one action. next_state is None when the episode has just ended.
+        next_action is the action the agent takes next if it chooses before updating
+        (chooses_next_action_before_update), and None otherwise or when the episode has ended."""
         ...
 
     def greedy_action(self, state: StateIdx) -> Action:

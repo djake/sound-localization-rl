@@ -7,8 +7,10 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from soundloc.agents.q_learning import QLearningSpec
 from soundloc.agents.sarsa import SarsaSpec
 from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT, TESTBED
+from soundloc.experiments.e5 import E5
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.experiments import do_experiments
 from soundloc.harness.stats import across_runs, choose_setting
@@ -108,6 +110,19 @@ def test_e1_settings_differ_only_in_alpha_and_epsilon():
         assert e1_experiment.sound_environment == SOUND_ENVIRONMENT
         assert e1_experiment.testbed == TESTBED
         assert replace(e1_experiment.agent.settings, alpha_start=0.01, epsilon_start=0.1) == E1[0].agent.settings
+
+
+def test_e5_is_e1_with_q_learning():
+    """Each E5 setting pairs with the E1 setting at the same place: only the algorithm differs, so
+    run i of each faces the same episodes (D62)."""
+    assert len(E5) == len(E1)
+    for e5_experiment, e1_experiment in zip(E5, E1):
+        assert e5_experiment.name == e1_experiment.name.replace("E1_", "E5_")
+        assert isinstance(e5_experiment.agent, QLearningSpec)
+        assert e5_experiment.agent.settings == e1_experiment.agent.settings
+        assert e5_experiment.sound_environment == e1_experiment.sound_environment
+        assert e5_experiment.testbed == e1_experiment.testbed
+        assert e5_experiment.n_runs == e1_experiment.n_runs == 30
 
 
 # Statistics across runs

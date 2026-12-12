@@ -8,7 +8,7 @@
 
 An agent receives readings and rewards and chooses actions. This file fixes the one interface every agent implements, so the harness can train and evaluate hand-written rules and learning algorithms the same way. It also specifies the parts that every learning agent shares: the state builders, the schedules, and the saved-policy format.
 
-**Who writes what (D43).** AI agents write everything in this file, the tabular SARSA agent included. The team reviews every pull request; the learner deserves the closest reading, since it carries the results. (This replaces D24, under which the team wrote the learners.)
+**Who writes what (D43).** AI agents write everything in this file, the tabular SARSA and Q-learning agents included. The team reviews every pull request; the learner deserves the closest reading, since it carries the results. (This replaces D24, under which the team wrote the learners.)
 
 Anything marked **New** was first written down here and especially needs review. Most details come from the spikes' scaffolding (`spikes/ild_window/scaffold/`), which ran the full pipeline.
 
@@ -133,6 +133,7 @@ The learner advances its schedules once per **training** episode, in `begin_epis
 - Choose actions ε-greedily in training, using the agent's generator; greedily in evaluation, ties to the lowest code.
 - Use γ = 1, and treat timeouts as terminal.
 - SARSA as defined in Sutton & Barto (2nd ed.), §6.4. Its next action is the one its behavior policy actually takes next.
+- Q-learning as defined in Sutton & Barto (2nd ed.), §6.5 (D62). It updates toward the reward plus the best next action's value, whatever it does next, and chooses its next action after the update.
 - Pass AT22, AT24, AT25, and AT26.
 
 The update rules follow the textbook; the spec does not restate them.
@@ -198,4 +199,4 @@ The definitions are in spec §4.9; four rules are kept (D52). The details below 
 
 - The training loop, evaluation schedule, logging, and checkpoint choice ([harness.md](harness.md)).
 - State options other than B + ILD (D51).
-- Function approximation and algorithms other than tabular SARSA (D57).
+- Function approximation and algorithms other than tabular SARSA and Q-learning (D57, D62).

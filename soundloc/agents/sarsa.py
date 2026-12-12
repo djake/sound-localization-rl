@@ -10,6 +10,7 @@ from soundloc.seeding import agent_rng
 
 class SarsaAgent(TabularAgent):
     label = "SARSA"
+    chooses_next_action_before_update = True
 
     @override
     def _update(self, *, state: StateIdx, action: Action, reward: Reward, next_state: StateIdx | None, next_action: Action | None) -> None:

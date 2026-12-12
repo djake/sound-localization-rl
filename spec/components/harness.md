@@ -111,6 +111,7 @@ Each `Experiment` is one setting, run `n_runs` times (30 in E1). The runs are in
 | Experiment | Runs | Notes |
 |---|---|---|
 | E1 | SARSA, 4 settings (learning rate {0.01, 0.1} × ε {0.1, 0.3}) × 30 runs = 120, at σ_ITD = 80 µs. Runs 0–29, each seeded with its index. | Test passes on T1–T4. |
+| E5 | Q-learning at E1's 4 settings × 30 runs = 120, with E1's environment, testbed and run seeds, so run i of each setting faces the same episodes as E1's run i (D62). | Test passes on T1–T4. Not used to choose the setting shown alone. |
 | Baselines | 4 rules, one run each; the random agent with 30 runs | Scored on the same test episodes as the agents |
 
 **The setting shown alone.** Figures that show one agent (by direction, by room, example trajectories) use the E1 setting with the highest median validation return at the chosen checkpoints. Ties go to the smaller learning rate, then the smaller ε: `choose_setting` picks the first listed among ties, and E1 is listed in that order. The experiment summary records the choice, and it reads validation results only (each run's validation return at its chosen checkpoint, from its `summary.json`). Every setting still appears in the main results.

@@ -30,7 +30,7 @@ This is the one document that describes what we are building. It holds only what
 
 We are building a simulated head that can turn left and right, and training reinforcement learning agents to find a sound source with it. On each step the agent hears two numbers: the **interaural time difference (ITD)**, the difference in when the sound reaches each ear, and the **interaural level difference (ILD)**, the difference in how loud it is at each ear. A sound dead ahead and its mirror image dead behind give the same readings, so the agent has to turn its head to tell them apart. We want to know whether an RL agent learns to find the source on its own.
 
-We train one algorithm, tabular SARSA, and ask two things: does it find the source, and how do our variables (learning rate, exploration rate, and room) affect how well it does (§2, D57). AI agents write the code, including the learning algorithm, and the team reviews every piece (D43).
+We train two tabular algorithms: SARSA, the featured agent, and Q-learning for comparison (E5, D62). We ask two things: does each find the source, and how do our variables (learning rate, exploration rate, and room) affect how well it does (§2, D57). AI agents write the code, including the learning algorithms, and the team reviews every piece (D43).
 
 **How the system works, in one paragraph:** A room simulator (pyroomacoustics) produces what each ear of a measured dummy head (the MIT KEMAR) records for every combination of head direction and source direction. Two signal-processing steps turn each pair of recordings into readings: GCC-PHAT on the first 5 ms of sound gives the ITD, and the energy ratio over the first 50 ms gives the ILD. We do this once per room and store the results in a table; the spikes have already built all nine (D50). Training draws one of four rooms with different wall materials for each episode. Each step looks up a stored reading, adds a controlled amount of random noise to each number, and gives the pair to the agent. This keeps training fast enough to run many seeds on a laptop.
 
@@ -42,6 +42,7 @@ We train one algorithm, tabular SARSA, and ask two things: does it find the sour
 
 - **Does it find the source?** Completion rate and actions relative to the oracle on the test episodes (§4.8), against reference points that give the numbers meaning: random, declaring immediately, the hand-written rules, and the oracle (§4.6, §4.9).
 - **Learning rate and exploration rate.** Completion, actions relative to the oracle, and learning curves for each of the four settings of E1 (§3.1).
+- **Algorithm.** SARSA against Q-learning at each E1 setting, paired run by run (E5).
 - **Room.** Completion and actions relative to the oracle in each training room, T1–T4. Descriptive only: there is no formal test of whether echoier rooms are harder.
 
 Noise is held fixed at σ_ITD = 80 µs (§4.4). It is not a variable.
@@ -435,7 +436,7 @@ None are open as of 2026-12-05. The last five were settled by D44–D48.
 | ID | Question | Outcome |
 |---|---|---|
 | OQ2 | What does the agent's state contain? | D34: Option B plus an ILD bin (§4.7) |
-| OQ3 | Which algorithms, and how many? | D29: tabular Q-learning and SARSA; narrowed to SARSA by D57 |
+| OQ3 | Which algorithms, and how many? | D29: tabular Q-learning and SARSA; narrowed to SARSA by D57; widened again by D62 (SARSA and Q-learning) |
 | OQ4 | Which noise levels? | D38: base 20 µs, ILD noise on the same dial; the sweep was dropped by D57, and the experiments use 80 µs (D60) |
 | OQ5 | Which held-out rooms? | D28: HO1–HO4; not used, by D57 |
 | OQ7 | Are the bin edges right? | D32: ITD edges kept; ILD edge and noise derived by rule (§4.4) |
@@ -451,7 +452,7 @@ None are open as of 2026-12-05. The last five were settled by D44–D48.
 | OQ20 | Can the formula-only environment be used for tests and pilots? | D39: unit tests only, with a synthetic ILD |
 | OQ21 | Do we use a simulated head, and how? | D25, D26: the head replaces the point mics, and the agent also hears ILD |
 | OQ22 | Does one reading still leave front/back unresolved with the 50 ms ILD window? | D41: yes. 78% continuous, 53% binned, dead ahead against dead behind 50% |
-| OQ1 | How central should the algorithm comparison be? | D44, then D57: SARSA only, so there is no algorithm comparison |
+| OQ1 | How central should the algorithm comparison be? | D44, then D57: SARSA only, so there is no algorithm comparison; widened again by D62 (SARSA and Q-learning) |
 | OQ6 | Are harder acoustic conditions needed? | D47: no |
 | OQ10 | Moving source design | D48: no moving source; S1 retired |
 | OQ12 | What to do with the old `sim/` code? | D46: deleted |
