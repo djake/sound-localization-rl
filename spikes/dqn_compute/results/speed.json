@@ -1,0 +1,105 @@
+{
+ "timed_training_steps": 60000,
+ "sarsa": {
+  "setting": "E1_alpha0.01_epsilon0.1",
+  "training": {
+   "episodes": 400000,
+   "steps": 6635984,
+   "seconds": 44.689738999994006,
+   "steps_per_second": 148490.10418254827,
+   "mean_actions_per_episode": 16.58996
+  },
+  "validation_after_training": {
+   "episodes": 1120,
+   "steps": 18622,
+   "seconds": 0.10751108301337808,
+   "steps_per_second": 173210.0494019094
+  }
+ },
+ "dqn_solo": [
+  {
+   "hidden": 64,
+   "update_every": 1,
+   "batch_size": 64,
+   "training": {
+    "episodes": 14427,
+    "steps": 60003,
+    "updates": 60003,
+    "seconds": 9.810248041991144,
+    "steps_per_second": 6116.359111733677
+   },
+   "validation": {
+    "episodes": 1120,
+    "steps": 56000,
+    "seconds": 0.6219993749982677,
+    "steps_per_second": 90032.24480757068
+   }
+  },
+  {
+   "hidden": 64,
+   "update_every": 4,
+   "batch_size": 64,
+   "training": {
+    "episodes": 14318,
+    "steps": 60001,
+    "updates": 15000,
+    "seconds": 2.958298624958843,
+    "steps_per_second": 20282.26612884112
+   },
+   "validation": {
+    "episodes": 1120,
+    "steps": 56000,
+    "seconds": 0.6155527079827152,
+    "steps_per_second": 90975.15009481931
+   }
+  },
+  {
+   "hidden": 128,
+   "update_every": 1,
+   "batch_size": 64,
+   "training": {
+    "episodes": 14616,
+    "steps": 60013,
+    "updates": 60013,
+    "seconds": 18.905721666989848,
+    "steps_per_second": 3174.3300286063723
+   },
+   "validation": {
+    "episodes": 1120,
+    "steps": 56000,
+    "seconds": 0.6956662079901434,
+    "steps_per_second": 80498.3760269026
+   }
+  },
+  {
+   "hidden": 128,
+   "update_every": 4,
+   "batch_size": 64,
+   "training": {
+    "episodes": 14344,
+    "steps": 60003,
+    "updates": 15001,
+    "seconds": 4.90053354203701,
+    "steps_per_second": 12244.17698303489
+   },
+   "validation": {
+    "episodes": 1120,
+    "steps": 56000,
+    "seconds": 0.6680304580368102,
+    "steps_per_second": 83828.51309590177
+   }
+  }
+ ],
+ "dqn_parallel": {
+  "workers": 5,
+  "hidden": 64,
+  "update_every": 1,
+  "steps_per_second_each": [
+   3921.3852436828406,
+   3885.457643725887,
+   3926.758051492244,
+   3874.5727786602874,
+   3902.137580752697
+  ]
+ }
+}
