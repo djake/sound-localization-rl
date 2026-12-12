@@ -1,6 +1,6 @@
 # DQN compute spike: how much computing would adding a DQN take?
 
-**Date:** 2026-12-12 · **Status:** throwaway spike. Inputs for the team to weigh, not decisions. Part 1 (speed) is done, and repeated on a second machine. Part 2 (learning test) is done: **the untuned DQN does not learn our task** (see [part 2](#part-2-learning-test-the-untuned-dqn-does-not-learn)). Part 1's costs assume a DQN that learns, so read them as "what it costs once it works."
+**Date:** 2026-12-12 · **Status:** throwaway spike. Inputs for the team to weigh, not decisions. Part 1 (speed) is done, and repeated on a second machine. Part 2 (learning test) is done: **the untuned DQN does not learn our task** (see [part 2](#part-2-learning-test-the-untuned-dqn-does-not-learn)). One approved follow-up with γ = 0.99 learned only a little, and unstably (see [part 3](#part-3-one-follow-up-with-γ--099-some-learning-far-from-sarsa)). Part 1's costs assume a DQN that learns, so read them as "what it costs once it works."
 
 ## So what (plain language)
 
@@ -135,5 +135,34 @@ Two things make it worse here:
 
 ### What this does not show
 
-- **Whether a fixed DQN learns.** The likely fixes, in rough order of how standard they are: γ = 0.99; Double DQN; giving the agent its action count as an input. Each is a tuning or design change, not run here. Note that γ < 1 also changes what the agent is optimizing compared with SARSA's γ = 1. The completion and action metrics stay comparable, because they're measured on the environment's own terms.
+- **Whether a fixed DQN learns.** The likely fixes, in rough order of how standard they are: γ = 0.99; Double DQN; giving the agent its action count as an input. Each is a tuning or design change. Only γ = 0.99 was tried (part 3). Note that γ < 1 also changes what the agent is optimizing compared with SARSA's γ = 1. The completion and action metrics stay comparable, because they're measured on the environment's own terms.
 - **How many episodes a working DQN needs.** Part 1's costs assume E1's 400,000.
+
+## Part 3: one follow-up with γ = 0.99: some learning, far from SARSA
+
+The team approved one bounded follow-up: the cheapest version (2×64, every 4 steps) with the standard γ = 0.99, 3 runs, nothing else changed. γ is now a setting in [`dqn.py`](dqn.py). It defaults to 1, so every earlier result and check is unchanged. Run it with `learning_test.py --versions h64_every4_gamma0.99`.
+
+### So what (plain language)
+
+- **Discounting stopped the blow-up in 2 runs of 3, but the agent still isn't good.** Those two runs began declaring at about 210,000 episodes, once exploration bottomed out. They now point roughly toward the source: mean return 640–810, against SARSA's 967. But they seldom face it exactly: completion peaks at 13% and wobbles between checks, against SARSA's 77%.
+- **The third run never declared.** Its values still inflated past anything reachable (about 1.9 against a maximum of 0.999). Discounting capped how far they could grow but didn't prevent the overestimation.
+- **Getting DQN near SARSA would take open-ended tuning.** There's no single obvious next setting. Candidates include Double DQN, the learning rate, the exploration schedule, and the inputs (the agent has no clock, and its inputs may be too coarse to pinpoint the exact direction). How many rounds that would take is unknown.
+
+| Agent | Runs | Best completion after training starts | Actions ÷ oracle at best | Final completion (360k–400k) | Mean return at the end | Wall time per run (min) |
+|---|---|---|---|---|---|---|
+| SARSA, E1 α0 0.01, ε0 0.1 | 30 | 0.794 [0.741–0.847] | 1.57 [1.41–2.28] | 0.772 [0.689–0.831] | 967 | 2 [1–3] |
+| DQN 2×64, every 4, γ 0.99 | 3 | 0.054 [0.000–0.131] | 1.68 [1.59–4.55] | 0.037 [0.000–0.091] | 763, 635, −50 | 3 [3–5] |
+
+The γ = 0.99 runs are the green line in the figure above. Their actions ÷ oracle can dip below SARSA's, but that isn't a good sign: they declare quickly and in the wrong direction. The table's "episodes to 95% of final" isn't given for this version, because its curve is too noisy for that measure to mean anything. The wall times ran with only 3 runs at once, so they aren't comparable with part 2's.
+
+### Inside the networks
+
+[`diagnose.py`](diagnose.py) on runs 0 and 2 ([`results/learning/diagnosis_h64_every4_gamma0.99_run_00.json`](results/learning/diagnosis_h64_every4_gamma0.99_run_00.json), [`run_02`](results/learning/diagnosis_h64_every4_gamma0.99_run_02.json)):
+
+- **Run 0, the best:**
+  - Its values are sane now: about 0.7, close to the 0.76 it actually earns.
+  - But at the start of an episode where it already faces the source, it values declaring at 0.41, when declaring there earns 0.999. It values listening higher (0.74).
+  - So it never declares at once, and it isn't precise about the exact direction.
+- **Run 2:**
+  - Its values are inflated: turning and listening are rated about 1.8–1.9, above the reachable maximum of 0.999.
+  - So it never declares, as at γ = 1.

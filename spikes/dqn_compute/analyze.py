@@ -26,7 +26,7 @@ import numpy as np
 HERE = Path(__file__).parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-from learning_test import OUT as LEARNING, VERSIONS  # noqa: E402
+from learning_test import HANDOFF_VERSIONS, OUT as LEARNING, VERSIONS  # noqa: E402
 
 from soundloc.analysis.style import (  # noqa: E402
     PANEL_HEIGHT, SECONDARY_INK, SERIES_COLORS, SERIES_LINESTYLES, SMALL_TEXT_SIZE, new_figure,
@@ -40,13 +40,14 @@ VERSION_LABELS = {
     "h64_every1": "DQN 2×64, every step",
     "h128_every4": "DQN 2×128, every 4",
     "h128_every1": "DQN 2×128, every step",
+    "h64_every4_gamma0.99": "DQN 2×64, every 4, γ 0.99",
 }
 
 
 def load_dqn() -> dict[str, list[dict]]:
     runs = {}
     for version in VERSIONS:
-        files = sorted((LEARNING / version).glob("run_*.json"))
+        files = sorted((LEARNING / version).glob("run_[0-9][0-9].json"))
         runs[version] = [json.loads(f.read_text()) for f in files]
     return runs
 
@@ -119,7 +120,7 @@ def figure(dqn: dict[str, list[dict]], sarsa: list[dict]) -> None:
     fig, axes = new_figure(2, 1, height_per_row=PANEL_HEIGHT * 1.15)
     panels = [
         (axes[0][0], "completion", "Completion on validation", "Completion"),
-        (axes[1][0], "actions_relative_to_oracle", "Actions relative to the oracle (lower is better)", "Actions ÷ oracle"),
+        (axes[1][0], "actions_relative_to_oracle", "Actions relative to the oracle (a timeout counts as 50)", "Actions ÷ oracle"),
     ]
     # SARSA keeps its report colour (E1's first setting); DQN versions take the next slots.
     series = [("SARSA (E1 featured)", sarsa, SERIES_COLORS[0], SERIES_LINESTYLES[0])]
@@ -137,10 +138,10 @@ def figure(dqn: dict[str, list[dict]], sarsa: list[dict]) -> None:
         ax.set_xlim(0, 400)
     axes[0][0].set_ylim(0, 1)
     # The DQN versions' lines lie on top of each other when none of them learns, so say so in words.
-    if dqn_never_completes(dqn):
-        axes[0][0].text(390, 0.04, "All 4 DQN versions: 0 after training starts", ha="right", va="bottom",
+    if dqn_never_completes({v: dqn[v] for v in HANDOFF_VERSIONS}):
+        axes[0][0].text(390, 0.16, "4 DQN versions at γ 1: 0 after training starts", ha="right", va="bottom",
                         fontsize=SMALL_TEXT_SIZE, color=SECONDARY_INK)
-        axes[1][0].text(390, 4.35, "All 4 DQN versions: every episode times out", ha="right", va="top",
+        axes[1][0].text(390, 4.35, "4 DQN versions at γ 1: every episode times out", ha="right", va="top",
                         fontsize=SMALL_TEXT_SIZE, color=SECONDARY_INK)
     handles, labels = axes[0][0].get_legend_handles_labels()
     legend = fig.legend(handles, labels, loc="outside lower center", ncol=2, fontsize=SMALL_TEXT_SIZE, frameon=False,

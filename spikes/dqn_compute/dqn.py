@@ -10,7 +10,8 @@ The design is standard DQN (Mnih et al. 2015), kept small:
 - Network: 6 → hidden → hidden → 4 Q values, ReLU, trained with Adam on a Huber loss.
 - Replay buffer, minibatches drawn uniformly, a target network copied every few thousand steps.
 - Rewards divided by 1000, so Q values are about 1 instead of about 1000 (standard practice; it
-  doesn't change the best policy). γ = 1, as for SARSA.
+  doesn't change the best policy). γ = 1 by default, as for SARSA; the learning test found that
+  DQN's values diverge at γ = 1 (RESULTS.md, part 2), so γ is a setting.
 - ε falls linearly over training episodes, like the tabular agents' schedule.
 - A timeout ends the episode with no next state, as the spec does for SARSA (§4.6).
 """
@@ -188,6 +189,7 @@ class DqnSettings:
     decay_episodes: int             # ε falls linearly over this many training episodes
     reward_scale: float = 1000.0    # rewards are divided by this before learning
     huber_delta: float = 1.0
+    gamma: float = 1.0              # discount on the next state's value
 
 
 class DqnAgent:
@@ -271,7 +273,7 @@ class DqnAgent:
         dones = self.buffer.dones[idx]
 
         next_q = self.target.forward(next_states).max(axis=1)
-        targets = rewards + (1.0 - dones) * next_q
+        targets = rewards + s.gamma * (1.0 - dones) * next_q
         loss_holder = {}
 
         def grad_out(q: np.ndarray) -> np.ndarray:

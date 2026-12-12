@@ -3,8 +3,9 @@ level off, and how close does it get to SARSA? (HANDOFF.md, step 2.)
 
     uv run python spikes/dqn_compute/learning_test.py [--runs N] [--workers N]
 
-Four versions (2×64 or 2×128 units, one update every step or every 4 steps), otherwise the
-settings in speed_test.dqn_settings, which are standard and untuned. Each run trains for E1's
+The handoff's four versions (2×64 or 2×128 units, one update every step or every 4 steps, γ = 1),
+otherwise the settings in speed_test.dqn_settings, which are untuned. A fifth version, run only
+when named with --versions, is the cheapest one with γ = 0.99. Each run trains for E1's
 400,000 episodes in E1's environment and is validated before training and then every 10,000
 episodes on E1's 1,120 validation episodes. The metrics come from the project's own harness code
 (write_episode_logs + compute_metrics), so they mean exactly what they mean for SARSA.
@@ -40,13 +41,17 @@ from soundloc.experiments.e1 import SOUND_ENVIRONMENT, TESTBED  # noqa: E402
 from soundloc.harness.episode import run_episode, write_episode_logs  # noqa: E402
 from soundloc.harness.metrics import compute_metrics, load_evaluation  # noqa: E402
 
-# Version name → (units in each hidden layer, one update every this many training steps).
+# Version name → (units in each hidden layer, one update every this many training steps, γ).
+# The first four are the handoff's. None of them learned (RESULTS.md, part 2); the last is the
+# one follow-up the team approved: the cheapest version with the standard γ = 0.99.
 VERSIONS = {
-    "h64_every4": (64, 4),
-    "h64_every1": (64, 1),
-    "h128_every4": (128, 4),
-    "h128_every1": (128, 1),
+    "h64_every4": (64, 4, 1.0),
+    "h64_every1": (64, 1, 1.0),
+    "h128_every4": (128, 4, 1.0),
+    "h128_every1": (128, 1, 1.0),
+    "h64_every4_gamma0.99": (64, 4, 0.99),
 }
+HANDOFF_VERSIONS = ["h64_every4", "h64_every1", "h128_every4", "h128_every1"]
 TRAINING_EPISODES = TESTBED.training_episodes   # 400,000, E1's budget
 VALIDATE_EVERY = 10_000
 OUT = HERE / "results" / "learning"
@@ -57,8 +62,7 @@ def default_runs() -> int:
 
 
 def do_run(version: str, run_idx: int, training_episodes: int, validate_every: int, out: Path) -> dict:
-    hidden, update_every = VERSIONS[version]
-    settings = dqn_settings(hidden, update_every)
+    settings = dqn_settings(*VERSIONS[version])
     seed = run_idx
     path = out / version / f"run_{run_idx:02d}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -139,7 +143,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--runs", type=int, default=default_runs(), help="runs per version (default 3, or 4 on 16+ cores)")
     parser.add_argument("--workers", type=int, default=None, help="processes at once (default: one per run)")
-    parser.add_argument("--versions", nargs="+", default=list(VERSIONS), choices=list(VERSIONS))
+    parser.add_argument("--versions", nargs="+", default=HANDOFF_VERSIONS, choices=list(VERSIONS))
     parser.add_argument("--episodes", type=int, default=TRAINING_EPISODES, help="training episodes per run (for smoke tests)")
     parser.add_argument("--validate-every", type=int, default=VALIDATE_EVERY)
     parser.add_argument("--out", type=Path, default=OUT)

@@ -42,11 +42,11 @@ TIMED_TRAINING_STEPS = 60_000
 DEFAULT_PARALLEL_WORKERS = 5
 
 
-def dqn_settings(hidden: int, update_every: int) -> DqnSettings:
+def dqn_settings(hidden: int, update_every: int, gamma: float = 1.0) -> DqnSettings:
     return DqnSettings(
         hidden=hidden, learning_rate=5e-4, batch_size=64, buffer_size=100_000, learn_start=1_000,
         update_every=update_every, target_sync_steps=2_000, epsilon_start=1.0, epsilon_end=0.05,
-        decay_episodes=200_000,
+        decay_episodes=200_000, gamma=gamma,
     )
 
 

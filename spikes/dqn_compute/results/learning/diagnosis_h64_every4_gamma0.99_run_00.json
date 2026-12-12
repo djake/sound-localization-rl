@@ -1,0 +1,33 @@
+{
+ "version": "h64_every4_gamma0.99",
+ "run": 0,
+ "training_episodes": 400000,
+ "first_state_greedy_action_share": {
+  "TURN_LEFT": 0.24553571428571427,
+  "TURN_RIGHT": 0.5348214285714286,
+  "LISTEN": 0.21607142857142858,
+  "DECLARE": 0.0035714285714285713
+ },
+ "mean_q_first_state": {
+  "TURN_LEFT": 0.7087109070394744,
+  "TURN_RIGHT": 0.7116766391058046,
+  "LISTEN": 0.705065720223402,
+  "DECLARE": 0.5192222995115757
+ },
+ "mean_greedy_return": 0.7628241071428572,
+ "facing_source_at_start": {
+  "episodes": 28,
+  "greedy_action_share": {
+   "TURN_LEFT": 0.39285714285714285,
+   "TURN_RIGHT": 0.5357142857142857,
+   "LISTEN": 0.07142857142857142,
+   "DECLARE": 0.0
+  },
+  "mean_q_declare": 0.41410395315377146,
+  "mean_q_listen": 0.738660747911967,
+  "true_value_declare_now": 0.999,
+  "mean_q_listen_minus_declare": 0.32455679475819543,
+  "share_listen_above_declare": 1.0
+ },
+ "one_action_cost": 0.001
+}

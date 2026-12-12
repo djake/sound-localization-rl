@@ -42,9 +42,8 @@ def main() -> None:
     parser.add_argument("--episodes", type=int, default=TRAINING_EPISODES)
     args = parser.parse_args()
 
-    hidden, update_every = VERSIONS[args.version]
     environment = SOUND_ENVIRONMENT.build(args.run)
-    agent = DqnSpec(dqn_settings(hidden, update_every)).build(seed=args.run)
+    agent = DqnSpec(dqn_settings(*VERSIONS[args.version])).build(seed=args.run)
     for episode_idx in range(args.episodes):
         run_episode(agent, environment, Split.TRAIN, episode_idx, greedy=False, room=None, record_trajectory=False)
 
