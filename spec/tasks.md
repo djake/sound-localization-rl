@@ -1,6 +1,16 @@
 # Tasks and build order
 
-*Status: Draft. Step 5 of the plan in [README.md](README.md).*
+*Status: Build done 2026-12-06 (#23). Kept as a record of the plan; where the build differs, D61 says how.*
+
+## Where the build stands (2026-12-08)
+
+| | Tasks |
+|---|---|
+| **Done** | W1, W2, W4–W8, W12–W15, W18, W20, W21 |
+| **Done differently** | W1: the config loader was dropped, and AT14 with it; experiments are Python modules (D61) |
+| **Waiting on the rules decision** (D61) | W5's baselines and random agent (AT23), W7's learning check (AT26, which needs the check rule), W18's baseline runs, and T2 |
+| **Not done** | W0a: sections were never moved to Agreed or Frozen; the team reviewed by PR (#20–#24) instead. Checkpoints C1 and C2 were not held as formal steps, though #23's results match the spikes, which is what C1 checks. |
+| **Gap** | AT20 is not written. The ILD edge (1.0 dB) is set in `soundloc/experiments/e1.py`, not derived from the training tables and checked. It matches the spikes' derivation, so a test is missing, not a value. |
 
 This turns the spec and the seven component files into ordered tasks. Coding agents write all of it, the learning algorithms included (D43). The order builds a **thin slice first**: a fast end-to-end pipeline on the formula front end. Then the real tables, the full harness, and the experiments.
 

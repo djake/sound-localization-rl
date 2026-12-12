@@ -4,7 +4,7 @@ Final project for CS 138 (Reinforcement Learning).
 
 A simulated head (the MIT KEMAR dummy head, in pyroomacoustics rooms) turns left and right to find a sound. On each step the agent hears two numbers: the timing difference between the ears (ITD) and the loudness difference (ILD). A sound dead ahead and one dead behind sound the same, so the agent has to turn to tell them apart. We train a tabular SARSA agent and study whether it finds the source, and how the learning rate, the exploration rate, and the room affect how well it does. Everything is simulated; there is no hardware.
 
-**Status (2026-12-05):** the spec is complete and merged (PR #20). It is awaiting team review, and every section is still Draft. No code has been built yet. The build is planned as one day of agent-written code (`spec/tasks.md`).
+**Status (2026-12-08):** the code is built and the main experiment (E1) has run: tabular SARSA at four learning-rate and exploration settings, 30 runs each, trained and tested in four rooms (PR #23). Its figures and tables are in `report/figures/` and `report/tables/`, built by `uv run python -m soundloc.analysis`. The final report is being written: the Introduction and Technical Approach are drafted (PR #24); Background, the results discussion and the abstract are still to do. The hand-written baseline rules are deferred until the team has looked at the E1 figures (D61).
 
 ## Team
 
@@ -18,7 +18,7 @@ A simulated head (the MIT KEMAR dummy head, in pyroomacoustics rooms) turns left
 
 1. [`spec/README.md`](spec/README.md): how the spec works and where things stand.
 2. [`spec/spec.md`](spec/spec.md): the research question, the experiment, and every setting.
-3. [`spec/tasks.md`](spec/tasks.md): the build plan, the review policy, and briefs for launching coding agents.
+3. [`spec/tasks.md`](spec/tasks.md): the build plan and what was built.
 
 Why each choice was made is in [`spec/decisions.md`](spec/decisions.md).
 
@@ -38,8 +38,11 @@ report/
   main_final.tex      Final report (deliverable 2)
   references.bib      BibTeX references, shared by both
   Makefile            latexmk build targets
+  figures/, tables/   Built from runs/ by soundloc.analysis
 pyproject.toml        Python package and dependencies; uv.lock pins exact versions
 soundloc/             The project's code
+tests/                Tests, named after the spec's acceptance tests (AT…)
+runs/                 Each run's config, summary and saved policies (raw evaluation files stay local)
 ```
 
 ## Setup
