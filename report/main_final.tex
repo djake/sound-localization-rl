@@ -255,6 +255,45 @@ or $y = r$ when the episode ends. To steady the learning we use two parts of the
 
 The weights are trained with the Adam optimizer \citep{kingma2015adam} on the Huber loss, with rewards divided by 1000. The learning rate falls linearly from 0.0005 to a tenth of that over the first 200{,}000 episodes, as the tabular agent's does, and the exploration rate falls as it does for the tabular agent with $\varepsilon_0 = 0.1$.
 
+Algorithm~\ref{alg:deep-sarsa} shows deep Sarsa as we train it.
+
+\begin{algorithm}[h!]
+\caption{Deep Sarsa as we train it: episodic semi-gradient one-step Sarsa, adapted from \citet[Section~10.1]{sutton1998reinforcement}, with the replay buffer and target network of DQN \citep{mnih2015human}. The state $s = \phi(h)$ holds the same five parts as in Algorithm~\ref{alg:sarsa}, as numbers instead of bins. The learning rate and exploration rate fall as they do there.}
+\label{alg:deep-sarsa}
+\begin{algorithmic}[1]
+\Require starting learning rate $\alpha_0 = 0.0005$, starting exploration rate $\varepsilon_0 = 0.1$, decay length $D = 200{,}000$ episodes, discount $\gamma = 1$
+\State Initialize the weights $\mathbf{w}$ at random; $\mathbf{w}^{-} \gets \mathbf{w}$
+\State $\mathcal{B} \gets$ an empty replay buffer that keeps the last 100{,}000 steps
+\State $n \gets 0$ \Comment{steps taken}
+\For{each training episode $k = 0, 1, 2, \dots$}
+  \State $\alpha \gets \alpha_0 \left(1 - 0.9 \min(k / D,\, 1)\right)$ \Comment{$\alpha_0$ down to $\alpha_0/10$}
+  \State $\varepsilon \gets \varepsilon_0 + (0.01 - \varepsilon_0) \min(k / D,\, 1)$ \Comment{$\varepsilon_0$ down to 0.01}
+  \State Start an episode and receive the first reading $o$; $h \gets (o)$; $s \gets \phi(h)$
+  \State Choose $a$ from $s$, $\varepsilon$-greedily in $\hat{q}(s, \cdot, \mathbf{w})$
+  \Repeat
+    \State Take action $a$; receive reward $r$; $r \gets r / 1000$; $n \gets n + 1$
+    \If{the episode is over}
+      \State Add $(s, a, r)$ to $\mathcal{B}$, marked as the end of an episode
+    \Else
+      \State Receive the next reading $o'$; append $a$ and $o'$ to $h$; $s' \gets \phi(h)$
+      \State Choose $a'$ from $s'$, $\varepsilon$-greedily in $\hat{q}(s', \cdot, \mathbf{w})$
+      \State Add $(s, a, r, s', a')$ to $\mathcal{B}$
+      \State $s \gets s'$; $a \gets a'$
+    \EndIf
+    \If{$n \ge 1{,}000$ and $n$ is a multiple of 4}
+      \State Draw 64 steps $(s_j, a_j, r_j, s'_j, a'_j)$ from $\mathcal{B}$ at random
+      \State $y_j \gets r_j$ if step $j$ ended its episode, otherwise $r_j + \gamma\, \hat{q}(s'_j, a'_j, \mathbf{w}^{-})$
+      \State $L(\mathbf{w}) \gets$ the mean Huber loss between $\hat{q}(s_j, a_j, \mathbf{w})$ and $y_j$
+      \State Update $\mathbf{w}$ with one Adam step on $L(\mathbf{w})$, at learning rate $\alpha$
+    \EndIf
+    \If{$n$ is a multiple of 2{,}000}
+      \State $\mathbf{w}^{-} \gets \mathbf{w}$
+    \EndIf
+  \Until{the episode is over}
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
 \subsection{Experimental Setup}
 \label{sec:experimental-setup}
 
