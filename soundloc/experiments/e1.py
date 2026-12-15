@@ -69,9 +69,12 @@ E1 = [
             alpha_end_factor=0.1,           # α ends at a tenth of its start
             epsilon_end=0.01,
             q_init=1000.0,                  # starting value of every Q entry
-            itd_center_edge_us=40.0,        # state bins (spec §4.4)
-            itd_far_edge_us=260.0,
-            ild_edge_db=1.0,
+            # State bins (spec §4.4). ITD's first edge is about half the ITD change from one turn
+            # (86 µs); its second separates sources off to the side from those nearly ahead or
+            # behind. The ILD edge is half of ILD's one-turn change (2.08 dB), rounded.
+            itd_edges_us=(40.0, 260.0),             # 5 bins
+            ild_edges_db=(1.0,),                    # 3 bins
+            previous_itd_edges_us=(40.0, 260.0),    # 5 bins
         )),
         sound_environment=SOUND_ENVIRONMENT,
         testbed=TESTBED,
@@ -86,9 +89,9 @@ E1 = [
             alpha_end_factor=0.1,
             epsilon_end=0.01,
             q_init=1000.0,
-            itd_center_edge_us=40.0,
-            itd_far_edge_us=260.0,
-            ild_edge_db=1.0,
+            itd_edges_us=(40.0, 260.0),
+            ild_edges_db=(1.0,),
+            previous_itd_edges_us=(40.0, 260.0),
         )),
         sound_environment=SOUND_ENVIRONMENT,
         testbed=TESTBED,
@@ -103,9 +106,9 @@ E1 = [
             alpha_end_factor=0.1,
             epsilon_end=0.01,
             q_init=1000.0,
-            itd_center_edge_us=40.0,
-            itd_far_edge_us=260.0,
-            ild_edge_db=1.0,
+            itd_edges_us=(40.0, 260.0),
+            ild_edges_db=(1.0,),
+            previous_itd_edges_us=(40.0, 260.0),
         )),
         sound_environment=SOUND_ENVIRONMENT,
         testbed=TESTBED,
@@ -120,9 +123,9 @@ E1 = [
             alpha_end_factor=0.1,
             epsilon_end=0.01,
             q_init=1000.0,
-            itd_center_edge_us=40.0,
-            itd_far_edge_us=260.0,
-            ild_edge_db=1.0,
+            itd_edges_us=(40.0, 260.0),
+            ild_edges_db=(1.0,),
+            previous_itd_edges_us=(40.0, 260.0),
         )),
         sound_environment=SOUND_ENVIRONMENT,
         testbed=TESTBED,

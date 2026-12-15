@@ -59,7 +59,7 @@ def t1_settings(results: list[ExperimentResults], out_dir: Path) -> None:
                      *(f"{oracle[metric] * scale:.{decimals}f}" for metric, _, scale, decimals in T1_COLUMNS)])
 
     write_csv(out_dir / "T1_settings.csv", ["experiment", "metric", "median", "min", "max"], rows)
-    _write_tabular(out_dir / "T1_settings.tex", "ll" + "r" * len(T1_COLUMNS),
+    write_tabular(out_dir / "T1_settings.tex", "ll" + "r" * len(T1_COLUMNS),
                    [*SETTING_HEADER, *(heading for _, heading, _, _ in T1_COLUMNS)], tex_rows)
 
 
@@ -80,7 +80,7 @@ def t5_failed_runs(results: list[ExperimentResults], out_dir: Path) -> None:
     write_csv(out_dir / "T5_failed_runs.csv", ["experiment", "run", "room", "timeout_rate"], rows)
     if not tex_rows:
         tex_rows = [["\\multicolumn{5}{l}{None}"]]
-    _write_tabular(out_dir / "T5_failed_runs.tex", "llrlr", [*SETTING_HEADER, "Run", "Room", "Timeouts (\\%)"], tex_rows)
+    write_tabular(out_dir / "T5_failed_runs.tex", "llrlr", [*SETTING_HEADER, "Run", "Room", "Timeouts (\\%)"], tex_rows)
 
 
 def t6_rooms(room_ids: tuple[str, ...], out_dir: Path) -> None:
@@ -100,7 +100,7 @@ def t6_rooms(room_ids: tuple[str, ...], out_dir: Path) -> None:
 
     surfaces_header = sorted(load_named_table(room_ids[0]).meta["config"]["room"]["materials"])
     write_csv(out_dir / "T6_rooms.csv", ["room", "rt60_measured_s", "ild_left_90_db", *surfaces_header], rows)
-    _write_tabular(out_dir / "T6_rooms.tex", "lrrp{6cm}",
+    write_tabular(out_dir / "T6_rooms.tex", "lrrp{6cm}",
                    ["Room", "RT60 (s)", "\\shortstack{ILD at $90^\\circ$\\\\left (dB)}", "Surfaces"], tex_rows)
 
 
@@ -112,7 +112,7 @@ def _setting_cells(experiment: Experiment) -> list[str]:
     return [f"{agent.settings.alpha_start:g}", f"{agent.settings.epsilon_start:g}"]
 
 
-def _write_tabular(path: Path, column_spec: str, header: list[str], rows: list[list[str]]) -> None:
+def write_tabular(path: Path, column_spec: str, header: list[str], rows: list[list[str]]) -> None:
     lines = [
         f"\\begin{{tabular}}{{{column_spec}}}",
         "\\hline",

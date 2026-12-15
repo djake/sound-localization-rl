@@ -34,13 +34,12 @@ class TabularAgentSettings:
     # Every Q value starts here. 1000 is the most an episode can return, so every action looks
     # promising until it has been tried: optimistic, so the agent explores early on.
     q_init: float
-    # Where the state builder splits readings into left, center, and right (spec §4.4). ITD's
-    # center edge is about half the ITD change from one turn (86 µs); its far edge separates
-    # sources off to the side from those nearly ahead or behind. The ILD edge is half of ILD's
-    # one-turn change (2.08 dB), rounded.
-    itd_center_edge_us: float
-    itd_far_edge_us: float
-    ild_edge_db: float
+    # Where the state builder splits each cue into bins (states.py, spec §4.4): the positive edges,
+    # smallest first. Each edge adds one bin on the left and one on the right.
+    itd_edges_us: tuple[float, ...]
+    ild_edges_db: tuple[float, ...]
+    # The same, for the mean ITD at the previous heading.
+    previous_itd_edges_us: tuple[float, ...]
 
     def __post_init__(self) -> None:
         if not 0 < self.alpha_start <= 1:
@@ -68,9 +67,9 @@ class TabularAgent(ABC):
         self.settings = settings
         self.rng = rng
         self.state_builder = StateBuilder(
-            itd_center_edge_us=settings.itd_center_edge_us,
-            itd_far_edge_us=settings.itd_far_edge_us,
-            ild_edge_db=settings.ild_edge_db,
+            itd_edges_us=settings.itd_edges_us,
+            ild_edges_db=settings.ild_edges_db,
+            previous_itd_edges_us=settings.previous_itd_edges_us,
         )
         self.q = np.full((self.state_builder.n_states, N_ACTIONS), settings.q_init, dtype=np.float64)
 
@@ -159,11 +158,11 @@ class TabularAgent(ABC):
         q, meta = policy_io.load_policy(path)
         if meta["agent"] != self.label:
             raise ValueError(f"{path} holds a {meta['agent']} policy, not {self.label}")
-        for edge in ("itd_center_edge_us", "itd_far_edge_us", "ild_edge_db"):
-            if meta["settings"][edge] != getattr(self.settings, edge):
-                raise ValueError(
-                    f"{path} was learned with {edge} = {meta['settings'][edge]}, not {getattr(self.settings, edge)}"
-                )
+        for name in ("itd_edges_us", "ild_edges_db", "previous_itd_edges_us"):
+            # JSON holds tuples as lists.
+            saved, ours = meta["settings"].get(name), list(getattr(self.settings, name))
+            if saved != ours:
+                raise ValueError(f"{path} was learned with {name} = {saved}, not {ours}")
         if q.shape != self.q.shape:
             raise ValueError(f"{path} has a Q table of shape {q.shape}, expected {self.q.shape}")
         self.q = q

@@ -58,13 +58,13 @@ def test_at20_ild_edge_and_noise_ratio_follow_the_rule(experiment):
     environment_settings = experiment.sound_environment.settings
     edge = derive_ild_edge_db(experiment.sound_environment.training_rooms)
 
-    assert agent_settings.ild_edge_db == edge
+    assert agent_settings.ild_edges_db == (edge,)
     # The ratio comes from the rounded edge, so the two edges stay in exactly the same proportion
     # to their noise.
     assert environment_settings.ild_noise_ratio_db_per_us == pytest.approx(
-        edge / agent_settings.itd_center_edge_us, abs=1e-12)
-    assert agent_settings.ild_edge_db / environment_settings.ild_noise_ratio_db_per_us == 40.0
-    assert agent_settings.itd_center_edge_us == 40.0
+        edge / agent_settings.itd_edges_us[0], abs=1e-12)
+    assert agent_settings.ild_edges_db[0] / environment_settings.ild_noise_ratio_db_per_us == 40.0
+    assert agent_settings.itd_edges_us[0] == 40.0
 
 
 def test_at20_only_the_listed_training_rooms_count():
