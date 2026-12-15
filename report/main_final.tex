@@ -92,7 +92,7 @@ We broke the work into five tasks, each building on the ones before it.
   \item \textbf{Environment.} Episodes, actions, readings with internal noise, and reward, built on the tables.
   \item \textbf{Agent.} Tabular Sarsa, with a state the agent builds from its own readings and actions (Section~\ref{sec:agent}).
   \item \textbf{Harness.} Seeded training runs with periodic validation, the choice of each run's best checkpoint, and testing in each room.
-  \item \textbf{Experiment and analysis.} Four settings of the agent, 30 runs each (Section~\ref{sec:experimental-setup}), and the figures and tables built from their results.
+  \item \textbf{Experiments and analysis.} Four settings of the agent's learning and exploration rates, and two larger versions of its state, 30 runs each (Section~\ref{sec:experimental-setup}), and the figures and tables built from their results.
 \end{enumerate}
 
 \subsection{Environment}
@@ -232,7 +232,34 @@ Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
 \subsection{Experimental Setup}
 \label{sec:experimental-setup}
 
-Our experiment trains the agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. Every value is listed in \texttt{soundloc/experiments/e1.py}.
+Our main experiment trains the agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. Every value is listed in \texttt{soundloc/experiments/e1.py}. A second experiment changes the size of the agent's state.
+
+\subsubsection{State Size}
+\label{sec:state-size-setup}
+
+The second experiment asks whether an agent that perceives its readings more finely declares more accurately. It trains the agent with two larger states, which have the same five parts as the first (Table~\ref{tab:agent-state}) but more values for most of them (Table~\ref{tab:state-sizes}). The bins also differ in kind. The first state's edges were set by hand, with a center ITD bin for readings that look centered. The larger states use bins of equal width. No bin is marked as centered; the agent has to learn from its rewards in which states to declare.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lccc}
+\hline
+ & 660 states & 1{,}890 states & 13{,}365 states \\
+\hline
+ITD bins, current heading & 5 & 9 & 15 \\
+\quad width & uneven & 40\,$\mu$s & 40\,$\mu$s \\
+\quad outermost edges & $\pm 260\,\mu$s & $\pm 140\,\mu$s & $\pm 260\,\mu$s \\
+ILD bins, current heading & 3 & 5 & 9 \\
+\quad width & uneven & 1.4\,dB & 1.6\,dB \\
+\quad outermost edges & $\pm 1$\,dB & $\pm 2.1$\,dB & $\pm 5.4$\,dB \\
+ITD bins, previous heading & 5 & 3 & 5 \\
+Listens counted, up to & 3 & 5 & 8 \\
+\hline
+\end{tabular}
+\caption{The three sizes of the agent's state. Sizes count the states that can occur. The first state's edges are in Section~\ref{sec:agent}. The outermost bins hold every mean beyond the outermost edges. In the larger states, the previous heading's ITD bins are 120\,$\mu$s wide. The listen count limits what the agent can count, not how often it can listen.}
+\label{tab:state-sizes}
+\end{table}
+
+Everything else is the same as in the setting with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, which is the 660-state agent in this comparison: the rooms, noise, rewards, learning settings, number of training episodes and number of runs. Run $i$ of each size faces the same training, validation and test episodes, so we also compare the sizes run by run. We chose the sizes from short trials of a few runs each, scored on validation episodes only: the largest was our first design, and the middle one completed the most episodes of the variants we tried. Every value is listed in \texttt{soundloc/experiments/e6.py}.
 
 \subsubsection{Training and Evaluation}
 
@@ -240,7 +267,7 @@ Each run trains for 400{,}000 episodes, each in one of the four rooms, drawn at 
 
 After training, the best checkpoint plays 20{,}000 test episodes greedily in each of the four rooms: 500 from each of the 40 starting directions of the source relative to the nose, with the starting heading drawn at random. Validation and test episodes are fixed and shared by every run, and every room is tested on the same starts. For each test episode we record the actions taken and the declared heading.
 
-Each setting has 30 independent runs. Run $i$ is seeded with $i$, so every run can be reproduced. The setting shown alone in some figures is the one with the highest median validation return at the runs' best checkpoints.
+Each setting has 30 independent runs. Run $i$ is seeded with $i$, so every run can be reproduced. The setting shown alone in some figures is the one of the first experiment's four with the highest median validation return at the runs' best checkpoints.
 
 \subsubsection{Metrics}
 
@@ -293,7 +320,7 @@ Table~\ref{tab:failed-runs} lists the runs that failed.
 \begin{table}[htbp]
 \centering
 \input{tables/T5_failed_runs.tex}
-\caption{Failed runs: every run whose test timeout rate is above 5\% in any room, with that room and its timeout rate. A failed run is still included in every other result.}
+\caption{Failed runs at the four settings: every run whose test timeout rate is above 5\% in any room, with that room and its timeout rate. A failed run is still included in every other result.}
 \label{tab:failed-runs}
 \end{table}
 
@@ -342,11 +369,40 @@ Figure~\ref{fig:example-episodes} shows three test episodes that start with the 
 
 In all three, the agent turns the short way round to the source, listens a few times when it faces it, and declares facing the source exactly. In episodes 18 and 19, which start 162$^\circ$ and 171$^\circ$ to the left, it turns left almost from the first step and declares after 24 and 25 actions, where the oracle needs 19 and 20. Episode 20 starts with the source directly behind, where either way round is equally short. The agent listens three times, turns left once and back, then turns right the rest of the way, stopping twice to listen. Facing the source, it turns one heading away and back before declaring, after 41 actions against the oracle's 21. The ITD readings show the internal noise: consecutive readings often differ by more than the 86\,$\mu$s that one turn changes the ITD near straight ahead.
 
+\subsection{State Size}
+\label{sec:state-size}
+
+Figure~\ref{fig:state-size} shows the learning curves for the three state sizes, and Table~\ref{tab:state-size} their test results.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/F14_state_size.pdf}
+\caption{Validation completion (left) and actions relative to the oracle (right) against training episodes, for each size of the agent's state, all with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$. Lines are the median over 30 runs and bands the interquartile range. The dashed gray line is the oracle.}
+\label{fig:state-size}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\input{tables/T7_state_size.tex}
+\caption{Test results for each state size, over the 80,000 test episodes of all four rooms together, each played greedily by the run's best checkpoint. Each entry is the median over 30 runs, with the range (minimum to maximum) below it. Wrong heading is the share of episodes that end in a declaration at any heading but the source's. Completion, wrong heading and timeouts sum to 100\% within each run, but their medians need not.}
+\label{tab:state-size}
+\end{table}
+
+With 1{,}890 states, the agent is exact more often and takes longer. Median completion rises from 77.7\% to 84.2\%. Run by run, the mean gain is 6.4 points (95\% confidence interval 4.8 to 8.0), and 28 of the 30 runs improve. Completion is higher in every room, by 6 to 7 points. The cost is in actions: the agent listens 6.3 times per episode instead of 4.5, and takes 1.67 times the oracle's actions instead of 1.50. It also times out more, in about 1\% of episodes instead of 0.07\%, though no run failed.
+
+The mean return is nevertheless slightly lower, by 7.1 points on average (95\% confidence interval 4.6 to 9.6). Fewer declarations at the wrong heading gain little return, because most are one heading off and lose only 50 points. A timeout loses about 1{,}000, so one more timeout in every hundred episodes outweighs them.
+
+With 13{,}365 states, the agent does much worse. Median completion is 42.8\%, no run matches its 660-state counterpart, and every run failed, with a median of 15.7\% of episodes timing out. A larger state takes longer to learn, since each state is visited less often in the same number of episodes. The learning curves are consistent with this: the 660-state agent levels off by about 150{,}000 episodes; the 1{,}890-state agent is level with it at 100{,}000 and then passes it, still gaining slightly at the end; and the 13{,}365-state agent has reached only 45\% on validation after 400{,}000 episodes and is still improving. Its runs also differ widely: 9 of the 30 complete fewer than 20\% of validation episodes at the end of training.
+
 \subsection{Discussion}
 
-Every setting learns to find the source in about three quarters of the test episodes, with about one and a half times the oracle's actions and almost no timeouts. The agent handles the front-back ambiguity by turning, so a source behind it costs little. What separates it from the oracle is the last step: most of the gap is declarations next to the source rather than at it, and they increase with reverberation.
+With the 660-value state, every setting learns to find the source in about three quarters of the test episodes, with about one and a half times the oracle's actions and almost no timeouts. The agent handles the front-back ambiguity by turning, so a source behind it costs little. What separates it from the oracle is the last step: most of the gap is declarations next to the source rather than at it, and they increase with reverberation.
 
-Several parts of the design may contribute, and we have not tested which. The agent's center ITD bin is $\pm 40\,\mu$s, half the standard deviation of the internal noise, so a mean of a few readings at a heading one step off can still read as centered. Its state counts at most three listens. And the reward charges a declaration one heading off only 50 points, so the return it maximizes barely separates exact declarations from near ones. The choice of starting rates matters less than the variation between runs, and the settings with the larger starting learning rate were still improving late in training.
+Part of that gap comes from how finely the agent perceives its readings. With 1{,}890 states instead of 660, and no bin marked in advance as centered, it declares at the wrong heading in 15\% of episodes instead of 22\%. That state has more ITD and ILD bins, spaces them evenly and counts more listens, all at once, so we cannot say which change matters most. Finer perception has two costs. The agent listens more and times out more often, and a larger table needs more training: with 13{,}365 states, the same 400{,}000 episodes are not enough.
+
+The reward may also contribute, which we have not tested. It charges a declaration one heading off only 50 points, so the return the agent maximizes barely separates exact declarations from near ones, and the 1{,}890-state agent earns slightly less return while completing more episodes. The choice of starting rates matters less than the variation between runs, and the settings with the larger starting learning rate were still improving late in training.
 
 % for proposal
 %\section{Experiments and Evaluation}
