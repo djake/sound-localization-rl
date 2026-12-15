@@ -53,9 +53,9 @@ def main() -> None:
     # ITD / ILD bins at the current heading.
     experiments = {
         "5 / 3 (E1)": E1[0],
-        "5 / 3, evenly spaced": E6[2],
-        "9 / 5, E1's edges and more": E6[0],
-        "9 / 5, evenly spaced": E6[1],
+        "5 / 3, even": E6[2],
+        "9 / 5, added": E6[0],
+        "9 / 5, even": E6[1],
     }
     build_finer_bins(experiments, runs_dir=RUNS_DIR, figures_dir=figures_dir, tables_dir=tables_dir)
     print(f"Wrote figures to {REPORT_DIR / 'figures'} and tables to {REPORT_DIR / 'tables'}")

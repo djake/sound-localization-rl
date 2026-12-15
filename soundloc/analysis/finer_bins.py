@@ -85,7 +85,7 @@ def f14_finer_bins(results: dict[str, ExperimentResults], out_dir: Path) -> None
         style.style_axes(ax, title="", xlabel="Training episodes (thousands)", ylabel=label)
     axes[0].set_ylim(bottom=0)
     handles, labels = axes[0].get_legend_handles_labels()
-    figure.legend(handles, labels, loc="outside lower center", ncols=4, fontsize=style.SMALL_TEXT_SIZE, frameon=False)
+    figure.legend(handles, labels, loc="outside lower center", ncols=3, fontsize=style.SMALL_TEXT_SIZE, frameon=False)
     style.save_figure(figure, out_dir, "F14_finer_bins")
 
     write_csv(out_dir / "F14_finer_bins.csv",

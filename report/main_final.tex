@@ -92,7 +92,7 @@ We broke the work into five tasks, each building on the ones before it.
   \item \textbf{Environment.} Episodes, actions, readings with internal noise, and reward, built on the tables.
   \item \textbf{Agent.} Tabular Sarsa, with a state the agent builds from its own readings and actions (Section~\ref{sec:agent}).
   \item \textbf{Harness.} Seeded training runs with periodic validation, the choice of each run's best checkpoint, and testing in each room.
-  \item \textbf{Experiment and analysis.} Four settings of the agent, 30 runs each (Section~\ref{sec:experimental-setup}), and the figures and tables built from their results.
+  \item \textbf{Experiments and analysis.} Four settings of the agent's learning and exploration rates, and three other ways of dividing its readings into bins, 30 runs each (Section~\ref{sec:experimental-setup}), and the figures and tables built from their results.
 \end{enumerate}
 
 \subsection{Environment}
@@ -232,7 +232,32 @@ Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
 \subsection{Experimental Setup}
 \label{sec:experimental-setup}
 
-Our experiment trains the agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. Every value is listed in \texttt{soundloc/experiments/e1.py}.
+Our main experiment trains the agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. Every value is listed in \texttt{soundloc/experiments/e1.py}. A second experiment changes the bins in the agent's state.
+
+\subsubsection{Bins}
+\label{sec:bins-setup}
+
+The agent sees its mean ITD and ILD only as bins, so the bins limit how precisely it can learn when to declare. The second experiment asks whether more bins make it more accurate, and whether it matters where their edges go. It trains the agent with three other sets of bins at the current heading (Table~\ref{tab:bins}). The first keeps the main experiment's edges and adds new ones. The second has as many bins as the first, evenly spaced. The third has as many bins as the main experiment, evenly spaced, so it differs from it only in the outer ITD edge, which moves from 260 to 120\,$\mu$s. We added the two evenly spaced settings after seeing the results of the first.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccr}
+\hline
+Bins & ITD / ILD & ITD edges ($\mu$s) & ILD edges (dB) & States \\
+\hline
+Main experiment & 5 / 3 & $\pm 40$, $\pm 260$ & $\pm 1$ & 660 \\
+Evenly spaced & 5 / 3 & $\pm 40$, $\pm 120$ & $\pm 1$ & 660 \\
+With added edges & 9 / 5 & $\pm 40$, $\pm 100$, $\pm 180$, $\pm 260$ & $\pm 1$, $\pm 3$ & 1{,}980 \\
+Evenly spaced & 9 / 5 & $\pm 20$, $\pm 60$, $\pm 100$, $\pm 140$ & $\pm 0.7$, $\pm 2.1$ & 1{,}980 \\
+\hline
+\end{tabular}
+\caption{The bins at the current heading in each setting: the number of ITD and ILD bins, the edges between them, and the number of states that can occur. The outermost bins have no outer limit.}
+\label{tab:bins}
+\end{table}
+
+Everything else, including the previous heading's ITD bins, is the same as in the main experiment's setting with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, which we compare them with. Run $i$ of every setting faces the same training, validation and test episodes, so we also compare settings run by run. Every value is listed in \texttt{soundloc/experiments/e6.py}.
 
 \subsubsection{Training and Evaluation}
 
@@ -240,7 +265,7 @@ Each run trains for 400{,}000 episodes, each in one of the four rooms, drawn at 
 
 After training, the best checkpoint plays 20{,}000 test episodes greedily in each of the four rooms: 500 from each of the 40 starting directions of the source relative to the nose, with the starting heading drawn at random. Validation and test episodes are fixed and shared by every run, and every room is tested on the same starts. For each test episode we record the actions taken and the declared heading.
 
-Each setting has 30 independent runs. Run $i$ is seeded with $i$, so every run can be reproduced. The setting shown alone in some figures is the one with the highest median validation return at the runs' best checkpoints.
+Each setting has 30 independent runs. Run $i$ is seeded with $i$, so every run can be reproduced. The setting shown alone in some figures is the one of the main experiment's four with the highest median validation return at the runs' best checkpoints.
 
 \subsubsection{Metrics}
 
@@ -293,7 +318,7 @@ Table~\ref{tab:failed-runs} lists the runs that failed.
 \begin{table}[htbp]
 \centering
 \input{tables/T5_failed_runs.tex}
-\caption{Failed runs: every run whose test timeout rate is above 5\% in any room, with that room and its timeout rate. A failed run is still included in every other result.}
+\caption{Failed runs at the main experiment's four settings: every run whose test timeout rate is above 5\% in any room, with that room and its timeout rate. A failed run is still included in every other result.}
 \label{tab:failed-runs}
 \end{table}
 
@@ -342,11 +367,40 @@ Figure~\ref{fig:example-episodes} shows three test episodes that start with the 
 
 In all three, the agent turns the short way round to the source, listens a few times when it faces it, and declares facing the source exactly. In episodes 18 and 19, which start 162$^\circ$ and 171$^\circ$ to the left, it turns left almost from the first step and declares after 24 and 25 actions, where the oracle needs 19 and 20. Episode 20 starts with the source directly behind, where either way round is equally short. The agent listens three times, turns left once and back, then turns right the rest of the way, stopping twice to listen. Facing the source, it turns one heading away and back before declaring, after 41 actions against the oracle's 21. The ITD readings show the internal noise: consecutive readings often differ by more than the 86\,$\mu$s that one turn changes the ITD near straight ahead.
 
+\subsection{Bins}
+\label{sec:bins}
+
+Figure~\ref{fig:bins} shows the learning curves for each set of bins, and Table~\ref{tab:bins-results} the test results.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/F14_finer_bins.pdf}
+\caption{Validation completion (left) and actions relative to the oracle (right) against training episodes, for each set of ITD / ILD bins at the current heading, all with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$. E1 is the main experiment, ``added'' keeps its edges and adds more, and ``even'' spaces the bins evenly. Lines are the median over 30 runs and bands the interquartile range. The dashed gray line is the oracle.}
+\label{fig:bins}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\input{tables/T7_finer_bins.tex}
+\caption{Test results for each set of ITD / ILD bins, over the 80,000 test episodes of all four rooms together, each played greedily by the run's best checkpoint. Bins are named as in Figure~\ref{fig:bins}. Each entry is the median over 30 runs, with the range (minimum to maximum) below it. Wrong heading is the share of episodes that end in a declaration at any heading but the source's.}
+\label{tab:bins-results}
+\end{table}
+
+Adding edges to the main experiment's bins makes the agent worse. Completion falls by 7.8 points on average over the paired runs (95\% confidence interval 5.0 to 10.6), the agent takes more actions and times out more often in all 30 runs, and one run failed. It also learns more slowly: at 100{,}000 episodes its median validation completion is 58\%, against 75\% for the main experiment.
+
+Spacing the same number of bins evenly reverses this. With 9 ITD and 5 ILD bins, the evenly spaced setting completes more episodes than the one with added edges in all 30 runs, by 13.0 points on average (10.4 to 15.6), although the two have equally many states. The size of the table alone therefore does not explain why the added edges did worse.
+
+Even spacing also helps without any more bins. Moving the outer ITD edge from 260 to 120\,$\mu$s raises completion by 4.3 points on average (2.8 to 5.9), and in 25 of the 30 runs, with no clear change in actions or timeouts. It also gives the highest return of the four. Going from there to 9 ITD and 5 ILD evenly spaced bins adds little: completion changes by 0.8 points on average (95\% confidence interval $-0.2$ to 1.9), while the agent takes more actions in 29 of 30 runs and times out more often in all 30, so its return is lower in every run.
+
 \subsection{Discussion}
 
-Every setting learns to find the source in about three quarters of the test episodes, with about one and a half times the oracle's actions and almost no timeouts. The agent handles the front-back ambiguity by turning, so a source behind it costs little. What separates it from the oracle is the last step: most of the gap is declarations next to the source rather than at it, and they increase with reverberation.
+In the main experiment, every setting learns to find the source in about three quarters of the test episodes, with about one and a half times the oracle's actions and almost no timeouts. The agent handles the front-back ambiguity by turning, so a source behind it costs little. What separates it from the oracle is the last step: most of the gap is declarations next to the source rather than at it, and they increase with reverberation.
 
-Several parts of the design may contribute, and we have not tested which. The agent's center ITD bin is $\pm 40\,\mu$s, half the standard deviation of the internal noise, so a mean of a few readings at a heading one step off can still read as centered. Its state counts at most three listens. And the reward charges a declaration one heading off only 50 points, so the return it maximizes barely separates exact declarations from near ones. The choice of starting rates matters less than the variation between runs, and the settings with the larger starting learning rate were still improving late in training.
+Part of that gap comes from where the main experiment's bins put their edges. Its second ITD bin runs from 40 to 260\,$\mu$s, so a source one heading off, at about 86\,$\mu$s, looks the same as one two headings off, at about 172\,$\mu$s. An edge at 120\,$\mu$s separates them, which may be why moving that one edge raises completion from 77.7\% to 82.1\%. More bins do not reliably help: at the same amount of training, they help or hurt depending on where the edges go, and at their best they complete about as many episodes as the fewer evenly spaced bins, with more actions and more timeouts.
+
+Other parts of the design may contribute, and we have not tested them. The agent's state counts at most three listens. The reward charges a declaration one heading off only 50 points, so the return the agent maximizes barely separates exact declarations from near ones. The choice of starting rates matters less than the variation between runs, and the settings with the larger starting learning rate were still improving late in training.
 
 % for proposal
 %\section{Experiments and Evaluation}
