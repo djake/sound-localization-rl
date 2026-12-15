@@ -109,8 +109,8 @@ class Environment(Protocol):
         """Take one action and return the next reading, the reward, and whether the episode is
         over.
 
-        Every action costs a step. Declaring also earns a reward that depends on how far the
-        heading is from the source, and ends the episode. An episode that reaches the step limit
+        Every action costs a step. Declaring also ends the episode and earns a reward: the most
+        for facing the source, and less or nothing for any other heading. An episode that reaches the step limit
         ends without that reward (spec §4.6).
         """
         ...

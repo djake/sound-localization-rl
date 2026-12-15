@@ -11,6 +11,7 @@ from soundloc.agents.sarsa import SarsaSpec
 from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT, TESTBED
 from soundloc.experiments.e6 import E6
 from soundloc.experiments.e7 import E7
+from soundloc.experiments.e8 import E8
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.experiments import do_experiments
 from soundloc.harness.stats import across_runs, choose_setting
@@ -137,6 +138,15 @@ def test_e7_is_e6s_evenly_spaced_settings_trained_longer():
         assert e7_experiment.testbed.training_episodes == 1_200_000
         shortened = replace(e7_experiment.testbed, training_episodes=e6_experiment.testbed.training_episodes)
         assert replace(e7_experiment, name=e6_experiment.name, testbed=shortened) == e6_experiment
+
+
+def test_e8_differs_from_e6_even_bins_only_in_partial_credit():
+    (e8_experiment,) = E8
+    (e6_experiment,) = [e for e in E6 if e.name == "E6_even_bins"]
+    e8_settings = e8_experiment.sound_environment.settings
+    assert not e8_settings.partial_credit
+    with_partial_credit = replace(e8_experiment.sound_environment, settings=replace(e8_settings, partial_credit=True))
+    assert replace(e8_experiment, name=e6_experiment.name, sound_environment=with_partial_credit) == e6_experiment
 
 
 # Statistics across runs

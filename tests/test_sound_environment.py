@@ -78,6 +78,14 @@ def test_at15_declaring_at_once():
     assert np.mean(returns) == pytest.approx(499)
 
 
+def test_at15_without_partial_credit_only_the_right_heading_earns_anything():
+    sound_environment = make_sound_environment()
+    sound_environment.settings = replace(SPEC_SETTINGS, sigma_us=0.0, partial_credit=False)
+    for source_idx in ALL:
+        sound_environment._reset_to(heading_idx=0, source_idx=source_idx, room="room", draws=any_draws())
+        assert sound_environment.step(Action.DECLARE)[1] == (999 if source_idx == 0 else -1)
+
+
 def test_at15_step_limit():
     sound_environment = make_sound_environment()
     sound_environment._reset_to(heading_idx=0, source_idx=0, room="room", draws=any_draws())

@@ -36,6 +36,9 @@ class SoundEnvironmentSettings:
     step_limit: int
     # The reward for declaring while facing the source exactly.
     declare_scale: float
+    # Whether declaring at a wrong heading earns part of declare_scale, falling linearly to 0 facing
+    # directly away. If not, only declaring while facing the source exactly earns anything.
+    partial_credit: bool
     # The cost of every action, declare included.
     step_cost: float
 
@@ -190,9 +193,14 @@ class SoundEnvironment:
         self.actions_taken += 1
 
         if action == Action.DECLARE:
-            # Full reward facing the source, falling linearly to 0 facing directly away (§4.6).
+            # Full reward facing the source. Otherwise, with partial credit, a share that falls
+            # linearly to 0 facing directly away, and without it nothing (§4.6).
             error = grid.error_rad(self.source_idx, self.heading_idx)
-            reward = self.settings.declare_scale * (1 - error / math.pi) - self.settings.step_cost
+            if self.settings.partial_credit:
+                share = 1 - error / math.pi
+            else:
+                share = 1.0 if error == 0 else 0.0
+            reward = self.settings.declare_scale * share - self.settings.step_cost
             self.is_over = True
             return (None, reward, True)
 

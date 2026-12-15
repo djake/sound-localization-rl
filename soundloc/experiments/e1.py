@@ -30,6 +30,7 @@ SOUND_ENVIRONMENT = SoundEnvironmentSpec(
         ild_noise_ratio_db_per_us=0.025,    # σ_ILD = 0.025 · σ_ITD = 2.0 dB
         step_limit=50,                      # most actions per episode
         declare_scale=1000.0,               # reward for declaring while facing the source
+        partial_credit=True,                # a wrong heading earns less the further off it is
         step_cost=1.0,                      # cost of every action
     ),
     # Validation and test episodes come from this seed, shared by every run.

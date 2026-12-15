@@ -116,6 +116,7 @@ ild_noise_ratio_db_per_us = 0.025    # rho in spec.md §4.4, derived by rule and
 ild_edge_db = 1.0                    # e in spec.md §4.4, derived by rule and recorded here
 step_limit = 50
 declare_scale = 1000.0
+partial_credit = true
 step_cost = 1.0
 train_start_rule = "uniform"
 ```
