@@ -244,11 +244,11 @@ Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
 \subsubsection{Deep Sarsa}
 \label{sec:deep-sarsa}
 
-A table needs bins, and bins throw away detail: the agent cannot tell a mean ITD of 45\,$\mu$s from one of 115\,$\mu$s. Deep Sarsa keeps the detail. It is episodic semi-gradient Sarsa \citep[Section~10.1]{sutton1998reinforcement}, with a small neural network $\hat{q}(s, a; \mathbf{w})$ in place of the table. Its state has the same five parts as the tabular agent's (Table~\ref{tab:agent-state}), given as numbers instead of bins, and the count of listens has no cap. The network has six inputs (the direction of the last turn takes two), two hidden layers of 64 ReLU units, and one output for each action. That is 4{,}868 weights, against the table's 4{,}320 entries.
+A table needs bins, and bins throw away detail: the agent cannot tell a mean ITD of 45\,$\mu$s from one of 115\,$\mu$s. Deep Sarsa keeps the detail. It is episodic semi-gradient one-step Sarsa \citep[Section~10.1]{sutton1998reinforcement}, with a small neural network $\hat{q}(s, a, \mathbf{w})$ in place of the table. Its state has the same five parts as the tabular agent's (Table~\ref{tab:agent-state}), given as numbers instead of bins, and the count of listens has no cap. The network has six inputs (the direction of the last turn takes two), two hidden layers of 64 ReLU units, and one output for each action. That is 4{,}868 weights, against the table's 4{,}320 entries.
 
 The agent learns toward Sarsa's target, the reward plus the value of the action it takes next:
 \begin{equation}
-  y = r + \gamma\, \hat{q}(s', a'; \mathbf{w}^{-}),
+  y = r + \gamma\, \hat{q}(s', a', \mathbf{w}^{-}),
   \label{eq:deep-sarsa-target}
 \end{equation}
 or $y = r$ when the episode ends. To steady the learning we use two parts of the deep Q-network \citep{mnih2015human}. Steps go into a replay buffer, which holds the last 100{,}000, and every fourth step the network learns from 64 of them drawn at random. And the target uses $\mathbf{w}^{-}$, a copy of the weights that is renewed only every 2{,}000 steps. The steps in the buffer were chosen by slightly older versions of the agent, so deep Sarsa is only approximately on-policy. Unlike deep Q-learning, it takes no maximum over the next actions' values.
