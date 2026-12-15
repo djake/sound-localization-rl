@@ -1,13 +1,12 @@
 """E10, deep Sarsa: Sarsa with a neural network on continuous readings and E8's all-or-nothing reward,
 at two settings, 3 runs each (spec §3.1, D67).
 
-- E10_deep_sarsa explores as E9 does. Compare it with E9_dqn: only the learning rule differs.
-- E10_deep_sarsa_low_epsilon explores as the tabular Sarsa agent in E8 does, and is otherwise the
-  same. Sarsa learns the value of what it actually does, so how much it explores changes what it
-  learns.
+- E10_deep_sarsa starts with random actions only and ends at 5%, as is usual for deep Q-learning.
+- E10_deep_sarsa_low_epsilon explores as the tabular Sarsa agent in E8 does, from 10% to 1%.
 
-Run i faces the same training and validation episodes as run i of E8 and E9. Like E9, this is a first
-look to choose a setting, so it is scored on validation episodes only.
+Only the exploration differs. Sarsa learns the value of what it actually does, so how much it
+explores changes what it learns. Run i faces the same training and validation episodes as run i of
+E8. This is a first look to choose a setting, so it is scored on validation episodes only.
 
     uv run python -m soundloc.experiments.e10 --workers <worker processes>
 
@@ -15,13 +14,20 @@ Runs already finished are skipped, so it can be stopped and started again.
 """
 import argparse
 
-from soundloc.agents.deep_sarsa import DeepSarsaSpec
-from soundloc.agents.network_agent import NetworkAgentSettings
+from soundloc.agents.deep_sarsa import DeepSarsaSettings, DeepSarsaSpec
 from soundloc.experiments.e8 import SOUND_ENVIRONMENT
-from soundloc.experiments.e9 import TESTBED
-from soundloc.harness.experiment import Experiment
+from soundloc.harness.experiment import Experiment, Testbed
 from soundloc.harness.experiments import do_experiments
 from soundloc.harness.train import RUNS_DIR
+
+TESTBED = Testbed(
+    training_episodes=400_000,
+    validate_every=5_000,
+    validation_episodes=1_120,
+    test_episodes_per_room=20_000,
+    test_episodes_logged_step_by_step=1_000,
+    run_test=False,                         # True in E8; the rest is the same
+)
 
 N_RUNS = 3
 
@@ -29,7 +35,7 @@ N_RUNS = 3
 def experiment(name: str, *, epsilon_start: float, epsilon_end: float) -> Experiment:
     return Experiment(
         name=name,
-        agent=DeepSarsaSpec(NetworkAgentSettings(
+        agent=DeepSarsaSpec(DeepSarsaSettings(
             hidden_units=64,
             learning_rate=5e-4,
             batch_size=64,

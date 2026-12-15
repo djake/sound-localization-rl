@@ -114,7 +114,6 @@ Each `Experiment` is one setting, run `n_runs` times (30 in E1). The runs are in
 | E6 | SARSA at E1's α₀ = 0.01, ε₀ = 0.1 with other ITD and ILD bins at 3 settings × 30 runs = 90, with E1's environment, testbed and run seeds (D63). | Test passes on T1–T4. Not used to choose the setting shown alone. |
 | E7 | E6's two evenly spaced settings × 30 runs = 60, with 1,200,000 training episodes (D64). | Test passes on T1–T4. Not used to choose the setting shown alone. |
 | E8 | E6's evenly spaced 5 / 3 bins with `partial_credit` off × 30 runs (D65). | Test passes on T1–T4. Not used to choose the setting shown alone. |
-| E9 | DQN at 4 settings × 3 runs = 12, with E8's environment and run seeds (D66). | No test passes: it only chooses a DQN setting, on validation. |
 | E10 | Deep Sarsa at 2 settings × 3 runs = 6, with E8's environment and run seeds (D67). | No test passes: it only chooses a deep Sarsa setting, on validation. |
 | Baselines | 4 rules, one run each; the random agent with 30 runs | Scored on the same test episodes as the agents |
 

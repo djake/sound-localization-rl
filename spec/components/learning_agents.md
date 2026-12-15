@@ -23,8 +23,7 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/agents/policy_io.py` | Saving and loading learned policies (R2) | Agents |
 | `soundloc/agents/tabular_agent.py` | `TabularAgent`, the base every tabular agent shares (Q table, state builder, schedules, ε-greedy choice, saving policies), and `TabularAgentSettings`, its hyperparameters | Agents |
 | `soundloc/agents/sarsa.py` | `SarsaAgent` and `SarsaSpec`. A later tabular agent adds a module like this and writes only its update | Agents |
-| `soundloc/agents/network_agent.py` | `NetworkAgent`, the base every network agent shares (inputs, network, optimizer, replay buffer, ε-greedy choice, saving policies), and `NetworkAgentSettings` (§8) | Agents |
-| `soundloc/agents/dqn.py`, `soundloc/agents/deep_sarsa.py` | Deep Q-learning and deep Sarsa. Each writes only its learning target (§8) | Agents |
+| `soundloc/agents/deep_sarsa.py` | `DeepSarsaAgent`, `DeepSarsaSpec` and `DeepSarsaSettings`: Sarsa with a neural network on continuous readings (§8) | Agents |
 
 Each kind of agent has a spec: a frozen dataclass of all its hyperparameters with `build(*, seed) -> Agent` (the `AgentSpec` protocol), as `SoundEnvironmentSpec` builds the environment. This replaces `make_agent` and `factory.py` (D61).
 
@@ -163,15 +162,13 @@ The definitions are in spec §4.9; four rules are kept (D52). The details below 
 - **Both cues:** each cue gives a side, +1 left, −1 right, or 0 centered. The side is the ILD side unless ILD is centered, in which case it is the ITD side. A non-zero side turns toward it. Side 0 declares if the agent has already turned. Otherwise it turns toward the sign of ILD, then ITD if ILD is exactly 0, then left.
 - **Random:** uniform over the four actions, from the agent's generator.
 
-## 8. Network agents (`soundloc/agents/network_agent.py`)
+## 8. Deep Sarsa (`soundloc/agents/deep_sarsa.py`)
 
-DQN (Mnih et al., 2015; D66) and deep Sarsa (Sutton & Barto §10.1 with a neural network; D67) give a small network the tabular state's five parts as numbers, so they have no bins and no cap on listens. They implement §2's interface, AT24 and AT25 apply to them, and they differ only in the target.
+Episodic semi-gradient Sarsa (Sutton & Barto §10.1) with a neural network (D67). The network gets the tabular state's five parts as numbers, so there are no bins and no cap on listens. It implements §2's interface, and AT24 and AT25 apply to it.
 
 - **Inputs:** mean ITD / 300 µs, mean ILD / 10 dB, listens / 5, the previous heading's mean ITD / 300 µs, and two 0/1 inputs for the last turn. With `sees_action_count`, also the actions taken this episode / 50. The agent counts its own actions, as rule 4 allows.
 - **Network:** two hidden ReLU layers and 4 outputs, trained with Adam on the Huber loss, from a replay buffer and with a target network. It is written in numpy.
-- **Target:** r + γ · Q(s', a'), with nothing after a terminal step. The target network scores a'.
-  - **DQN:** a' is the best-looking action. With `double_q`, the network being trained picks it; otherwise the target network does.
-  - **Deep Sarsa:** a' is the action actually taken next, stored in the replay buffer. Older steps were chosen by earlier versions of the agent, so it is only approximately on-policy.
+- **Target:** r + γ · Q(s', a'), with nothing after a terminal step. a' is the action actually taken next, stored in the replay buffer, and the target network scores it. Older steps were chosen by earlier versions of the agent, so it is only approximately on-policy.
 - **Saved policy:** the network's weights and the settings. It acts as the saved agent did, but can't resume training.
 
 ## Acceptance tests
@@ -217,4 +214,4 @@ DQN (Mnih et al., 2015; D66) and deep Sarsa (Sutton & Barto §10.1 with a neural
 
 - The training loop, evaluation schedule, logging, and checkpoint choice ([harness.md](harness.md)).
 - State options other than B + ILD (D51).
-- Algorithms other than tabular SARSA (D57), DQN (D66) and deep Sarsa (D67).
+- Algorithms other than tabular SARSA (D57) and deep Sarsa (D67).

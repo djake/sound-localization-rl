@@ -1,25 +1,22 @@
-"""The network agents, DQN and deep Sarsa: their inputs, gradients and targets, then AT24 (agents keep
-the contract) and AT25 (saved policies round-trip), as for the tabular agents."""
+"""Deep Sarsa: its inputs, gradients and target, then AT24 (agents keep the contract) and AT25 (saved
+policies round-trip), as for the tabular agents."""
 from dataclasses import replace
 
 import numpy as np
 import pytest
 
 from soundloc.agents.agent import AgentWithPolicy
-from soundloc.agents.deep_sarsa import DeepSarsaSpec
-from soundloc.agents.dqn import DqnSpec
-from soundloc.agents.network_agent import FeatureBuilder, Network, NetworkAgentSettings
+from soundloc.agents.deep_sarsa import DeepSarsaSpec, FeatureBuilder, Network
 from soundloc.environment import Action, Split
 from soundloc.experiments.e8 import E8
-from soundloc.experiments.e9 import E9
 from soundloc.experiments.e10 import E10
 from soundloc.harness.episode import run_episode
 from soundloc.sound_environment import FormulaFrontEnd, SoundEnvironment
 
-# E9's and E10's settings, made small enough to learn within a short test.
-SMALL = dict(hidden_units=8, batch_size=16, buffer_size=500, learn_start=50, target_copy_every=100, decay_episodes=200)
-DQN = DqnSpec(replace(E9[0].agent.settings, **SMALL))
-DEEP_SARSA = DeepSarsaSpec(replace(E10[0].agent.settings, **SMALL))
+# E10's settings, made small enough to learn within a short test.
+DEEP_SARSA = DeepSarsaSpec(replace(
+    E10[0].agent.settings, hidden_units=8, batch_size=16, buffer_size=500, learn_start=50, target_copy_every=100, decay_episodes=200,
+))
 
 
 def make_sound_environment():
@@ -69,22 +66,22 @@ def test_gradients_match_finite_differences():
             assert gradient[i] == pytest.approx((above - below) / 2e-6, abs=1e-6)
 
 
-def test_next_values_by_hand():
-    """The target network rates action 0 at 8, action 1 at 3 and action 2 at 5. The network being
-    trained prefers action 1."""
-    def next_value(spec, next_action):
-        agent = spec.build(seed=0)
-        # Make each network give the same Q values everywhere, set by its output biases.
-        for network, q_values in ((agent.network, [0, 9, 0, 0]), (agent.target_network, [8, 3, 5, 0])):
-            network.copy_from([np.zeros_like(p) for p in network.parameters[:-1]] + [np.array(q_values, float)])
-        (value,) = agent._next_values(next_features=np.zeros((1, 6)), next_actions=np.array([next_action]))
-        return value
-
-    double_dqn = DqnSpec(replace(DQN.settings, double_q=True))
-    for next_action, sarsa_value in ((0, 8), (1, 3), (2, 5)):
-        assert next_value(DQN, next_action) == 8                  # the target network's best
-        assert next_value(double_dqn, next_action) == 3           # the trained network's pick
-        assert next_value(DEEP_SARSA, next_action) == sarsa_value  # the action actually taken
+def test_it_learns_toward_the_action_it_took_next():
+    """One stored step, over and over: Q(s, a) goes to r + γ · Q(s', a'), and to r alone if the
+    episode ended. The target network rates the actions 0.8, 0.3, 0.5 and 0 everywhere."""
+    settings = replace(DEEP_SARSA.settings, gamma=0.5, learning_rate=0.01)
+    features, next_features = np.full(6, 0.5), np.full(6, -0.5)
+    for next_action, expected in ((Action.TURN_LEFT, 0.1 + 0.4), (Action.TURN_RIGHT, 0.1 + 0.15), (Action.LISTEN, 0.1 + 0.25), (None, 0.1)):
+        agent = DeepSarsaSpec(settings).build(seed=0)
+        agent.target_network.copy_from(
+            [np.zeros_like(p) for p in agent.target_network.parameters[:-1]] + [np.array([0.8, 0.3, 0.5, 0.0])]
+        )
+        agent.buffer.add(
+            features=features, action=Action.LISTEN, reward=0.1, next_features=None if next_action is None else next_features, next_action=next_action,
+        )
+        for _ in range(2000):
+            agent._learn()
+        assert agent.network.q_values(features)[Action.LISTEN] == pytest.approx(expected, abs=1e-3)
 
 
 def test_deep_sarsa_stores_the_action_it_takes_next():
@@ -99,9 +96,8 @@ def test_deep_sarsa_stores_the_action_it_takes_next():
             assert buffer.next_actions[i] == buffer.actions[i + 1]
 
 
-@pytest.mark.parametrize("spec", [DQN, DEEP_SARSA], ids=str)
-def test_at24_a_greedy_episode_changes_nothing(spec):
-    agent = spec.build(seed=1)
+def test_at24_a_greedy_episode_changes_nothing():
+    agent = DEEP_SARSA.build(seed=1)
     run_episodes(agent, Split.TRAIN, 100)
     assert agent.optimizer.n_updates > 0
     parameters_before = [parameter.copy() for parameter in agent.network.parameters]
@@ -112,9 +108,8 @@ def test_at24_a_greedy_episode_changes_nothing(spec):
 
 
 @pytest.mark.parametrize("sees_action_count", [False, True])
-@pytest.mark.parametrize("base", [DQN, DEEP_SARSA], ids=str)
-def test_at25_saved_policy_round_trips(tmp_path, base, sees_action_count):
-    spec = replace(base, settings=replace(base.settings, sees_action_count=sees_action_count))
+def test_at25_saved_policy_round_trips(tmp_path, sees_action_count):
+    spec = DeepSarsaSpec(replace(DEEP_SARSA.settings, sees_action_count=sees_action_count))
     trained = spec.build(seed=5)
     assert isinstance(trained, AgentWithPolicy)
     run_episodes(trained, Split.TRAIN, 100)
@@ -123,27 +118,15 @@ def test_at25_saved_policy_round_trips(tmp_path, base, sees_action_count):
     loaded.load_policy(tmp_path / "policy.npz")
     assert run_episodes(loaded, Split.VALIDATION, 120) == run_episodes(trained, Split.VALIDATION, 120)
 
-    other = replace(base, settings=replace(base.settings, sees_action_count=not sees_action_count)).build(seed=0)
+    other = DeepSarsaSpec(replace(DEEP_SARSA.settings, sees_action_count=not sees_action_count)).build(seed=0)
     with pytest.raises(ValueError, match="sees_action_count"):
         other.load_policy(tmp_path / "policy.npz")
 
 
-def test_e9_settings_differ_only_in_the_two_fixes():
-    settings = [e.agent.settings for e in E9]
-    assert [(s.double_q, s.sees_action_count) for s in settings] == [(False, False), (True, False), (False, True), (True, True)]
-    assert len({replace(s, double_q=False, sees_action_count=False) for s in settings}) == 1
-    for e9_experiment in E9:
-        assert e9_experiment.sound_environment == E8[0].sound_environment
-        assert replace(e9_experiment.testbed, run_test=True) == E8[0].testbed
-
-
-def test_e10_differs_from_e9s_plain_dqn_only_in_the_learning_rule_and_from_e8_in_exploration():
-    plain_dqn, as_e9, as_e8 = E9[0], E10[0], E10[1]
-    shared = {name: getattr(plain_dqn.agent.settings, name) for name in NetworkAgentSettings.__dataclass_fields__}
-    assert as_e9.agent.settings == NetworkAgentSettings(**shared)
+def test_e10_differs_from_e8_in_the_agent_and_its_settings_only_in_exploration():
     tabular = E8[0].agent.settings
-    assert as_e8.agent.settings == replace(
-        as_e9.agent.settings, epsilon_start=tabular.epsilon_start, epsilon_end=tabular.epsilon_end, decay_episodes=tabular.decay_episodes,
-    )
+    usual, low_epsilon = (e.agent.settings for e in E10)
+    assert low_epsilon == replace(usual, epsilon_start=tabular.epsilon_start, epsilon_end=tabular.epsilon_end, decay_episodes=tabular.decay_episodes)
     for e10_experiment in E10:
-        assert replace(e10_experiment, name=plain_dqn.name, agent=plain_dqn.agent) == plain_dqn
+        assert e10_experiment.sound_environment == E8[0].sound_environment
+        assert replace(e10_experiment.testbed, run_test=True) == E8[0].testbed
