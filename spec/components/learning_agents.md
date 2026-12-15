@@ -72,26 +72,26 @@ decay_episodes = 200000   # both fall linearly over this many training episodes
 alpha_end_factor = 0.1    # alpha ends at alpha_start × this
 epsilon_end = 0.01
 q_init = 1000.0
-itd_center_edge_us = 40.0   # bin edges (§4 below)
-itd_far_edge_us = 260.0
-ild_edge_db = 1.0
+itd_bin_edges_us = [40.0, 260.0]            # positive bin edges (§4 below); E6 adds to these two
+ild_bin_edges_db = [1.0]
+previous_itd_bin_edges_us = [40.0, 260.0]   # for the previous heading
 ```
 
-The agent's spec builds the agent with `build(seed=...)`. The bin edges (`itd_center_edge_us`, `itd_far_edge_us`, `ild_edge_db`) are agent hyperparameters in `TabularAgentSettings`, next to the learning settings, so every agent hyperparameter is listed in one place. The environment doesn't use them (D61).
+The agent's spec builds the agent with `build(seed=...)`. The bin edges (`itd_bin_edges_us`, `ild_bin_edges_db`, `previous_itd_bin_edges_us`) are agent hyperparameters in `TabularAgentSettings`, next to the learning settings, so every agent hyperparameter is listed in one place. The environment doesn't use them (D61).
 
 ## 4. State builders (`soundloc/agents/states.py`)
 
 A state builder turns the history of readings and actions into one integer index. The learners use it; the baselines do not. Only Option B + ILD is built (D51); spec §4.7 records the options that were considered.
 
 ```python
-state_builder = StateBuilder(itd_center_edge_us=40.0, itd_far_edge_us=260.0, ild_edge_db=1.0)
+state_builder = StateBuilder(itd_bin_edges_us=(40.0, 260.0), ild_bin_edges_db=(1.0,), previous_itd_bin_edges_us=(40.0, 260.0))
 state = state_builder.reset(reading)           # index for the first step
 state = state_builder.update(action, reading)  # index after a non-terminal action
 state_builder.n_states                         # size of the table
 state_builder.describe(state)                  # readable text, for logs and Q-table inspection
 ```
 
-**Bins.**
+**Bins.** Each experiment lists the positive edges, and each edge also applies on the negative side, so k edges make 2k + 1 bins (D63). Bins are numbered from the right, and a value exactly on an edge falls in the bin nearer the center. The previous heading's ITD has its own list. With E1's edges:
 
 | ITD bin | 0 far right | 1 right | 2 center | 3 left | 4 far left |
 |---|---|---|---|---|---|
@@ -99,7 +99,7 @@ state_builder.describe(state)                  # readable text, for logs and Q-t
 
 | ILD bin | 0 right | 1 center | 2 left |
 |---|---|---|---|
-| Range (dB), e = `ild_edge_db` | o < −e | −e ≤ o ≤ e | o > e |
+| Range (dB), e = 1 | o < −e | −e ≤ o ≤ e | o > e |
 
 **Option B + ILD.** Kept since the last turn: the sum and count of ITD readings, the sum of ILD readings, and the listen count. Rules (§4.7):
 
@@ -117,7 +117,9 @@ tail = 0                                    if no turn yet
 index = itd + 5 · listens + tail + 360 · ild      0 … 1079
 ```
 
-1,080 entries, 660 reachable. Index 362 is "first reading centered on both cues, nothing else known", where the front/back check can be read off a Q table.
+With other edges the order is the same and the multipliers follow the number of bins.
+
+With E1's edges: 1,080 entries, 660 reachable. Index 362 is "first reading centered on both cues, nothing else known", where the front/back check can be read off a Q table.
 
 ## 5. Schedules and the learner boundary
 
@@ -168,6 +170,10 @@ The definitions are in spec §4.9; four rules are kept (D52). The details below 
   2. Exhaustive enumeration of every reachable state finds exactly 660. No index falls outside 0 … 1079.
   3. Readings exactly on a bin edge fall in the center bin.
   4. `describe` returns distinct text for every reachable index.
+
+### AT34. The bins follow the edges each experiment lists
+- **Covers:** `soundloc/agents/states.py`
+- **Pass:** each edge adds one bin on each side; with E6's edges, all 1,980 states that can occur have their own index, and each index gives back its state; the previous heading's bin uses its own edges.
 
 ### AT23. Baselines behave as specified
 - **Covers:** `soundloc/agents/baselines.py`

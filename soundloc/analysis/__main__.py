@@ -1,16 +1,18 @@
-"""Build every figure and table for the report from E1's finished runs (spec analysis.md).
+"""Build every figure and table for the report from E1's and E6's finished runs (spec
+analysis.md).
 
     uv run python -m soundloc.analysis
 
-Run soundloc.experiments.e1 first. Figures go to report/figures and tables to report/tables, each
-with the CSV of the data it shows. Nothing is trained or scored again: this only reads the files
-the harness wrote, and the room tables.
+Run soundloc.experiments.e1 and soundloc.experiments.e6 first. Figures go to report/figures and
+tables to report/tables, each with the CSV of the data it shows. Nothing is trained or scored
+again: this only reads the files the harness wrote, and the room tables.
 """
 from pathlib import Path
 
-from soundloc.analysis import figures, tables
+from soundloc.analysis import figures, finer_bins, tables
 from soundloc.analysis.results import load_results
 from soundloc.experiments.e1 import E1
+from soundloc.experiments.e6 import E6
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.stats import choose_setting
 from soundloc.harness.train import RUNS_DIR
@@ -38,8 +40,17 @@ def build_all(experiments: list[Experiment], *, runs_dir: Path, figures_dir: Pat
     tables.t6_rooms(rooms, tables_dir)
 
 
+def build_finer_bins(experiments: dict[str, Experiment], *, runs_dir: Path, figures_dir: Path, tables_dir: Path) -> None:
+    """experiments maps each agent's bins, as shown, to its experiment."""
+    results = {name: load_results(experiment, runs_dir=runs_dir) for name, experiment in experiments.items()}
+    finer_bins.f14_finer_bins(results, figures_dir)
+    finer_bins.t7_finer_bins(results, tables_dir)
+
+
 def main() -> None:
-    build_all(E1, runs_dir=RUNS_DIR, figures_dir=REPORT_DIR / "figures", tables_dir=REPORT_DIR / "tables")
+    figures_dir, tables_dir = REPORT_DIR / "figures", REPORT_DIR / "tables"
+    build_all(E1, runs_dir=RUNS_DIR, figures_dir=figures_dir, tables_dir=tables_dir)
+    build_finer_bins({"5 ITD, 3 ILD": E1[0], "9 ITD, 5 ILD": E6[0]}, runs_dir=RUNS_DIR, figures_dir=figures_dir, tables_dir=tables_dir)
     print(f"Wrote figures to {REPORT_DIR / 'figures'} and tables to {REPORT_DIR / 'tables'}")
 
 

@@ -87,11 +87,11 @@ class StateBuilder:
     """
 
     def __init__(
-        self, *, itd_edges_us: tuple[float, ...], ild_edges_db: tuple[float, ...], previous_itd_edges_us: tuple[float, ...],
+        self, *, itd_bin_edges_us: tuple[float, ...], ild_bin_edges_db: tuple[float, ...], previous_itd_bin_edges_us: tuple[float, ...],
     ) -> None:
-        self.itd_bins = BinEdges(itd_edges_us)
-        self.ild_bins = BinEdges(ild_edges_db)
-        self.previous_itd_bins = BinEdges(previous_itd_edges_us)
+        self.itd_bins = BinEdges(itd_bin_edges_us)
+        self.ild_bins = BinEdges(ild_bin_edges_db)
+        self.previous_itd_bins = BinEdges(previous_itd_bin_edges_us)
         # The previous bin can also be none. This leaves room for combinations that can't occur (a
         # previous bin without a turn, or the reverse): with E1's edges, 660 of 1,080 can.
         self.n_previous = self.previous_itd_bins.n_bins + 1

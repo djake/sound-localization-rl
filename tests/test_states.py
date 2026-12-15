@@ -9,7 +9,7 @@ from soundloc.agents.states import BinEdges, StateBuilder, StateParts
 from soundloc.environment import Action
 
 # E1's edges.
-EDGES = dict(itd_edges_us=(40.0, 260.0), ild_edges_db=(1.0,), previous_itd_edges_us=(40.0, 260.0))
+EDGES = dict(itd_bin_edges_us=(40.0, 260.0), ild_bin_edges_db=(1.0,), previous_itd_bin_edges_us=(40.0, 260.0))
 CENTERED = (0.0, 0.0)
 
 
@@ -167,7 +167,7 @@ def test_at34_each_edge_adds_a_bin_on_each_side():
 
 def test_at34_every_state_has_its_own_index_whatever_the_edges():
     """The previous heading has fewer bins than the current one here, so mixing them up would show."""
-    state_builder = StateBuilder(itd_edges_us=(40.0, 100.0, 180.0, 260.0), ild_edges_db=(1.0, 3.0), previous_itd_edges_us=(40.0, 260.0))
+    state_builder = StateBuilder(itd_bin_edges_us=(40.0, 100.0, 180.0, 260.0), ild_bin_edges_db=(1.0, 3.0), previous_itd_bin_edges_us=(40.0, 260.0))
     histories = [(None, None), *product(range(5), (Action.TURN_LEFT, Action.TURN_RIGHT))]
     every_state = [
         StateParts(itd_bin, listens, previous_itd_bin, last_turn, ild_bin)
@@ -180,7 +180,7 @@ def test_at34_every_state_has_its_own_index_whatever_the_edges():
 
 
 def test_at34_the_previous_heading_uses_its_own_edges():
-    state_builder = StateBuilder(itd_edges_us=(40.0, 100.0, 180.0, 260.0), ild_edges_db=(1.0, 3.0), previous_itd_edges_us=(40.0, 260.0))
+    state_builder = StateBuilder(itd_bin_edges_us=(40.0, 100.0, 180.0, 260.0), ild_bin_edges_db=(1.0, 3.0), previous_itd_bin_edges_us=(40.0, 260.0))
     state_builder.reset((150.0, 2.0))
     assert (state_builder.parts().itd_bin, state_builder.parts().ild_bin) == (6, 3)
     state_builder.update(Action.TURN_LEFT, CENTERED)

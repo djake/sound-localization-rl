@@ -36,10 +36,11 @@ class TabularAgentSettings:
     q_init: float
     # Where the state builder splits each cue into bins (states.py, spec §4.4): the positive edges,
     # smallest first. Each edge adds one bin on the left and one on the right.
-    itd_edges_us: tuple[float, ...]
-    ild_edges_db: tuple[float, ...]
+    # As everywhere in the project, _us means microseconds (µs) and _db decibels.
+    itd_bin_edges_us: tuple[float, ...]
+    ild_bin_edges_db: tuple[float, ...]
     # The same, for the mean ITD at the previous heading.
-    previous_itd_edges_us: tuple[float, ...]
+    previous_itd_bin_edges_us: tuple[float, ...]
 
     def __post_init__(self) -> None:
         if not 0 < self.alpha_start <= 1:
@@ -67,9 +68,9 @@ class TabularAgent(ABC):
         self.settings = settings
         self.rng = rng
         self.state_builder = StateBuilder(
-            itd_edges_us=settings.itd_edges_us,
-            ild_edges_db=settings.ild_edges_db,
-            previous_itd_edges_us=settings.previous_itd_edges_us,
+            itd_bin_edges_us=settings.itd_bin_edges_us,
+            ild_bin_edges_db=settings.ild_bin_edges_db,
+            previous_itd_bin_edges_us=settings.previous_itd_bin_edges_us,
         )
         self.q = np.full((self.state_builder.n_states, N_ACTIONS), settings.q_init, dtype=np.float64)
 
@@ -158,7 +159,7 @@ class TabularAgent(ABC):
         q, meta = policy_io.load_policy(path)
         if meta["agent"] != self.label:
             raise ValueError(f"{path} holds a {meta['agent']} policy, not {self.label}")
-        for name in ("itd_edges_us", "ild_edges_db", "previous_itd_edges_us"):
+        for name in ("itd_bin_edges_us", "ild_bin_edges_db", "previous_itd_bin_edges_us"):
             # JSON holds tuples as lists.
             saved, ours = meta["settings"].get(name), list(getattr(self.settings, name))
             if saved != ours:

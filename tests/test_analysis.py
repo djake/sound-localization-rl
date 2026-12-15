@@ -8,7 +8,7 @@ from dataclasses import replace
 import pytest
 
 from soundloc.agents.sarsa import SarsaSpec
-from soundloc.analysis.__main__ import build_all
+from soundloc.analysis.__main__ import build_all, build_finer_bins
 from soundloc.analysis.results import load_results
 from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT, TESTBED
 from soundloc.harness.experiment import Experiment
@@ -139,3 +139,22 @@ def test_the_analysis_needs_only_the_summaries_and_the_f12_file(built, tmp_path)
         if path != keep and not path.name.startswith("policy_"):
             path.unlink()
     build_all(experiments, runs_dir=copy, figures_dir=tmp_path / "figures", tables_dir=tmp_path / "tables")
+
+
+def test_at33_t7_is_the_test_summaries_and_their_paired_differences(built, tmp_path):
+    experiments, runs_dir, _ = built
+    first, second = experiments
+    for out in ("one", "two"):
+        build_finer_bins({"few": first, "many": second}, runs_dir=runs_dir, figures_dir=tmp_path / out, tables_dir=tmp_path / out)
+    for path in sorted((tmp_path / "one").iterdir()):
+        assert path.read_bytes() == (tmp_path / "two" / path.name).read_bytes(), path.name
+
+    runs = {e.name: [run["test_all_rooms"] for run in load_results(e, runs_dir=runs_dir).run_summaries] for e in experiments}
+    medians = {(row["experiment"], row["metric"]): float(row["median"]) for row in read_csv(tmp_path / "one" / "T7_finer_bins.csv")}
+    for name, summaries in runs.items():
+        assert medians[name, "completion"] == pytest.approx(across_runs([run["completion"] for run in summaries])["median"], abs=1e-9)
+    for row in read_csv(tmp_path / "one" / "T7_finer_bins_paired.csv"):
+        assert row["experiment"] == second.name
+        if row["metric"] != "wrong_heading":
+            differences = [b[row["metric"]] - a[row["metric"]] for a, b in zip(runs[first.name], runs[second.name])]
+            assert float(row["mean_difference"]) == pytest.approx(across_runs(differences)["mean"], abs=1e-9)

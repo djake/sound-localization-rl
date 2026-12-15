@@ -115,9 +115,9 @@ def test_e6_is_e1_with_more_edges():
     """Only the current heading's edges differ from E1's first setting, and E6 keeps E1's (D63)."""
     (e6_experiment,), e1_experiment = E6, E1[0]
     e6_settings, e1_settings = e6_experiment.agent.settings, e1_experiment.agent.settings
-    assert replace(e6_settings, itd_edges_us=e1_settings.itd_edges_us, ild_edges_db=e1_settings.ild_edges_db) == e1_settings
-    assert set(e1_settings.itd_edges_us) < set(e6_settings.itd_edges_us)
-    assert set(e1_settings.ild_edges_db) < set(e6_settings.ild_edges_db)
+    assert replace(e6_settings, itd_bin_edges_us=e1_settings.itd_bin_edges_us, ild_bin_edges_db=e1_settings.ild_bin_edges_db) == e1_settings
+    assert set(e1_settings.itd_bin_edges_us) < set(e6_settings.itd_bin_edges_us)
+    assert set(e1_settings.ild_bin_edges_db) < set(e6_settings.ild_bin_edges_db)
     assert replace(e6_experiment, name=e1_experiment.name, agent=e1_experiment.agent) == e1_experiment
 
 

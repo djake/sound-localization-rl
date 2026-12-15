@@ -1,9 +1,9 @@
 """E6, finer bins: E1's SARSA agent with more ITD and ILD bins at the current heading, 30 runs (spec
 §3.1, D63).
 
-Compare it with E1_alpha0.01_epsilon0.1. Only itd_edges_us and ild_edges_db differ: E6 keeps E1's
-edges and adds new ones between and beyond them, so it can tell apart every reading E1 can, and
-more. Run i of each faces the same training, validation and test episodes.
+Compare it with E1_alpha0.01_epsilon0.1. Only itd_bin_edges_us and ild_bin_edges_db differ: E6
+keeps E1's edges and adds new ones, so it can tell apart every reading E1 can, and more. Run i of
+each faces the same training, validation and test episodes.
 
     uv run python -m soundloc.experiments.e6 --workers <worker processes>
 
@@ -31,9 +31,9 @@ E6 = [
             alpha_end_factor=0.1,
             epsilon_end=0.01,
             q_init=1000.0,
-            itd_edges_us=(40.0, 100.0, 180.0, 260.0),   # 9 bins; E1 has 40 and 260
-            ild_edges_db=(1.0, 3.0),                    # 5 bins; E1 has 1
-            previous_itd_edges_us=(40.0, 260.0),        # 5 bins, as in E1
+            itd_bin_edges_us=(40.0, 100.0, 180.0, 260.0),     # 9 bins (5 in E1)
+            ild_bin_edges_db=(1.0, 3.0),                      # 5 bins (3 in E1)
+            previous_itd_bin_edges_us=(40.0, 260.0),          # 5 bins (5 in E1)
         )),
         sound_environment=SOUND_ENVIRONMENT,
         testbed=TESTBED,

@@ -51,6 +51,7 @@ It reads E1's runs from `runs/` and the committed room tables, and writes figure
 | F9 | Test completion and actions relative to the oracle in each training room, median and range across runs, every E1 setting | E1 test files | Room | Main text |
 | F11 | Median test completion and actions relative to the oracle over the 2 × 2 grid of starting learning rate and ε | E1 | Learning rate and ε | Main text |
 | F12 | Two or three example trajectories (heading and readings over time) for a start near dead behind | E1 test files, trajectory subset | How it behaves | Appendix |
+| F14 | Learning curves (as F3) for E1's α₀ = 0.01, ε₀ = 0.1 and E6 | E1 and E6 | Finer bins | Main text |
 
 Retired (D57): F5–F8, F10, F13. The IDs are not reused.
 
@@ -66,6 +67,7 @@ F12's episodes are picked by a fixed rule, not by hand (**New**): run 0, the fir
 | T2 | Each E1 setting against the best rule: the paired differences in completion and in actions relative to the oracle per run, median and 95% interval. Not built until the rules are (D61). | Does it find the source (D45, D58) |
 | T5 | Failed runs: run, timeout rate, and room | §4.10 |
 | T6 | Rooms: materials, measured RT60, and ILD at 90° at 50 ms | Methods |
+| T7 | E1's α₀ = 0.01, ε₀ = 0.1 and E6 on the test episodes of every room together: completion, declarations at the wrong heading, timeouts, actions relative to the oracle, listens and return, as the median across runs with the range. `T7_finer_bins_paired.csv` holds the differences run by run, with 95% intervals. | Finer bins (E6, D63) |
 
 Retired (D57): T3, T4. The IDs are not reused.
 

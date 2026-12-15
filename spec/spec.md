@@ -58,6 +58,7 @@ Noise is held fixed at σ_ITD = 80 µs (§4.4). It is not a variable.
 |---|---|---|---|
 | **E0** | Pipeline check | Nothing. Figures: the echo-free head table matches the KEMAR data, and each room's readings against the echo-free room. Not to be included in the report. | Trust in the setup |
 | **E1** | Main experiment | SARSA at 4 settings: starting learning rate {0.01, 0.1} × starting ε {0.1, 0.3} (§4.10). σ_ITD = 80 µs, trained on T1–T4, scored in each training room, with the baselines scored on the same episodes. | §2, all three parts |
+| **E6** | Finer bins | SARSA at E1's setting α₀ = 0.01, ε₀ = 0.1 with more ITD and ILD bins at the current heading (§4.7), 30 runs. Everything else is E1's, so run i pairs with E1's run i (D63). | Does seeing the cues in finer detail make the agent more accurate? |
 | ~~E2~~ | ~~Noise sweep~~ | Dropped (D57). The ID is retired. | |
 | ~~E3~~ | ~~Room transfer~~ | Dropped (D57). The ID is retired. | |
 | ~~E4~~ | ~~Learning-rate and exploration grid~~ | Folded into E1 (D57). The ID is retired. | |
@@ -269,6 +270,13 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 - **"Previous heading"** is the final ITD mean just before the last turn.
 - **First step:** the means are the initial reading, listens 0, previous none, last turn none.
 
+**More bins, E6 only** (D63). E6 has the same five parts, with two ITD edges and one ILD edge added at the current heading. The previous heading keeps E1's bins.
+
+| | ITD edges, current heading (µs) | ILD edges (dB) | ITD / ILD bins | States that can occur |
+|---|---|---|---|---|
+| E1 | ±40, ±260 | ±1 | 5 / 3 | 660 |
+| E6 | ±40, ±100, ±180, ±260 | ±1, ±3 | 9 / 5 | 1,980 |
+
 **Options considered, not built (D51).**
 
 | Option | Definition | Size | Status |
@@ -422,6 +430,7 @@ These keep their AT numbers but are written out in the component file they belon
 | ~~AT31~~ | Retired with the room-effect test (D57) | |
 | AT32 | Every figure and table builds | [analysis.md](components/analysis.md) |
 | AT33 | The numbers match the harness | [analysis.md](components/analysis.md) |
+| AT34 | The bins follow the edges each experiment lists | [learning_agents.md](components/learning_agents.md) |
 
 ## 7. Open questions
 

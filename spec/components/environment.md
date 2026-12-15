@@ -22,13 +22,13 @@ sound_environment = SoundEnvironment(training_rooms, settings, seed, eval_seed, 
 
 - `training_rooms` maps each training room's name to its front end, in the order of `tables.train` in the run config. The order fixes the room numbers. (A mapping rather than a list, so `hidden_state()` can report the room's name.)
 - `test_rooms` maps a room name to a front end, for the `"test"` split. It is always given (no defaults, D61); E1 uses the training rooms.
-- `settings` is a `SoundEnvironmentSettings`, made from the `[env]` section of the run config ([interfaces.md](interfaces.md) §2). The values are set in spec.md §4.4 and §4.6. `ild_edge_db` and `train_start_rule` belong to the run config but not to these settings: the environment doesn't use them.
+- `settings` is a `SoundEnvironmentSettings`, made from the `[env]` section of the run config ([interfaces.md](interfaces.md) §2). The values are set in spec.md §4.4 and §4.6. The bin edges and `train_start_rule` belong to the run config but not to these settings: the environment doesn't use them.
 
 | Setting | Meaning | Checked at construction |
 |---|---|---|
 | `sigma_us` | ITD noise σ_ITD (§4.4) | ≥ 0 |
 | `ild_noise_ratio_db_per_us` | ρ, so σ_ILD = ρ · σ_ITD (§4.4) | ≥ 0 |
-| `ild_edge_db` | Moved to the agent's settings with the ITD edges ([learning_agents.md](learning_agents.md) §3); not used by the environment | > 0 |
+| ILD bin edges | In the agent's settings with the ITD edges ([learning_agents.md](learning_agents.md) §3); not used by the environment | > 0 |
 | `step_limit` | Most actions in one episode (§4.6) | ≥ 1 |
 | `declare_scale` | The reward for a perfect declaration (§4.6) | > 0 |
 | `step_cost` | The cost of each action (§4.6) | ≥ 0 |

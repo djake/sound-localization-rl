@@ -181,8 +181,8 @@ def test_at25_saved_policy_round_trips(tmp_path):
 
 def test_at25_a_policy_with_other_bin_edges_is_refused(tmp_path):
     SPEC_SARSA.build(seed=0).save_policy(tmp_path / "policy.npz")
-    other = SarsaSpec(replace(SPEC_AGENT_SETTINGS, ild_edges_db=(2.0,))).build(seed=0)
-    with pytest.raises(ValueError, match="ild_edges_db"):
+    other = SarsaSpec(replace(SPEC_AGENT_SETTINGS, ild_bin_edges_db=(2.0,))).build(seed=0)
+    with pytest.raises(ValueError, match="ild_bin_edges_db"):
         other.load_policy(tmp_path / "policy.npz")
 
 
