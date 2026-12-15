@@ -14,10 +14,11 @@ import argparse
 import importlib
 import json
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 
 from soundloc.agents.agent import AgentWithPolicy
-from soundloc.environment import Split
+from soundloc.environment import RoomName, Split
 from soundloc.harness.episode import run_episode, write_episode_logs
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.metrics import compute_metrics, load_evaluation, pool_evaluations
@@ -25,11 +26,12 @@ from soundloc.harness.stats import FAILED_TIMEOUT_RATE, SCALAR_METRICS, across_r
 from soundloc.harness.train import RUNS_DIR, run_dir
 
 
-def score_policy(experiment: Experiment, run_idx: int, *, policy: str, runs_dir: Path) -> dict:
+def score_policy(experiment: Experiment, run_idx: int, *, policy: str, rooms: tuple[RoomName, ...], runs_dir: Path) -> dict:
     """Score a saved policy of a finished run, policy_best.npz or policy_final.npz, on every test
-    episode: the metrics for each room, and for every room together."""
+    episode in the given rooms: the metrics for each room, and for every room together. The rooms need
+    not be ones the agent trained in."""
     folder = run_dir(experiment, run_idx, runs_dir=runs_dir)
-    spec = experiment.sound_environment
+    spec = replace(experiment.sound_environment, test_rooms=rooms)
     sound_environment = spec.build(run_idx)
     agent = experiment.agent.build(seed=run_idx)
     assert isinstance(agent, AgentWithPolicy)
@@ -55,7 +57,10 @@ def score_policy(experiment: Experiment, run_idx: int, *, policy: str, runs_dir:
 def _score_run(experiment: Experiment, run_idx: int, runs_dir: Path) -> None:
     path = run_dir(experiment, run_idx, runs_dir=runs_dir) / "final_test.json"
     if not path.exists():
-        path.write_text(json.dumps(score_policy(experiment, run_idx, policy="policy_final.npz", runs_dir=runs_dir), indent=2) + "\n")
+        result = score_policy(
+            experiment, run_idx, policy="policy_final.npz", rooms=experiment.sound_environment.test_rooms, runs_dir=runs_dir,
+        )
+        path.write_text(json.dumps(result, indent=2) + "\n")
 
 
 def score_final_policies(experiments: list[Experiment], *, workers: int, runs_dir: Path) -> None:

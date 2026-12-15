@@ -14,6 +14,7 @@ from soundloc.experiments.e7 import E7
 from soundloc.experiments.e8 import E8
 from soundloc.experiments.e10 import E10
 from soundloc.experiments.e11 import E11
+from soundloc.experiments.unseen_rooms import AGENTS, UNSEEN_ROOMS, score_in_unseen_rooms
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.experiments import do_experiments
 from soundloc.harness.final_test import score_final_policies, score_policy
@@ -158,13 +159,30 @@ def test_scoring_a_saved_policy_gives_what_the_run_measured(tmp_path):
     for run_idx in range(2):
         folder = run_dir(experiment, run_idx, runs_dir=tmp_path)
         summary = json.loads((folder / "summary.json").read_text())
-        best = score_policy(experiment, run_idx, policy="policy_best.npz", runs_dir=tmp_path)
+        best = score_policy(experiment, run_idx, policy="policy_best.npz", rooms=ROOM, runs_dir=tmp_path)
         assert json.dumps(best) == json.dumps({"test": summary["test"], "test_all_rooms": summary["test_all_rooms"]})
 
     score_final_policies([experiment], workers=1, runs_dir=tmp_path)
     across = json.loads((tmp_path / "final" / "final_test.json").read_text())
     each = [json.loads((run_dir(experiment, i, runs_dir=tmp_path) / "final_test.json").read_text()) for i in range(2)]
     assert across["test_all_rooms"]["completion"]["mean"] == pytest.approx(np.mean([run["test_all_rooms"]["completion"] for run in each]))
+
+
+def test_unseen_rooms_are_rooms_no_agent_trained_in():
+    assert len(UNSEEN_ROOMS) == 4
+    for experiment in AGENTS:
+        assert not set(UNSEEN_ROOMS) & set(experiment.sound_environment.training_rooms)
+
+
+def test_scoring_in_unseen_rooms(tmp_path):
+    experiment = tiny("unseen", n_runs=2)
+    do_experiments([experiment], workers=1, runs_dir=tmp_path)
+    score_in_unseen_rooms([experiment], workers=1, runs_dir=tmp_path)
+    across = json.loads((tmp_path / "unseen" / "unseen_rooms.json").read_text())
+    for policy in ("policy_best", "policy_final"):
+        assert set(across[policy]["test"]) == set(UNSEEN_ROOMS)
+        each_room = [across[policy]["test"][room]["completion"]["mean"] for room in UNSEEN_ROOMS]
+        assert across[policy]["test_all_rooms"]["completion"]["mean"] == pytest.approx(np.mean(each_room))
 
 
 def test_e11_is_e10s_chosen_setting_tested_as_e8_is():

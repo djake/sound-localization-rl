@@ -63,6 +63,7 @@ Noise is held fixed at σ_ITD = 80 µs (§4.4). It is not a variable.
 | **E8** | An all-or-nothing reward | E6's evenly spaced 5 / 3 bins, with no reward for declaring at a wrong heading (§4.6), 30 runs. Everything else is E6's, so run i pairs with E6's run i (D65). | Does rewarding only the right heading make the agent more accurate, and at what cost in actions? |
 | **E10** | Deep Sarsa, first look | Sarsa with a small neural network on continuous readings instead of a table ([learning_agents.md](components/learning_agents.md) §8) and E8's reward, at three settings: random actions falling from 100% to 5%, from 10% to 1% as in E8, and the latter with a learning rate that also falls to a tenth, as in E8, 3 runs each. Scored on validation episodes only (D67). | Does Sarsa's update let a network learn this task? |
 | **E11** | Deep Sarsa | The setting chosen in E10, 30 runs, scored on the test episodes. Environment, testbed and run seeds are E8's, so run i pairs with E8's run i (D68). | Does a network on continuous readings beat the table? |
+| **Unseen rooms** | Rooms the agents never trained in | The saved agents of E8 and E11, best checkpoint and final policy, on the test episodes in HO1–HO4 (§4.2). Nothing is trained (D69). | Did the agents learn to find sounds, or only these four rooms? |
 | ~~E2~~ | ~~Noise sweep~~ | Dropped (D57). The ID is retired. | |
 | ~~E3~~ | ~~Room transfer~~ | Dropped (D57). The ID is retired. | |
 | ~~E4~~ | ~~Learning-rate and exploration grid~~ | Folded into E1 (D57). The ID is retired. | |
@@ -91,7 +92,7 @@ Training draws one of four rooms with different wall materials for each episode 
 | Sounds other than white noise | The core uses a 50 ms white-noise burst (D40). |
 | Algorithms other than tabular SARSA, Q-learning included | D57 (narrows D29). Can be revisited by a new decision: tabular variants need no design change; function-approximation methods need their own features, policy format, and grid. |
 | A noise sweep | D57. Noise is fixed at σ_ITD = 80 µs (§4.4, D60). |
-| Held-out rooms and a formal test of the room effect | D57. Rooms are training variety; results are reported per training room. The held-out tables stay committed but unused. |
+| Held-out rooms and a formal test of the room effect | D57. Rooms are training variety; results are reported per training room. The held-out rooms are used only to score E8's and E11's saved agents (D69). |
 | A moving source | D48. |
 | Building new tables | D50. The nine tables from the spikes are used. |
 | Harder acoustic conditions (farther source, other sounds) | D47. The ~5-point room effect at the current settings stands. |
@@ -135,7 +136,7 @@ Every setting of the problem, with its default value.
 | Room model | pyroomacoustics shoebox, 3D, image-source method | D4, Spike | Walls use pyroomacoustics' named materials, whose absorption varies by frequency, or a single absorption value. |
 | Training rooms | T1–T4 (table below): one geometry, four wall-material sets, measured RT60 0.19–0.72 s | D28, Head+ILD pilot | |
 | Room per training episode | Drawn uniformly from T1–T4, from the environment's random stream | D28 | R5 still holds: the room is part of the episode's draws. |
-| Held-out rooms | HO1–HO4 (table below). **Not used** in the experiments (D57); their tables stay committed and are verified with the rest. | D28, D42, D57 | |
+| Held-out rooms | HO1–HO4 (table below). Never used for training or for any choice. Only E8's and E11's saved agents are scored in them (D69). | D28, D42, D57, D69 | |
 | Echo-free room | The training geometry with no reflections | New | The reference for the table checks (AT4–AT6). Not scored in the experiments (D57). |
 | Measured RT60 | The mean of the 500 Hz–4 kHz octave-band T30 values, from the simulated responses. Each octave is also recorded. | Head+ILD pilot | Broadband RT60 is dominated by 125 Hz and runs much longer. Image-source rooms measure longer than the Sabine estimate, by 4–6× when absorption is uneven across surfaces. |
 | Head position | Off-center, (2.6, 2.2, 1.2) m in the training rooms | D10 | Off-center avoids symmetric reflections. In echoey rooms it also shifts ILD for a source dead ahead by up to 1.4 dB at 50 ms (ILD window). That is part of what makes those rooms harder. |
@@ -160,7 +161,7 @@ Every setting of the problem, with its default value.
 | HO4 | Held out | microperforated_glass_sheets | microperforated_glass_sheets | carpet_soft_10mm | carpet_soft_10mm | ceiling_metal_panel | 0.71 | 6.5 |
 | Echo-free | Reference | none | | | | | 0 | 11.9 |
 
-Two rooms can share an RT60 and still lose different amounts of ILD (T4 and HO4), so rooms are described by both. The held-out rooms are kept here for the record; the experiments use only T1–T4 (D57). HO4 uses materials not used in any other room; unlike T4, its echoes last longest at high frequencies (0.87 s at 4 kHz). Only about five suitable unused materials remain, so a further held-out room would need a single absorption value (OQ22/HO4 spike). HO3's nearest source position is 0.35 m from a wall, which meets the 0.3 m minimum clearance the builder enforces ([acoustic_table.md](components/acoustic_table.md)).
+Two rooms can share an RT60 and still lose different amounts of ILD (T4 and HO4), so rooms are described by both. The agents train only in T1–T4 (D57); the held-out rooms are used only for the unseen-rooms test (D69). HO4 uses materials not used in any other room; unlike T4, its echoes last longest at high frequencies (0.87 s at 4 kHz). Only about five suitable unused materials remain, so a further held-out room would need a single absorption value (OQ22/HO4 spike). HO3's nearest source position is 0.35 m from a wall, which meets the 0.3 m minimum clearance the builder enforces ([acoustic_table.md](components/acoustic_table.md)).
 
 ### 4.3 Source signal
 

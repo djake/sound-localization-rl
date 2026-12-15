@@ -130,6 +130,7 @@ Each `Experiment` is one setting, run `n_runs` times (30 in E1). The runs are in
 - **Learning curves** are the median and interquartile range across runs at each validation point.
 - **Paired comparisons** use the same test episodes. An agent against a rule is the per-run difference on those episodes. Two rooms are the per-run difference between their test returns. These are descriptive; there is no formal hypothesis test (D57).
 - **Final policies** (`final_test.py`, D68). For E8 and E11, the policy each run ended with is also scored on the test episodes, from its saved `policy_final.npz`, and written to `final_test.json`. The best checkpoint shows how good an agent training found; the final policy shows whether training can be relied on to end with a good one.
+- **Unseen rooms** (`soundloc/experiments/unseen_rooms.py`, D69). E8's and E11's best checkpoints and final policies are also scored on the test episodes in HO1–HO4, and written to `unseen_rooms.json`. These scores decide nothing.
 
 The experiment summary writes every number the report quotes in one place, so each claim can be traced to a file.
 
