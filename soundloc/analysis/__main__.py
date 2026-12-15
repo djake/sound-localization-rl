@@ -1,16 +1,17 @@
-"""Build every figure and table for the report from E1's finished runs (spec analysis.md).
+"""Build every figure and table for the report from the finished runs of E1 and E6 (spec analysis.md).
 
     uv run python -m soundloc.analysis
 
-Run soundloc.experiments.e1 first. Figures go to report/figures and tables to report/tables, each
+Run soundloc.experiments.e1 and soundloc.experiments.e6 first. Figures go to report/figures and tables to report/tables, each
 with the CSV of the data it shows. Nothing is trained or scored again: this only reads the files
 the harness wrote, and the room tables.
 """
 from pathlib import Path
 
-from soundloc.analysis import figures, tables
+from soundloc.analysis import figures, state_size, tables
 from soundloc.analysis.results import load_results
 from soundloc.experiments.e1 import E1
+from soundloc.experiments.e6 import E6
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.stats import choose_setting
 from soundloc.harness.train import RUNS_DIR
@@ -38,8 +39,18 @@ def build_all(experiments: list[Experiment], *, runs_dir: Path, figures_dir: Pat
     tables.t6_rooms(rooms, tables_dir)
 
 
+def build_state_size(experiments: dict[str, Experiment], *, runs_dir: Path, figures_dir: Path, tables_dir: Path) -> None:
+    """experiments maps the number of states that can occur, as shown, to its experiment."""
+    results = {name: load_results(experiment, runs_dir=runs_dir) for name, experiment in experiments.items()}
+    state_size.f14_state_size(results, figures_dir)
+    state_size.t7_state_size(results, tables_dir)
+
+
 def main() -> None:
-    build_all(E1, runs_dir=RUNS_DIR, figures_dir=REPORT_DIR / "figures", tables_dir=REPORT_DIR / "tables")
+    figures_dir, tables_dir = REPORT_DIR / "figures", REPORT_DIR / "tables"
+    build_all(E1, runs_dir=RUNS_DIR, figures_dir=figures_dir, tables_dir=tables_dir)
+    # E6's two states against the E1 setting they are based on.
+    build_state_size({"660": E1[0], "1,890": E6[0], "13,365": E6[1]}, runs_dir=RUNS_DIR, figures_dir=figures_dir, tables_dir=tables_dir)
     print(f"Wrote figures to {REPORT_DIR / 'figures'} and tables to {REPORT_DIR / 'tables'}")
 
 

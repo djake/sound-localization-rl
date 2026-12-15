@@ -18,10 +18,11 @@ Anything marked **New** was first written down here and especially needs review.
 |---|---|---|
 | `soundloc/agents/agent.py` | The `Agent` and `AgentSpec` protocols and the contract below | Agents |
 | `soundloc/agents/states.py` | The state builder for Option B + ILD | Agents |
+| `soundloc/agents/even_bins_state.py` | The even-bins state, whose number of bins each experiment sets (E6, D63) | Agents |
 | `soundloc/agents/schedules.py` | Linear schedules for the learning rate and ε | Agents |
 | `soundloc/agents/baselines.py` | Random agent and the hand-written rules (§4.9) | Agents |
 | `soundloc/agents/policy_io.py` | Saving and loading learned policies (R2) | Agents |
-| `soundloc/agents/tabular_agent.py` | `TabularAgent`, the base every tabular agent shares (Q table, state builder, schedules, ε-greedy choice, saving policies), and `TabularAgentSettings`, its hyperparameters | Agents |
+| `soundloc/agents/tabular_agent.py` | `TabularAgent`, the base every tabular agent shares (Q table, state builder, schedules, ε-greedy choice, saving policies), and its hyperparameters: `LearningSettings`, with `TabularAgentSettings` adding E1's bin edges and `EvenBinsAgentSettings` adding an even-bins state | Agents |
 | `soundloc/agents/sarsa.py` | `SarsaAgent` and `SarsaSpec`. A later tabular agent adds a module like this and writes only its update | Agents |
 
 Each kind of agent has a spec: a frozen dataclass of all its hyperparameters with `build(*, seed) -> Agent` (the `AgentSpec` protocol), as `SoundEnvironmentSpec` builds the environment. This replaces `make_agent` and `factory.py` (D61).
@@ -119,6 +120,16 @@ index = itd + 5 · listens + tail + 360 · ild      0 … 1079
 
 1,080 entries, 660 reachable. Index 362 is "first reading centered on both cues, nothing else known", where the front/back check can be read off a Q table.
 
+**Even bins** (E6, D63). `EvenBinsState` holds the number of bins and the range for each cue, the number of previous-heading bins, and `max_listens`. The reset, listen and turn rules are the ones above, with `max_listens` in place of 3.
+
+```
+bin(x)  = floor((x + limit) / (2 · limit / n_bins)), kept within 0 … n_bins − 1
+history = 0 before the first turn, else 1 + previous bin (+ n_previous_itd_bins after turning right)
+index   = ((history · (max_listens + 1) + listens) · n_ild_bins + ild) · n_itd_bins + itd
+```
+
+Every index can occur.
+
 ## 5. Schedules and the learner boundary
 
 ```python
@@ -169,6 +180,10 @@ The definitions are in spec §4.9; four rules are kept (D52). The details below 
   3. Readings exactly on a bin edge fall in the center bin.
   4. `describe` returns distinct text for every reachable index.
 
+### AT34. The even-bins state matches its definition
+- **Covers:** `soundloc/agents/even_bins_state.py`
+- **Pass:** bins have equal width and the outermost take everything beyond the range; every distinct situation has its own index, and together they cover 0 … n_states − 1; the listen count stops at `max_listens` while the means keep updating; a turn remembers the mean before it and starts afresh; a policy learned with other state settings is refused.
+
 ### AT23. Baselines behave as specified
 - **Covers:** `soundloc/agents/baselines.py`
 - **Setup:** the formula front end ([environment.md](environment.md) §3), σ = 0, the 1,600 start cells reached with `_reset_to`.
@@ -197,5 +212,5 @@ The definitions are in spec §4.9; four rules are kept (D52). The details below 
 ## Out of scope
 
 - The training loop, evaluation schedule, logging, and checkpoint choice ([harness.md](harness.md)).
-- State options other than B + ILD (D51).
+- State options other than B + ILD (D51) and the even-bins state (D63).
 - Function approximation and algorithms other than tabular SARSA (D57).

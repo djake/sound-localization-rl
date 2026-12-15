@@ -58,6 +58,7 @@ Noise is held fixed at σ_ITD = 80 µs (§4.4). It is not a variable.
 |---|---|---|---|
 | **E0** | Pipeline check | Nothing. Figures: the echo-free head table matches the KEMAR data, and each room's readings against the echo-free room. Not to be included in the report. | Trust in the setup |
 | **E1** | Main experiment | SARSA at 4 settings: starting learning rate {0.01, 0.1} × starting ε {0.1, 0.3} (§4.10). σ_ITD = 80 µs, trained on T1–T4, scored in each training room, with the baselines scored on the same episodes. | §2, all three parts |
+| **E6** | Finer perception | SARSA at E1's setting α₀ = 0.01, ε₀ = 0.1 with a finer, evenly spaced state (§4.7) at two sizes, 1,890 and 13,365 states, 30 runs each. Everything else is E1's, so run i pairs with E1's run i (D63). | Does finer perception of the cues make the agent more accurate, and what does a larger table cost? |
 | ~~E2~~ | ~~Noise sweep~~ | Dropped (D57). The ID is retired. | |
 | ~~E3~~ | ~~Room transfer~~ | Dropped (D57). The ID is retired. | |
 | ~~E4~~ | ~~Learning-rate and exploration grid~~ | Folded into E1 (D57). The ID is retired. | |
@@ -268,6 +269,13 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 - The means keep using every reading after the listen count reaches its cap of 3.
 - **"Previous heading"** is the final ITD mean just before the last turn.
 - **First step:** the means are the initial reading, listens 0, previous none, last turn none.
+
+**Even-bins state, E6 only** (D63). It remembers the same things, with the bins set by each experiment: the mean ITD and the mean ILD at the current heading in evenly spaced bins, a higher cap on the listen count, and the final mean ITD at the previous heading in coarser even bins. E1's edges say in advance which readings look centered. These bins only divide a range evenly, so the agent learns from its rewards which ones to declare in.
+
+| | ITD bins | ILD bins | Previous-ITD bins | Listen cap | States (all can occur) |
+|---|---|---|---|---|---|
+| Medium | 9 over ±180 µs | 5 over ±3.5 dB | 3 | 5 | 1,890 |
+| Large | 15 over ±300 µs | 9 over ±7 dB | 5 | 8 | 13,365 |
 
 **Options considered, not built (D51).**
 

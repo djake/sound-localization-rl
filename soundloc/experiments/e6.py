@@ -2,8 +2,10 @@
 two sizes, 30 runs each (spec §3.1, D63).
 
 Compare them with E1_alpha0.01_epsilon0.1, the E1 setting they are based on, whose state has 660
-values that can occur. Run i of each faces the same training, validation and test episodes. E1's bins say in advance which readings count as centered. These
-bins only divide the range evenly, so the agent has to learn from its rewards when to declare.
+values that can occur. Run i of each faces the same training, validation and test episodes.
+
+E1's bins say in advance which readings count as centered. These bins only divide a range evenly,
+so the agent has to learn from its rewards when to declare.
 
     uv run python -m soundloc.experiments.e6 --workers <worker processes>
 
