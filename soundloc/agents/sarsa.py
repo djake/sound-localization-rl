@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import override
 
 from soundloc.agents.states import StateIdx
-from soundloc.agents.tabular_agent import TabularAgent, TabularAgentSettings
+from soundloc.agents.tabular_agent import LearningSettings, TabularAgent
 from soundloc.environment import Action, Reward
 from soundloc.seeding import agent_rng
 
@@ -30,7 +30,7 @@ class SarsaAgent(TabularAgent):
 @dataclass(frozen=True)
 class SarsaSpec:
     """A SARSA agent's settings. Implements AgentSpec."""
-    settings: TabularAgentSettings
+    settings: LearningSettings
 
     def build(self, *, seed: int) -> SarsaAgent:
         return SarsaAgent(settings=self.settings, rng=agent_rng(seed))

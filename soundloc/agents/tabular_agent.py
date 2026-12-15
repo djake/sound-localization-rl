@@ -8,11 +8,12 @@ greedy flag per episode replaces a separate predict method (spec learning_agents
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import ClassVar
+from typing import Any, ClassVar
 
 import numpy as np
 
 from soundloc.agents import policy_io
+from soundloc.agents.even_bins_state import EvenBinsState, EvenBinsStateBuilder
 from soundloc.agents.schedules import LinearSchedule
 from soundloc.agents.states import StateBuilder, StateIdx
 from soundloc.environment import Action, IsTerminal, Reading, Reward
@@ -21,9 +22,13 @@ N_ACTIONS = len(Action)
 
 
 @dataclass(frozen=True)
-class TabularAgentSettings:
-    """The hyperparameters of every tabular agent. The spec's values are in §4.10; experiments
-    write them out in full (e.g. soundloc/experiments/e1.py)."""
+class LearningSettings(ABC):
+    """The hyperparameters of every tabular agent, whatever its state. The spec's values are in
+    §4.10; experiments write them out in full (e.g. soundloc/experiments/e1.py). Each subclass
+    adds the settings of one kind of state."""
+    # Names the kind of state in saved policies. Every subclass sets it.
+    state_name: ClassVar[str]
+
     alpha_start: float
     epsilon_start: float
     # The learning rate and ε both fall linearly over this many training episodes, then stay put.
@@ -34,13 +39,6 @@ class TabularAgentSettings:
     # Every Q value starts here. 1000 is the most an episode can return, so every action looks
     # promising until it has been tried: optimistic, so the agent explores early on.
     q_init: float
-    # Where the state builder splits readings into left, center, and right (spec §4.4). ITD's
-    # center edge is about half the ITD change from one turn (86 µs); its far edge separates
-    # sources off to the side from those nearly ahead or behind. The ILD edge is half of ILD's
-    # one-turn change (2.08 dB), rounded.
-    itd_center_edge_us: float
-    itd_far_edge_us: float
-    ild_edge_db: float
 
     def __post_init__(self) -> None:
         if not 0 < self.alpha_start <= 1:
@@ -53,6 +51,49 @@ class TabularAgentSettings:
         if self.decay_episodes < 1:
             raise ValueError(f"decay_episodes must be at least 1, got {self.decay_episodes}")
 
+    @abstractmethod
+    def build_state_builder(self) -> StateBuilder | EvenBinsStateBuilder: ...
+
+    @abstractmethod
+    def state_settings(self) -> dict[str, Any]:
+        """The settings that give states their meaning, as they appear in asdict(self). A saved
+        policy can only be used by an agent with the same ones."""
+        ...
+
+
+@dataclass(frozen=True)
+class TabularAgentSettings(LearningSettings):
+    """A tabular agent with E1's state (states.py)."""
+    state_name: ClassVar[str] = "option_b_ild"
+
+    # Where the state builder splits readings into left, center, and right (spec §4.4). ITD's
+    # center edge is about half the ITD change from one turn (86 µs); its far edge separates
+    # sources off to the side from those nearly ahead or behind. The ILD edge is half of ILD's
+    # one-turn change (2.08 dB), rounded.
+    itd_center_edge_us: float
+    itd_far_edge_us: float
+    ild_edge_db: float
+
+    def build_state_builder(self) -> StateBuilder:
+        return StateBuilder(**self.state_settings())
+
+    def state_settings(self) -> dict[str, Any]:
+        return {name: getattr(self, name) for name in ("itd_center_edge_us", "itd_far_edge_us", "ild_edge_db")}
+
+
+@dataclass(frozen=True)
+class EvenBinsAgentSettings(LearningSettings):
+    """A tabular agent with evenly spaced bins (even_bins_state.py)."""
+    state_name: ClassVar[str] = "even_bins"
+
+    state: EvenBinsState
+
+    def build_state_builder(self) -> EvenBinsStateBuilder:
+        return EvenBinsStateBuilder(self.state)
+
+    def state_settings(self) -> dict[str, Any]:
+        return {"state": asdict(self.state)}
+
 
 class TabularAgent(ABC):
     """An agent with a table of action values, Q[state][action].
@@ -64,14 +105,10 @@ class TabularAgent(ABC):
     # Name of the method in figure legends and policy files, e.g. "SARSA". Every subclass sets it.
     label: ClassVar[str]
 
-    def __init__(self, settings: TabularAgentSettings, rng: np.random.Generator) -> None:
+    def __init__(self, settings: LearningSettings, rng: np.random.Generator) -> None:
         self.settings = settings
         self.rng = rng
-        self.state_builder = StateBuilder(
-            itd_center_edge_us=settings.itd_center_edge_us,
-            itd_far_edge_us=settings.itd_far_edge_us,
-            ild_edge_db=settings.ild_edge_db,
-        )
+        self.state_builder = settings.build_state_builder()
         self.q = np.full((self.state_builder.n_states, N_ACTIONS), settings.q_init, dtype=np.float64)
 
         self.alpha_schedule = LinearSchedule(
@@ -145,7 +182,7 @@ class TabularAgent(ABC):
         meta = {
             "agent": self.label,
             "settings": asdict(self.settings),
-            "state": "option_b_ild",
+            "state": self.settings.state_name,
             "n_training_episodes_begun": self.n_training_episodes_begun,
             "alpha": self.alpha,
             "epsilon": self.epsilon,
@@ -154,16 +191,16 @@ class TabularAgent(ABC):
 
     def load_policy(self, path: Path) -> None:
         """Replace this agent's Q table with a saved one. The saved policy must have been learned
-        by the same kind of agent with the same bin edges, or its states would mean something
-        else."""
+        by the same kind of agent with the same state settings, or its states would mean
+        something else."""
         q, meta = policy_io.load_policy(path)
         if meta["agent"] != self.label:
             raise ValueError(f"{path} holds a {meta['agent']} policy, not {self.label}")
-        for edge in ("itd_center_edge_us", "itd_far_edge_us", "ild_edge_db"):
-            if meta["settings"][edge] != getattr(self.settings, edge):
-                raise ValueError(
-                    f"{path} was learned with {edge} = {meta['settings'][edge]}, not {getattr(self.settings, edge)}"
-                )
+        if meta["state"] != self.settings.state_name:
+            raise ValueError(f"{path} was learned with the state {meta['state']}, not {self.settings.state_name}")
+        for name, value in self.settings.state_settings().items():
+            if meta["settings"][name] != value:
+                raise ValueError(f"{path} was learned with {name} = {meta['settings'][name]}, not {value}")
         if q.shape != self.q.shape:
             raise ValueError(f"{path} has a Q table of shape {q.shape}, expected {self.q.shape}")
         self.q = q
