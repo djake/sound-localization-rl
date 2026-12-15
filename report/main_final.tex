@@ -171,7 +171,6 @@ Every action, including declare, earns a reward of $-1$. Declaring while facing 
 \end{equation}
 A timeout earns no declaration reward, so its return is $-50$. Rewards are not discounted ($\gamma = 1$).
 
-% TODO: check the Section 3.2 citation against the book.
 The reward pays only for what we want the agent to achieve, as \citet[Section~3.2]{sutton1998reinforcement} advise, and it draws the line where our main metric does: an agent either faces the source or it does not. A reward that fell gradually with the angle, as the one in our proposal did, would pay 95\% of the full amount for declaring one heading (9$^\circ$) off, and so give the agent little reason to tell the last two headings apart.
 
 The declaration reward is large next to the cost of an action so that an extra reading can pay for itself: one more action is worth its cost if it raises the chance of declaring correctly by a tenth of a percentage point.
