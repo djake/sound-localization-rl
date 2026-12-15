@@ -34,7 +34,7 @@ class SoundEnvironmentSettings:
     ild_noise_ratio_db_per_us: float
     # The most actions in one episode.
     step_limit: int
-    # The reward for declaring while facing the source exactly.
+    # The reward for declaring while facing the source exactly. Any other heading earns none.
     declare_scale: float
     # The cost of every action, declare included.
     step_cost: float
@@ -190,9 +190,9 @@ class SoundEnvironment:
         self.actions_taken += 1
 
         if action == Action.DECLARE:
-            # Full reward facing the source, falling linearly to 0 facing directly away (§4.6).
-            error = grid.error_rad(self.source_idx, self.heading_idx)
-            reward = self.settings.declare_scale * (1 - error / math.pi) - self.settings.step_cost
+            # All or nothing: only facing the source exactly earns the reward (§4.6).
+            declare_reward = self.settings.declare_scale if self.heading_idx == self.source_idx else 0.0
+            reward = declare_reward - self.settings.step_cost
             self.is_over = True
             return (None, reward, True)
 

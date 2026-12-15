@@ -9,6 +9,7 @@ import pytest
 
 from soundloc.agents.sarsa import SarsaSpec
 from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT, TESTBED
+from soundloc.experiments.e11 import E11
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.experiments import do_experiments
 from soundloc.harness.stats import across_runs, choose_setting
@@ -108,6 +109,22 @@ def test_e1_settings_differ_only_in_alpha_and_epsilon():
         assert e1_experiment.sound_environment == SOUND_ENVIRONMENT
         assert e1_experiment.testbed == TESTBED
         assert replace(e1_experiment.agent.settings, alpha_start=0.01, epsilon_start=0.1) == E1[0].agent.settings
+
+
+def test_e1_is_tested_only_in_rooms_it_never_trains_in():
+    assert len(SOUND_ENVIRONMENT.test_rooms) == 4
+    assert not set(SOUND_ENVIRONMENT.test_rooms) & set(SOUND_ENVIRONMENT.training_rooms)
+
+
+def test_e11_differs_from_e1_only_in_its_agent():
+    [deep_sarsa] = E11
+    assert deep_sarsa.sound_environment == SOUND_ENVIRONMENT
+    assert deep_sarsa.testbed == TESTBED
+    assert deep_sarsa.n_runs == E1[0].n_runs
+    # Exploration and the share the learning rate falls by are those of E1's first setting.
+    ours, e1s = deep_sarsa.agent.settings, E1[0].agent.settings
+    assert (ours.epsilon_start, ours.epsilon_end, ours.decay_episodes) == (e1s.epsilon_start, e1s.epsilon_end, e1s.decay_episodes)
+    assert ours.learning_rate_end_factor == e1s.alpha_end_factor
 
 
 # Statistics across runs

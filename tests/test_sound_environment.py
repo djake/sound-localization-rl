@@ -73,9 +73,9 @@ def test_at15_declaring_at_once():
             sound_environment._reset_to(heading_idx=heading_idx, source_idx=source_idx, room="room", draws=any_draws())
             total, _ = run(sound_environment, [Action.DECLARE])
             d = grid.error_steps(heading_idx, source_idx)
-            assert total == pytest.approx(1000 * (1 - d / 20) - 1)
+            assert total == (999 if d == 0 else -1)
             returns.append(total)
-    assert np.mean(returns) == pytest.approx(499)
+    assert np.mean(returns) == pytest.approx(24)
 
 
 def test_at15_step_limit():
@@ -89,7 +89,7 @@ def test_at15_step_limit():
 def test_at15_one_step_off_and_last_action_declare():
     sound_environment = make_sound_environment()
     sound_environment._reset_to(heading_idx=0, source_idx=1, room="room", draws=any_draws())
-    assert sound_environment.step(Action.DECLARE)[1] == pytest.approx(949)
+    assert sound_environment.step(Action.DECLARE)[1] == -1
 
     sound_environment._reset_to(heading_idx=0, source_idx=0, room="room", draws=any_draws())
     total, (_, _, is_terminal) = run(sound_environment, [Action.LISTEN] * 49 + [Action.DECLARE])
