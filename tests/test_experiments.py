@@ -12,8 +12,11 @@ from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT, TESTBED
 from soundloc.experiments.e6 import E6
 from soundloc.experiments.e7 import E7
 from soundloc.experiments.e8 import E8
+from soundloc.experiments.e10 import E10
+from soundloc.experiments.e11 import E11
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.experiments import do_experiments
+from soundloc.harness.final_test import score_final_policies, score_policy
 from soundloc.harness.stats import across_runs, choose_setting
 from soundloc.harness.train import run_dir
 
@@ -147,6 +150,27 @@ def test_e8_differs_from_e6_even_bins_only_in_partial_credit():
     assert not e8_settings.partial_credit
     with_partial_credit = replace(e8_experiment.sound_environment, settings=replace(e8_settings, partial_credit=True))
     assert replace(e8_experiment, name=e6_experiment.name, sound_environment=with_partial_credit) == e6_experiment
+
+
+def test_scoring_a_saved_policy_gives_what_the_run_measured(tmp_path):
+    experiment = tiny("final", n_runs=2)
+    do_experiments([experiment], workers=1, runs_dir=tmp_path)
+    for run_idx in range(2):
+        folder = run_dir(experiment, run_idx, runs_dir=tmp_path)
+        summary = json.loads((folder / "summary.json").read_text())
+        best = score_policy(experiment, run_idx, policy="policy_best.npz", runs_dir=tmp_path)
+        assert json.dumps(best) == json.dumps({"test": summary["test"], "test_all_rooms": summary["test_all_rooms"]})
+
+    score_final_policies([experiment], workers=1, runs_dir=tmp_path)
+    across = json.loads((tmp_path / "final" / "final_test.json").read_text())
+    each = [json.loads((run_dir(experiment, i, runs_dir=tmp_path) / "final_test.json").read_text()) for i in range(2)]
+    assert across["test_all_rooms"]["completion"]["mean"] == pytest.approx(np.mean([run["test_all_rooms"]["completion"] for run in each]))
+
+
+def test_e11_is_e10s_chosen_setting_tested_as_e8_is():
+    (e8_experiment,), (e11_experiment,) = E8, E11
+    assert e11_experiment.agent == E10[2].agent
+    assert replace(e11_experiment, name=e8_experiment.name, agent=e8_experiment.agent) == e8_experiment
 
 
 # Statistics across runs
