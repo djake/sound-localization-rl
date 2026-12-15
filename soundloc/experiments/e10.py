@@ -1,10 +1,13 @@
 """E10, deep Sarsa: Sarsa with a neural network on continuous readings and E8's all-or-nothing reward,
-at two settings, 3 runs each (spec §3.1, D67).
+at three settings, 3 runs each (spec §3.1, D67).
 
 - E10_deep_sarsa starts with random actions only and ends at 5%, as is usual for deep Q-learning.
 - E10_deep_sarsa_low_epsilon explores as the tabular Sarsa agent in E8 does, from 10% to 1%.
+- E10_deep_sarsa_falling_learning_rate is the low_epsilon setting with a learning rate that falls to
+  a tenth over the first 200,000 episodes, as the tabular agent's does. It was added after the other
+  two learned but kept swinging late in training.
 
-Only the exploration differs. Sarsa learns the value of what it actually does, so how much it
+Each setting changes one thing from the one before. Sarsa learns the value of what it actually does, so how much it
 explores changes what it learns. Run i faces the same training and validation episodes as run i of
 E8. This is a first look to choose a setting, so it is scored on validation episodes only.
 
@@ -32,12 +35,13 @@ TESTBED = Testbed(
 N_RUNS = 3
 
 
-def experiment(name: str, *, epsilon_start: float, epsilon_end: float) -> Experiment:
+def experiment(name: str, *, epsilon_start: float, epsilon_end: float, learning_rate_end_factor: float) -> Experiment:
     return Experiment(
         name=name,
         agent=DeepSarsaSpec(DeepSarsaSettings(
             hidden_units=64,
             learning_rate=5e-4,
+            learning_rate_end_factor=learning_rate_end_factor,
             batch_size=64,
             buffer_size=100_000,
             learn_start=1_000,
@@ -57,8 +61,9 @@ def experiment(name: str, *, epsilon_start: float, epsilon_end: float) -> Experi
 
 
 E10 = [
-    experiment("E10_deep_sarsa", epsilon_start=1.0, epsilon_end=0.05),
-    experiment("E10_deep_sarsa_low_epsilon", epsilon_start=0.1, epsilon_end=0.01),
+    experiment("E10_deep_sarsa", epsilon_start=1.0, epsilon_end=0.05, learning_rate_end_factor=1.0),
+    experiment("E10_deep_sarsa_low_epsilon", epsilon_start=0.1, epsilon_end=0.01, learning_rate_end_factor=1.0),
+    experiment("E10_deep_sarsa_falling_learning_rate", epsilon_start=0.1, epsilon_end=0.01, learning_rate_end_factor=0.1),
 ]
 
 

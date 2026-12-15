@@ -123,10 +123,23 @@ def test_at25_saved_policy_round_trips(tmp_path, sees_action_count):
         other.load_policy(tmp_path / "policy.npz")
 
 
-def test_e10_differs_from_e8_in_the_agent_and_its_settings_only_in_exploration():
+def test_the_learning_rate_falls_with_training_episodes():
+    agent = DeepSarsaSpec(replace(DEEP_SARSA.settings, learning_rate=0.01, learning_rate_end_factor=0.1, decay_episodes=10)).build(seed=0)
+    run_episodes(agent, Split.TRAIN, 5)
+    # The fifth episode began after 4 others: 4/10 of the way from 0.01 to 0.001.
+    assert agent.optimizer.learning_rate == pytest.approx(0.01 - 0.4 * 0.009)
+    run_episodes(agent, Split.VALIDATION, 40)
+    assert agent.optimizer.learning_rate == pytest.approx(0.01 - 0.4 * 0.009)
+    run_episodes(agent, Split.TRAIN, 20)
+    assert agent.optimizer.learning_rate == pytest.approx(0.001)
+
+
+def test_each_e10_setting_changes_one_thing_toward_e8s_tabular_agent():
     tabular = E8[0].agent.settings
-    usual, low_epsilon = (e.agent.settings for e in E10)
-    assert low_epsilon == replace(usual, epsilon_start=tabular.epsilon_start, epsilon_end=tabular.epsilon_end, decay_episodes=tabular.decay_episodes)
+    usual, low_epsilon, falling_learning_rate = (e.agent.settings for e in E10)
+    assert low_epsilon == replace(usual, epsilon_start=tabular.epsilon_start, epsilon_end=tabular.epsilon_end)
+    assert falling_learning_rate == replace(low_epsilon, learning_rate_end_factor=tabular.alpha_end_factor)
+    assert usual.decay_episodes == tabular.decay_episodes
     for e10_experiment in E10:
         assert e10_experiment.sound_environment == E8[0].sound_environment
         assert replace(e10_experiment.testbed, run_test=True) == E8[0].testbed

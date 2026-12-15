@@ -46,8 +46,10 @@ class DeepSarsaSettings:
     """The hyperparameters of the deep Sarsa agent. Experiments write them out in full."""
     # Units in each of the two hidden layers.
     hidden_units: int
-    # The step size of the Adam optimizer.
+    # The step size of the Adam optimizer at the start of training.
     learning_rate: float
+    # The learning rate ends at learning_rate × learning_rate_end_factor. 1 keeps it fixed.
+    learning_rate_end_factor: float
     # Steps per update, drawn at random from the replay buffer.
     batch_size: int
     # The most recent training steps the replay buffer keeps.
@@ -60,7 +62,7 @@ class DeepSarsaSettings:
     target_copy_every: int
     epsilon_start: float
     epsilon_end: float
-    # ε falls linearly over this many training episodes, then stays put.
+    # The learning rate and ε both fall linearly over this many training episodes, then stay put.
     decay_episodes: int
     # The discount on the next state's value.
     gamma: float
@@ -78,6 +80,8 @@ class DeepSarsaSettings:
         for name in ("learning_rate", "reward_scale"):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be positive, got {getattr(self, name)}")
+        if not 0 < self.learning_rate_end_factor <= 1:
+            raise ValueError(f"learning_rate_end_factor must be in (0, 1], got {self.learning_rate_end_factor}")
         for name in ("epsilon_start", "epsilon_end", "gamma"):
             if not 0 <= getattr(self, name) <= 1:
                 raise ValueError(f"{name} must be in [0, 1], got {getattr(self, name)}")
@@ -263,6 +267,9 @@ class DeepSarsaAgent:
         self.optimizer = Adam(self.network.parameters, settings.learning_rate)
         self.buffer = ReplayBuffer(size=settings.buffer_size, n_features=n_features)
 
+        self.learning_rate_schedule = LinearSchedule(
+            start=settings.learning_rate, end=settings.learning_rate * settings.learning_rate_end_factor, steps=settings.decay_episodes,
+        )
         self.epsilon_schedule = LinearSchedule(start=settings.epsilon_start, end=settings.epsilon_end, steps=settings.decay_episodes)
         self.epsilon = settings.epsilon_start
         # Both count training only, so evaluation can't change what is learned.
@@ -277,6 +284,7 @@ class DeepSarsaAgent:
     def begin_episode(self, reading: Reading, *, greedy: bool) -> None:
         self.greedy = greedy
         if not greedy:
+            self.optimizer.learning_rate = self.learning_rate_schedule.value(self.n_training_episodes_begun)
             self.epsilon = self.epsilon_schedule.value(self.n_training_episodes_begun)
             self.n_training_episodes_begun += 1
         self.features = self.feature_builder.reset(reading)
