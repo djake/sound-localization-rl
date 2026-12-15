@@ -14,6 +14,8 @@ from soundloc.experiments.e7 import E7
 from soundloc.experiments.e8 import E8
 from soundloc.experiments.e10 import E10
 from soundloc.experiments.e11 import E11
+from soundloc.experiments.e12 import E12
+from soundloc.experiments.e13 import E13
 from soundloc.experiments.unseen_rooms import AGENTS, UNSEEN_ROOMS, score_in_unseen_rooms
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.experiments import do_experiments
@@ -189,6 +191,20 @@ def test_e11_is_e10s_chosen_setting_tested_as_e8_is():
     (e8_experiment,), (e11_experiment,) = E8, E11
     assert e11_experiment.agent == E10[2].agent
     assert replace(e11_experiment, name=e8_experiment.name, agent=e8_experiment.agent) == e8_experiment
+
+
+def test_e12_completes_the_comparison_of_bins_and_reward():
+    (e8_experiment,), (e12_experiment,) = E8, E12
+    assert e12_experiment.agent == E1[0].agent
+    assert e12_experiment.sound_environment == e8_experiment.sound_environment
+    assert (e12_experiment.testbed, e12_experiment.n_runs) == (E1[0].testbed, E1[0].n_runs)
+
+
+def test_e13_differs_from_e11_only_in_the_final_learning_rate():
+    (e11_experiment,), (e13_experiment,) = E11, E13
+    assert e13_experiment.agent.settings == replace(e11_experiment.agent.settings, learning_rate_end_factor=0.01)
+    assert e13_experiment.sound_environment == e11_experiment.sound_environment
+    assert replace(e13_experiment.testbed, run_test=True) == e11_experiment.testbed
 
 
 # Statistics across runs

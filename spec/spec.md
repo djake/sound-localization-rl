@@ -64,6 +64,8 @@ Noise is held fixed at σ_ITD = 80 µs (§4.4). It is not a variable.
 | **E10** | Deep Sarsa, first look | Sarsa with a small neural network on continuous readings instead of a table ([learning_agents.md](components/learning_agents.md) §8) and E8's reward, at three settings: random actions falling from 100% to 5%, from 10% to 1% as in E8, and the latter with a learning rate that also falls to a tenth, as in E8, 3 runs each. Scored on validation episodes only (D67). | Does Sarsa's update let a network learn this task? |
 | **E11** | Deep Sarsa | The setting chosen in E10, 30 runs, scored on the test episodes. Environment, testbed and run seeds are E8's, so run i pairs with E8's run i (D68). | Does a network on continuous readings beat the table? |
 | **Unseen rooms** | Rooms the agents never trained in | The saved agents of E8 and E11, best checkpoint and final policy, on the test episodes in HO1–HO4 (§4.2). Nothing is trained (D69). | Did the agents learn to find sounds, or only these four rooms? |
+| **E12** | E1's bins, all-or-nothing reward | Tabular SARSA as in E8, with E1's bins, 30 runs. With E1's α₀ = 0.01, ε₀ = 0.1, E6's evenly spaced 5 / 3 bins and E8, it covers both bins with both rewards, paired run by run (D70). | Do the evenly spaced bins still help once the reward is all-or-nothing? |
+| **E13** | Steadier deep Sarsa | E11 with a learning rate that falls to 1/100 instead of 1/10, 10 runs. Scored on validation episodes only (D71). | Does a lower final learning rate stop runs from ending collapsed? |
 | ~~E2~~ | ~~Noise sweep~~ | Dropped (D57). The ID is retired. | |
 | ~~E3~~ | ~~Room transfer~~ | Dropped (D57). The ID is retired. | |
 | ~~E4~~ | ~~Learning-rate and exploration grid~~ | Folded into E1 (D57). The ID is retired. | |

@@ -116,6 +116,8 @@ Each `Experiment` is one setting, run `n_runs` times (30 in E1). The runs are in
 | E8 | E6's evenly spaced 5 / 3 bins with `partial_credit` off × 30 runs (D65). | Test passes on T1–T4. Not used to choose the setting shown alone. |
 | E10 | Deep Sarsa at 3 settings × 3 runs = 9, with E8's environment and run seeds (D67). | No test passes: it only chooses a deep Sarsa setting, on validation. |
 | E11 | Deep Sarsa, E10's chosen setting × 30 runs, with E8's environment, testbed and run seeds (D68). | Test passes on T1–T4, for the best checkpoint and for the final policy (§6). |
+| E12 | Tabular SARSA with E1's bins and E8's reward × 30 runs (D70). | Test passes on T1–T4. Not used to choose the setting shown alone. |
+| E13 | Deep Sarsa with a lower final learning rate × 10 runs, with E11's environment and run seeds (D71). | No test passes: judged on the last validation passes. |
 | Baselines | 4 rules, one run each; the random agent with 30 runs | Scored on the same test episodes as the agents |
 
 **The setting shown alone.** Figures that show one agent (by direction, by room, example trajectories) use the E1 setting with the highest median validation return at the chosen checkpoints. Ties go to the smaller learning rate, then the smaller ε: `choose_setting` picks the first listed among ties, and E1 is listed in that order. The experiment summary records the choice, and it reads validation results only (each run's validation return at its chosen checkpoint, from its `summary.json`). Every setting still appears in the main results.
