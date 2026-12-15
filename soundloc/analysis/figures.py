@@ -37,9 +37,10 @@ def signed_deg(relative_idx: int) -> float:
     return grid.signed_steps(source_idx=relative_idx, heading_idx=0) * STEP_DEG
 
 
-def f2_ild_by_room(room_ids: tuple[str, ...], echo_free_id: str, out_dir: Path) -> None:
+def f2_ild_by_room(*, training_rooms: tuple[str, ...], test_rooms: tuple[str, ...], echo_free_id: str, out_dir: Path) -> None:
     """ILD against the source's direction relative to the nose, averaged over every heading and
-    every stored reading, in each room and in the echo-free room. Rooms are listed by RT60."""
+    every stored reading, in each training room (left) and test room (right), each with the echo-free
+    room. Rooms are listed by RT60."""
     def mean_ild_by_direction(table_id: str) -> list[float]:
         ild_db = load_named_table(table_id).ild_db
         return [
@@ -47,25 +48,25 @@ def f2_ild_by_room(room_ids: tuple[str, ...], echo_free_id: str, out_dir: Path) 
             for relative in range(N_DIRECTIONS)
         ]
 
-    by_rt60 = sorted(room_ids, key=lambda table_id: load_named_table(table_id).meta["rt60_measured_s"])
+    def rt60_s(table_id: str) -> float:
+        return load_named_table(table_id).meta["rt60_measured_s"]
+
     order = sorted(range(N_DIRECTIONS), key=signed_deg)
     x = [signed_deg(relative) for relative in order]
 
-    figure, ((ax,),) = style.new_figure(1, 1, height_per_row=2.8)
-    echo_free = mean_ild_by_direction(echo_free_id)
-    ax.plot(x, [echo_free[relative] for relative in order], color=style.INK, linewidth=1.6, label="echo-free")
-    curves = {echo_free_id: echo_free}
+    figure, (axes,) = style.new_figure(1, 2, height_per_row=2.9)
+    curves = {echo_free_id: mean_ild_by_direction(echo_free_id)}
     blues = ["#86b6ef", "#2a78d6", "#1a56a0", "#0d2f5e"]
-    for table_id, color in zip(by_rt60, blues):
-        curves[table_id] = mean_ild_by_direction(table_id)
-        rt60 = load_named_table(table_id).meta["rt60_measured_s"]
-        ax.plot(x, [curves[table_id][relative] for relative in order], color=color, linewidth=1.1,
-                label=f"{room_label(table_id)} (RT60 {rt60:.2f} s)")
-    ax.axhline(0, color=style.MUTED_INK, linewidth=0.6)
-    ax.set_xticks([-180, -90, 0, 90, 180])
-    style.style_axes(ax, title="ILD by room", xlabel="Source direction relative to the nose (°, positive to the left)",
-                     ylabel="ILD, 50 ms window (dB)")
-    style.legend_right_of(ax)
+    for ax, title, room_ids in zip(axes, ("Training rooms", "Test rooms"), (training_rooms, test_rooms)):
+        ax.plot(x, [curves[echo_free_id][relative] for relative in order], color=style.INK, linewidth=1.6, label="echo-free")
+        for table_id, color in zip(sorted(room_ids, key=rt60_s), blues):
+            curves[table_id] = mean_ild_by_direction(table_id)
+            ax.plot(x, [curves[table_id][relative] for relative in order], color=color, linewidth=1.1,
+                    label=f"{room_label(table_id)} ({rt60_s(table_id):.2f} s)")
+        ax.axhline(0, color=style.MUTED_INK, linewidth=0.6)
+        ax.set_xticks([-180, -90, 0, 90, 180])
+        style.style_axes(ax, title=title, xlabel="Source direction (°)", ylabel="ILD, 50 ms window (dB)" if ax is axes[0] else "")
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), ncols=2, fontsize=style.SMALL_TEXT_SIZE, frameon=False)
     style.save_figure(figure, out_dir, "F2_ild_by_room")
 
     write_csv(out_dir / "F2_ild_by_room.csv", ["relative_deg", *curves],
@@ -140,8 +141,12 @@ def f4_completion_by_direction(shown: ExperimentResults, out_dir: Path) -> None:
 
 def f9_rooms(results: list[ExperimentResults], out_dir: Path) -> None:
     """Test completion and actions relative to the oracle in each test room: the median and range
-    across runs, read from the experiment summaries, for every setting."""
-    rooms = results[0].experiment.sound_environment.test_rooms
+    across runs, read from the experiment summaries, for every experiment given. Rooms are in order of
+    RT60."""
+    rooms = sorted(
+        results[0].experiment.sound_environment.test_rooms,
+        key=lambda table_id: load_named_table(table_id).meta["rt60_measured_s"],
+    )
     figure, (axes,) = style.new_figure(1, 2, height_per_row=2.6)
     offsets = np.linspace(-0.24, 0.24, len(results))
     rows = []
