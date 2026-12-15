@@ -1,7 +1,7 @@
 """What finer bins change (spec analysis.md §2 and §3, D63): E1's setting with α₀ = 0.01, ε₀ = 0.1
-against E6, which differs from it only in having more ITD and ILD bins at the current heading.
+against E6's settings, which differ from it only in the ITD and ILD bins at the current heading.
 
-F14 shows how each learns, and T7 how each scores on the test episodes. Run i of both faces the
+F14 shows how each learns, and T7 how each scores on the test episodes. Run i of each faces the
 same episodes, so T7's data also holds the differences from E1 run by run.
 """
 from pathlib import Path

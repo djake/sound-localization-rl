@@ -58,7 +58,7 @@ Noise is held fixed at σ_ITD = 80 µs (§4.4). It is not a variable.
 |---|---|---|---|
 | **E0** | Pipeline check | Nothing. Figures: the echo-free head table matches the KEMAR data, and each room's readings against the echo-free room. Not to be included in the report. | Trust in the setup |
 | **E1** | Main experiment | SARSA at 4 settings: starting learning rate {0.01, 0.1} × starting ε {0.1, 0.3} (§4.10). σ_ITD = 80 µs, trained on T1–T4, scored in each training room, with the baselines scored on the same episodes. | §2, all three parts |
-| **E6** | Finer bins | SARSA at E1's setting α₀ = 0.01, ε₀ = 0.1 with more ITD and ILD bins at the current heading (§4.7), 30 runs. Everything else is E1's, so run i pairs with E1's run i (D63). | Does seeing the cues in finer detail make the agent more accurate? |
+| **E6** | Finer bins | SARSA at E1's setting α₀ = 0.01, ε₀ = 0.1 with more ITD and ILD bins at the current heading, placed two ways (§4.7), 30 runs each. Everything else is E1's, so run i pairs with E1's run i (D63). | Does seeing the cues in finer detail make the agent more accurate, and does it matter where the bins go? |
 | ~~E2~~ | ~~Noise sweep~~ | Dropped (D57). The ID is retired. | |
 | ~~E3~~ | ~~Room transfer~~ | Dropped (D57). The ID is retired. | |
 | ~~E4~~ | ~~Learning-rate and exploration grid~~ | Folded into E1 (D57). The ID is retired. | |
@@ -270,12 +270,13 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 - **"Previous heading"** is the final ITD mean just before the last turn.
 - **First step:** the means are the initial reading, listens 0, previous none, last turn none.
 
-**More bins, E6 only** (D63). E6 has the same five parts, with two ITD edges and one ILD edge added at the current heading. The previous heading keeps E1's bins.
+**More bins, E6 only** (D63). E6 has the same five parts, with more bins at the current heading: one setting adds edges to E1's, the other spaces the same number of bins evenly. The previous heading keeps E1's bins.
 
 | | ITD edges, current heading (µs) | ILD edges (dB) | ITD / ILD bins | States that can occur |
 |---|---|---|---|---|
 | E1 | ±40, ±260 | ±1 | 5 / 3 | 660 |
-| E6 | ±40, ±100, ±180, ±260 | ±1, ±3 | 9 / 5 | 1,980 |
+| E6, E1's edges and more | ±40, ±100, ±180, ±260 | ±1, ±3 | 9 / 5 | 1,980 |
+| E6, evenly spaced | ±20, ±60, ±100, ±140 | ±0.7, ±2.1 | 9 / 5 | 1,980 |
 
 **Options considered, not built (D51).**
 
