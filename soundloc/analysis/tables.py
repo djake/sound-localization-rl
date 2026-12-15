@@ -11,7 +11,7 @@ from soundloc.agents.sarsa import SarsaSpec
 from soundloc.analysis.results import ExperimentResults, room_label, values_by_run, write_csv
 from soundloc.harness.experiment import Experiment
 from soundloc.grid import N_DIRECTIONS
-from soundloc.harness.stats import FAILED_TIMEOUT_RATE, across_runs
+from soundloc.harness.stats import across_runs
 from soundloc.table import load_named_table
 
 # T1's and T8's columns: (metric, heading, scale for display, decimals). Headings are stacked on two
@@ -74,23 +74,24 @@ def t1_settings(results: list[ExperimentResults], out_dir: Path) -> None:
 
 
 def t5_failed_runs(results: list[ExperimentResults], out_dir: Path) -> None:
-    """Every run whose test timeout rate is above 5% in some room, as the experiment summaries
-    list them, with its timeout rate in each such room."""
+    """Every run whose test timeout rate is above 5% in some room, as the experiment summaries list
+    them: its completion over every test room together, and the room where it times out most."""
     rows, tex_rows = [], []
     for result in results:
-        rooms = result.experiment.sound_environment.test_rooms
         for run_idx in result.summary["failed_runs"]:
-            for room in rooms:
-                timeout_rate = result.run_summaries[run_idx]["test"][room]["timeout_rate"]
-                if timeout_rate > FAILED_TIMEOUT_RATE:
-                    rows.append([result.experiment.name, run_idx, room, timeout_rate])
-                    tex_rows.append([*_setting_cells(result.experiment), str(run_idx), room_label(room),
-                                     f"{timeout_rate * 100:.1f}"])
+            run = result.run_summaries[run_idx]
+            timeout_rates = {room: run["test"][room]["timeout_rate"] for room in result.experiment.sound_environment.test_rooms}
+            worst_room = max(timeout_rates, key=timeout_rates.__getitem__)
+            completion = run["test_all_rooms"]["completion"]
+            rows.append([result.experiment.name, run_idx, completion, worst_room, timeout_rates[worst_room]])
+            tex_rows.append([*_setting_cells(result.experiment), str(run_idx), f"{completion * 100:.1f}", room_label(worst_room),
+                             f"{timeout_rates[worst_room] * 100:.1f}"])
 
-    write_csv(out_dir / "T5_failed_runs.csv", ["experiment", "run", "room", "timeout_rate"], rows)
+    write_csv(out_dir / "T5_failed_runs.csv", ["experiment", "run", "completion", "worst_room", "timeout_rate"], rows)
     if not tex_rows:
-        tex_rows = [["\\multicolumn{5}{l}{None}"]]
-    write_tabular(out_dir / "T5_failed_runs.tex", "llrlr", [*SETTING_HEADER, "Run", "Room", "Timeouts (\\%)"], tex_rows)
+        tex_rows = [["\\multicolumn{6}{l}{None}"]]
+    write_tabular(out_dir / "T5_failed_runs.tex", "llrrlr",
+                  [*SETTING_HEADER, "Run", "Completion (\\%)", "Worst room", "Timeouts there (\\%)"], tex_rows)
 
 
 def t6_rooms(*, training_rooms: tuple[str, ...], test_rooms: tuple[str, ...], out_dir: Path) -> None:

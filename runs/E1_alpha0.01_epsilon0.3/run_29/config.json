@@ -11,9 +11,17 @@
       "alpha_end_factor": 0.1,
       "epsilon_end": 0.01,
       "q_init": 1000.0,
-      "itd_center_edge_us": 40.0,
-      "itd_far_edge_us": 260.0,
-      "ild_edge_db": 1.0
+      "itd_bin_edges_us": [
+        40.0,
+        120.0
+      ],
+      "ild_bin_edges_db": [
+        1.0
+      ],
+      "previous_itd_bin_edges_us": [
+        40.0,
+        260.0
+      ]
     }
   },
   "sound_environment": {
@@ -24,10 +32,10 @@
       "t4__white50__kemar"
     ],
     "test_rooms": [
-      "t1__white50__kemar",
-      "t2__white50__kemar",
-      "t3__white50__kemar",
-      "t4__white50__kemar"
+      "ho1__white50__kemar",
+      "ho2__white50__kemar",
+      "ho3__white50__kemar",
+      "ho4__white50__kemar"
     ],
     "settings": {
       "sigma_us": 80.0,

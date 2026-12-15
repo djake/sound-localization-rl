@@ -66,7 +66,7 @@ F12's episodes are picked by a fixed rule, not by hand (**New**): run 0, the fir
 |---|---|---|
 | T1 | Every E1 setting and every rule: completion, declarations at the wrong heading, timeout rate, actions relative to the oracle, listens per episode, and return, as the median across runs with the range below it. Every test room together. The oracle is the last row. | Does it find the source; learning rate and ε |
 | T2 | Each E1 setting against the best rule: the paired differences in completion and in actions relative to the oracle per run, median and 95% interval. Not built until the rules are (D61). | Does it find the source (D45, D58) |
-| T5 | Failed runs: run, timeout rate, and room | §4.10 |
+| T5 | Failed runs, one row each: completion, and the timeout rate in the room where it is highest | §4.10 |
 | T6 | Training and test rooms: size, materials, measured RT60, and ILD at 90° at 50 ms | Methods |
 | T8 | The E1 setting shown alone and deep Sarsa: T1's columns, and the minutes one run took. `T8_deep_sarsa_paired.csv` holds the differences run by run, with 95% intervals. | Table or network |
 

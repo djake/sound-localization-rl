@@ -297,7 +297,7 @@ Algorithm~\ref{alg:deep-sarsa} shows deep Sarsa as we train it.
 \subsection{Experimental Setup}
 \label{sec:experimental-setup}
 
-Our main experiment trains the tabular agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. A second experiment trains deep Sarsa, at one setting, which we chose on validation episodes in a few trial runs. Every value is listed in \texttt{soundloc/experiments/e1.py} and \texttt{e11.py}.
+Our main experiment trains the tabular agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. A second experiment trains deep Sarsa, at one setting, which we chose on validation episodes in a few trial runs. Every value is listed in \texttt{soundloc/experiments/e1.py} and \texttt{e11.py}. Running each as a module repeats its experiment (\texttt{uv run python -m soundloc.experiments.e1 -{}-workers 8}), and \texttt{uv run python -m soundloc.analysis} then rebuilds every figure and table in this report.
 
 \subsubsection{Training and Evaluation}
 
@@ -313,7 +313,7 @@ Each setting has 30 independent runs. Run $i$ is seeded with $i$, so every run c
 
 \emph{Completion} is the share of episodes in which the agent declares while facing the source exactly. A declaration one heading off and a timeout both count as failures. The source is always on one of the 40 headings, so facing it exactly is always possible. \emph{Actions relative to the oracle} is the agent's mean number of actions per episode divided by the oracle's on the same episodes, with a timeout counted as its 50 actions. We report both because neither is enough alone: the fewest actions come from declaring at once, and completion ignores wasted actions. The oracle knows where the source is, turns the short way toward it and declares: $d + 1$ actions from a start $d$ turns away, 11 on average over the test starts, for a mean return of 989.
 
-\emph{Return} is the sum of an episode's rewards. With our reward, the mean return is 1000 times completion minus the mean number of actions, so it adds little to the two metrics above. It is used to choose each run's best checkpoint and the setting shown alone, and is reported as a secondary metric. The \emph{timeout rate} is the share of episodes that end in a timeout. A run \emph{failed} if its test timeout rate is above 5\% in any room; failed runs are still included in every result.
+\emph{Return} is the sum of an episode's rewards. With our reward, the mean return is 1000 times completion minus the mean number of actions, so it adds little to the two metrics above. It is used to choose each run's best checkpoint and the setting shown alone, and is reported as a secondary metric. We split the failures into declarations at the \emph{wrong heading} and \emph{timeouts}, because they call for different fixes: the first agent declares too readily and the second not readily enough. \emph{Listens per episode} show how much evidence the agent gathers before it declares, which the total number of actions hides. A run \emph{failed} if its test timeout rate is above 5\% in any room; failed runs are still included in every result.
 
 We report each test metric as the median across a setting's 30 runs, with the range from the smallest to the largest. Learning curves show the median and the interquartile range of the validation metrics. For the comparison with deep Sarsa, we also report how dependably each agent trains, as the share of runs whose validation completion is below 90\% at each validation pass, and how long a run takes.
 
@@ -333,7 +333,9 @@ Figure~\ref{fig:learning-curves} shows the learning curves for the four settings
 \label{fig:learning-curves}
 \end{figure}
 
-Before training, every validation episode times out: every Q-value starts equal, so the greedy policy repeats the same action and never declares. All four settings then learn. With $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, median validation completion reaches 74.5\% by 100{,}000 episodes and stays between 76\% and 78\% from 150{,}000 episodes on. The other settings learn more slowly. The two with $\alpha_0 = 0.1$ are still improving after the learning and exploration rates stop falling at 200{,}000 episodes, and level off only from about 300{,}000 episodes. Early in training, $\alpha_0 = 0.1$ with $\varepsilon_0 = 0.3$ declares quickly and in the wrong place: at 50{,}000 episodes it completes 6\% of validation episodes, with 1.2 times the oracle's actions. By the end of training, every setting takes between 1.4 and 1.6 times the oracle's actions.
+Before training, every validation episode times out: every Q-value starts equal, so the greedy policy repeats the same action and never declares. In the median run, all four settings then learn to find the source in about 94\% of validation episodes, with 1.9 to 2.0 times the oracle's actions, but at different speeds. With $\varepsilon_0 = 0.1$ and the larger starting learning rate, median completion reaches 86\% by 50{,}000 episodes; with the smaller one it is still 28\% there, but 93\% by 100{,}000. Both settings with $\varepsilon_0 = 0.3$ are slower.
+
+The medians hide one large difference. With $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.3$, many runs go for a long time without declaring at all: 10 of the 30 complete fewer than 10\% of validation episodes at 200{,}000 episodes, where the rates stop falling, and 6 still do at the end of training. This is why the band in Figure~\ref{fig:learning-curves} stays wide.
 
 \subsection{Test Performance}
 
@@ -341,8 +343,10 @@ Table~\ref{tab:settings} summarizes each setting on the test episodes.
 
 \begin{table}[htbp]
 \centering
+\small
+\setlength{\tabcolsep}{4pt}
 \input{tables/T1_settings.tex}
-\caption{Test results for each setting, over the 80,000 test episodes of all four rooms together (20,000 per room), each played greedily by the run's best checkpoint. Each entry is the median over 30 runs, with the range (minimum to maximum) below it. The oracle turns the short way to the source and then declares, on the same episodes.}
+\caption{Test results for each setting, over the 80,000 test episodes of the four test rooms together (20,000 per room), each played greedily by the run's best checkpoint. Wrong heading is the share of episodes that end in a declaration at any heading but the source's. Each entry is the median over 30 runs, with the range (minimum to maximum) below it. The oracle turns the short way to the source and then declares, on the same episodes.}
 \label{tab:settings}
 \end{table}
 
@@ -351,7 +355,7 @@ Figure~\ref{fig:learning-rate-and-exploration} shows the median test completion 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/F11_learning_rate_and_exploration.pdf}
-\caption{Median test completion (left) and actions relative to the oracle (right) over 30 runs, for each combination of starting learning rate $\alpha_0$ and starting exploration rate $\varepsilon_0$, over all four rooms together.}
+\caption{Median test completion (left) and actions relative to the oracle (right) over 30 runs, for each combination of starting learning rate $\alpha_0$ and starting exploration rate $\varepsilon_0$, over the four test rooms together.}
 \label{fig:learning-rate-and-exploration}
 \end{figure}
 
@@ -360,15 +364,15 @@ Table~\ref{tab:failed-runs} lists the runs that failed.
 \begin{table}[htbp]
 \centering
 \input{tables/T5_failed_runs.tex}
-\caption{Failed runs: every run whose test timeout rate is above 5\% in any room, with that room and its timeout rate. A failed run is still included in every other result.}
+\caption{Failed runs: every run whose test timeout rate is above 5\% in any room, with its completion over all four test rooms, and the room in which it times out most. A failed run is still included in every other result.}
 \label{tab:failed-runs}
 \end{table}
 
-On the test episodes (Table~\ref{tab:settings}), median completion ranges from 73.6\% to 77.7\% across the four settings, and the agent takes 1.41 to 1.56 times the oracle's actions, including 3.6 to 4.6 listens per episode. Timeouts are rare, with a median below 0.1\% for every setting, and no run failed (Table~\ref{tab:failed-runs}). The setting with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$ completes the most episodes. The one with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.3$ takes the fewest actions, but completes fewer.
+In rooms it never trained in, the agent finds the source in 94.8\% to 95.4\% of test episodes at the median (Table~\ref{tab:settings}), with 1.83 to 1.96 times the oracle's actions. About 8 of its actions per episode are listens. Of the episodes it fails, about two thirds end in a declaration at the wrong heading and one third in a timeout.
 
-The differences between settings are small next to the differences between runs of one setting: within every setting, completion varies by at least 13 points from the worst run to the best. Neither rate has a consistent effect on its own (Figure~\ref{fig:learning-rate-and-exploration}): a smaller starting learning rate completes more at $\varepsilon_0 = 0.1$ (77.7\% against 73.6\%) but not at $\varepsilon_0 = 0.3$ (75.0\% against 76.0\%).
+Judged by the median run, the starting rates hardly matter (Figure~\ref{fig:learning-rate-and-exploration}): completion differs by about half a point between settings. They matter for how dependable training is. With $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.3$, 10 of the 30 runs failed (Table~\ref{tab:failed-runs}), and the worst completes only 21.8\% of episodes, even at its best checkpoint. Of the other 90 runs, one failed, and none completes fewer than 91.8\%.
 
-Since timeouts are rare, almost all of the gap to the oracle's completion is declarations at the wrong heading, and these are close to the source: the median mean angular error at declaration is 2.6--3.1$^\circ$, about a third of one 9$^\circ$ heading. The mean return is 965--968 against the oracle's 989, 98\% of the oracle's return, although the agent completes only about three quarters of episodes. The reward accounts for the difference: declaring one heading off loses only 50 of 1000 points, so policies that complete 74\% and 78\% of episodes earn almost the same return. Since each run's best checkpoint and the setting shown alone are chosen by return, they are chosen by a measure that barely separates them.
+The failed runs have one thing in common: in the episodes that time out, the agent spends most of its actions listening and never declares, often while facing the source or one heading away from it. Our state makes this possible. It counts at most three listens, so after the third, another listen changes the state only if it moves a mean into another bin. If it does not, a greedy agent that prefers to listen will listen again, until the episode ends.
 
 \subsection{Performance by Room}
 
@@ -381,7 +385,7 @@ Figure~\ref{fig:rooms} shows the test results in each room.
 \label{fig:rooms}
 \end{figure}
 
-In every setting, completion falls as RT60 rises, by 5 to 6 points from T1 to T4: for $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, from 80.7\% in T1 to 75.3\% in T4. Actions relative to the oracle do not change with the room: within each setting they differ by less than 0.01 between rooms. The agent takes as many actions in the echoiest room as in the driest, but its declarations are less accurate where echoes last longer, which is also where the ILD is smallest (Table~\ref{tab:rooms} and Figure~\ref{fig:ild-by-room}). Its state does not identify the room.
+In every setting, median completion falls as RT60 rises, by about 7 points from HO1 to HO4: for $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, from 98.4\% to 91.2\%. The agent also takes slightly more actions in the echoier rooms (1.86 times the oracle's in HO1 and 1.95 in HO4) and times out more often (0.8\% and 2.7\%). The same rooms have the smallest ILDs (Table~\ref{tab:rooms} and Figure~\ref{fig:ild-by-room}), so the cue changes less from one heading to the next. With four rooms, we cannot separate the effect of the echoes' length from that of the materials. The smaller room, HO3, falls in line with the others.
 
 \subsection{Starting Direction}
 
@@ -390,11 +394,11 @@ Figure~\ref{fig:completion-by-direction} shows test completion by the source's s
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/F4_completion_by_direction.pdf}
-\caption{Test completion by the source's starting direction relative to the nose, for $\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$, over all four rooms together. The line is the median over 30 runs and the band the range. Shaded regions are starts within $18^\circ$ of straight ahead or directly behind.}
+\caption{Test completion by the source's starting direction relative to the nose, for $\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$, over the four test rooms together. The line is the median over 30 runs and the band the range. Shaded regions are starts within $18^\circ$ of straight ahead or directly behind.}
 \label{fig:completion-by-direction}
 \end{figure}
 
-Completion is similar from every starting direction, mostly between 75\% and 80\%. A source near directly behind costs the agent little: completion is 78\% for starts within 18$^\circ$ of straight ahead and 75\% for starts within 18$^\circ$ of directly behind (medians over runs). In both regions, the agent turns at least once before declaring in essentially every episode, even when it starts facing the source. Starting exactly facing the source gives one of the lowest completions (70.5\%), and starting one heading to either side the highest (83\%).
+Completion is about the same from most starting directions, between 94\% and 98\%, and lowest from directly behind (86.8\%). It is 96.6\% for starts within 18$^\circ$ of straight ahead and 91.4\% for starts within 18$^\circ$ of directly behind (medians over runs). Starts behind take the most turns, and so leave the fewest actions for listening before the limit of 50. In both regions, the agent turns at least once before declaring in essentially every episode, even when it starts facing the source.
 
 \subsection{Example Episodes}
 
@@ -403,11 +407,11 @@ Figure~\ref{fig:example-episodes} shows three test episodes that start with the 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/F12_example_episodes.pdf}
-\caption{Three test episodes in room T1 that start with the source within $18^\circ$ of directly behind, played by run 0 of $\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$. They are the lowest-numbered such episodes. Top: the angle between the nose and the source after each step, with a marker for the action taken. Bottom: the ITD reading the agent was given at each step.}
+\caption{Three test episodes in room HO1 that start with the source within $18^\circ$ of directly behind, played by run 0 of $\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$. They are the lowest-numbered such episodes. Top: the angle between the nose and the source after each step, with a marker for the action taken. Bottom: the ITD reading the agent was given at each step.}
 \label{fig:example-episodes}
 \end{figure}
 
-In all three, the agent turns the short way round to the source, listens a few times when it faces it, and declares facing the source exactly. In episodes 18 and 19, which start 162$^\circ$ and 171$^\circ$ to the left, it turns left almost from the first step and declares after 24 and 25 actions, where the oracle needs 19 and 20. Episode 20 starts with the source directly behind, where either way round is equally short. The agent listens three times, turns left once and back, then turns right the rest of the way, stopping twice to listen. Facing the source, it turns one heading away and back before declaring, after 41 actions against the oracle's 21. The ITD readings show the internal noise: consecutive readings often differ by more than the 86\,$\mu$s that one turn changes the ITD near straight ahead.
+In episode 18, the agent turns the short way round to the source, pauses to listen as it gets close, and declares facing it after 27 actions, where the oracle needs 19. The other two time out, which is not typical: in HO1, fewer than 1 episode in 100 does at the median. They show the two ways it happens. In episode 19 the agent never turns. One heading from directly behind, its mean ITD settles between 40 and 120\,$\mu$s, so after three listens its state stops changing and it listens until the episode ends. In episode 20 it reaches the source after 26 actions, then spends the rest of the episode turning one heading away and back, listening each time, without ever being sure enough to declare. The ITD readings show the internal noise behind this: consecutive readings at one heading often differ by more than the 86\,$\mu$s that one turn changes the ITD near straight ahead.
 
 \subsection{Discussion}
 
