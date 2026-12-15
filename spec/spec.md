@@ -59,6 +59,7 @@ Noise is held fixed at σ_ITD = 80 µs (§4.4). It is not a variable.
 | **E0** | Pipeline check | Nothing. Figures: the echo-free head table matches the KEMAR data, and each room's readings against the echo-free room. Not to be included in the report. | Trust in the setup |
 | **E1** | Main experiment | SARSA at 4 settings: starting learning rate {0.01, 0.1} × starting ε {0.1, 0.3} (§4.10). σ_ITD = 80 µs, trained on T1–T4, scored in each training room, with the baselines scored on the same episodes. | §2, all three parts |
 | **E6** | The bins | SARSA at E1's setting α₀ = 0.01, ε₀ = 0.1 with other ITD and ILD bins at the current heading, at three settings (§4.7), 30 runs each. Everything else is E1's, so run i pairs with E1's run i (D63). | Does seeing the cues in finer detail make the agent more accurate, and does it matter where the bins go? |
+| **E7** | Longer training | E6's two evenly spaced settings (5 / 3 and 9 / 5 bins) trained for 1,200,000 episodes instead of 400,000, 30 runs each. Everything else is E6's, so run i pairs with E6's run i (D64). | Do more bins pay off with more training? |
 | ~~E2~~ | ~~Noise sweep~~ | Dropped (D57). The ID is retired. | |
 | ~~E3~~ | ~~Room transfer~~ | Dropped (D57). The ID is retired. | |
 | ~~E4~~ | ~~Learning-rate and exploration grid~~ | Folded into E1 (D57). The ID is retired. | |

@@ -10,6 +10,7 @@ import pytest
 from soundloc.agents.sarsa import SarsaSpec
 from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT, TESTBED
 from soundloc.experiments.e6 import E6
+from soundloc.experiments.e7 import E7
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.experiments import do_experiments
 from soundloc.harness.stats import across_runs, choose_setting
@@ -126,6 +127,16 @@ def test_e6_differs_from_e1_only_in_the_current_headings_edges():
     # The first keeps E1's edges.
     assert set(e1_settings.itd_bin_edges_us) < set(E6[0].agent.settings.itd_bin_edges_us)
     assert set(e1_settings.ild_bin_edges_db) < set(E6[0].agent.settings.ild_bin_edges_db)
+
+
+def test_e7_is_e6s_evenly_spaced_settings_trained_longer():
+    e6_by_name = {e6_experiment.name: e6_experiment for e6_experiment in E6}
+    assert [e.name for e in E7] == ["E7_even_bins", "E7_finer_even_bins"]
+    for e7_experiment in E7:
+        e6_experiment = e6_by_name[e7_experiment.name.replace("E7_", "E6_")]
+        assert e7_experiment.testbed.training_episodes == 1_200_000
+        shortened = replace(e7_experiment.testbed, training_episodes=e6_experiment.testbed.training_episodes)
+        assert replace(e7_experiment, name=e6_experiment.name, testbed=shortened) == e6_experiment
 
 
 # Statistics across runs
