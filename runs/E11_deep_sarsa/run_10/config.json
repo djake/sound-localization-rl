@@ -1,0 +1,55 @@
+{
+  "experiment": "E11_deep_sarsa",
+  "run_idx": 10,
+  "seed": 10,
+  "agent": {
+    "kind": "DeepSarsaSpec",
+    "settings": {
+      "hidden_units": 64,
+      "learning_rate": 0.0005,
+      "learning_rate_end_factor": 0.1,
+      "batch_size": 64,
+      "buffer_size": 100000,
+      "learn_start": 1000,
+      "update_every": 4,
+      "target_copy_every": 2000,
+      "epsilon_start": 0.1,
+      "epsilon_end": 0.01,
+      "decay_episodes": 200000,
+      "gamma": 1.0,
+      "reward_scale": 1000.0,
+      "sees_action_count": false
+    }
+  },
+  "sound_environment": {
+    "training_rooms": [
+      "t1__white50__kemar",
+      "t2__white50__kemar",
+      "t3__white50__kemar",
+      "t4__white50__kemar"
+    ],
+    "test_rooms": [
+      "t1__white50__kemar",
+      "t2__white50__kemar",
+      "t3__white50__kemar",
+      "t4__white50__kemar"
+    ],
+    "settings": {
+      "sigma_us": 80.0,
+      "ild_noise_ratio_db_per_us": 0.025,
+      "step_limit": 50,
+      "declare_scale": 1000.0,
+      "partial_credit": false,
+      "step_cost": 1.0
+    },
+    "eval_seed": 20261116
+  },
+  "testbed": {
+    "training_episodes": 400000,
+    "validate_every": 5000,
+    "validation_episodes": 1120,
+    "test_episodes_per_room": 20000,
+    "test_episodes_logged_step_by_step": 1000,
+    "run_test": true
+  }
+}
