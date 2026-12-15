@@ -369,7 +369,7 @@ Table~\ref{tab:failed-runs} lists the runs that failed.
 \begin{table}[htbp]
 \centering
 \input{tables/T5_failed_runs.tex}
-\caption{Failed runs: every run whose test timeout rate is above 5\% in any room, with its completion over all four test rooms, and the room in which it times out most. A failed run is still included in every other result.}
+\caption{Failed runs: every tabular run whose test timeout rate is above 5\% in any room, with its completion over all four test rooms, and the room in which it times out most. A failed run is still included in every other result.}
 \label{tab:failed-runs}
 \end{table}
 
@@ -386,11 +386,11 @@ Figure~\ref{fig:rooms} shows the test results in each room.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/F9_rooms.pdf}
-\caption{Test completion (left) and actions relative to the oracle (right) in each room, for each setting. Points are the median over 30 runs and bars the range. Rooms are in order of RT60. The dashed line is the oracle.}
+\caption{Test completion (left) and actions relative to the oracle (right) in each room, for each tabular setting and for deep Sarsa. Points are the median over 30 runs and bars the range. Rooms are in order of RT60. The dashed line is the oracle.}
 \label{fig:rooms}
 \end{figure}
 
-In every setting, median completion falls as RT60 rises, by about 7 points from HO1 to HO4: for $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, from 98.4\% to 91.2\%. The agent also takes slightly more actions in the echoier rooms (1.86 times the oracle's in HO1 and 1.95 in HO4) and times out more often (0.8\% and 2.7\%). The same rooms have the smallest ILDs (Table~\ref{tab:rooms} and Figure~\ref{fig:ild-by-room}), so the cue changes less from one heading to the next. With four rooms, we cannot separate the effect of the echoes' length from that of the materials. The smaller room, HO3, falls in line with the others.
+In every tabular setting, median completion falls as RT60 rises, by about 7 points from HO1 to HO4: for $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, from 98.4\% to 91.2\%. The agent also takes slightly more actions in the echoier rooms (1.86 times the oracle's in HO1 and 1.95 in HO4) and times out more often (0.8\% and 2.7\%). The same rooms have the smallest ILDs (Table~\ref{tab:rooms} and Figure~\ref{fig:ild-by-room}), so the cue changes less from one heading to the next. With four rooms, we cannot separate the effect of the echoes' length from that of the materials. The smaller room, HO3, falls in line with the others. Deep Sarsa loses less in the echoier rooms (Section~\ref{sec:deep-sarsa-results}).
 
 \subsection{Starting Direction}
 
@@ -418,11 +418,44 @@ Figure~\ref{fig:example-episodes} shows three test episodes that start with the 
 
 In episode 18, the agent turns the short way round to the source, pauses to listen as it gets close, and declares facing it after 27 actions, where the oracle needs 19. The other two time out, which is not typical: in HO1, fewer than 1 episode in 100 does at the median. They show the two ways it happens. In episode 19 the agent never turns. One heading from directly behind, its mean ITD settles between 40 and 120\,$\mu$s, so after three listens its state stops changing and it listens until the episode ends. In episode 20 it reaches the source after 26 actions, then spends the rest of the episode turning one heading away and back, listening each time, without ever being sure enough to declare. The ITD readings show the internal noise behind this: consecutive readings at one heading often differ by more than the 86\,$\mu$s that one turn changes the ITD near straight ahead.
 
+\subsection{Deep Sarsa}
+\label{sec:deep-sarsa-results}
+
+Table~\ref{tab:deep-sarsa} compares deep Sarsa with the tabular setting shown alone above ($\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$).
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\input{tables/T8_deep_sarsa.tex}}
+\caption{Test results for tabular Sarsa ($\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$) and deep Sarsa, over the four test rooms together, each played by the run's best checkpoint. Each entry is the median over 30 runs, with the range below it. The last column is the time one run took, including validation and testing, with eight runs sharing one machine and no GPU.}
+\label{tab:deep-sarsa}
+\end{table}
+
+At its best checkpoint, deep Sarsa finds the source more often: 98.0\% of test episodes at the median, against 95.3\%. Compared run by run on the same episodes, it completes 2.2 points more on average (95\% confidence interval 1.4 to 3.0), and it is ahead in 28 of the 30 runs. It declares at the wrong heading and times out less than half as often at the median, with about the same number of actions and about one listen fewer per episode. The gain is largest in the echoiest room. From HO1 to HO4, its median completion falls by 2.4 points, from 99.0\% to 96.6\%, where the tabular agent's falls by 7.1 (Figure~\ref{fig:rooms}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/F15_deep_sarsa.pdf}
+\caption{Validation completion (left) and the share of runs below 90\% completion (right) against training episodes, for tabular Sarsa ($\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$) and deep Sarsa. Lines on the left are the median over 30 runs and bands the interquartile range. The dashed line is the oracle.}
+\label{fig:deep-sarsa}
+\end{figure}
+
+It is also much less dependable to train (Figure~\ref{fig:deep-sarsa}). Once the tabular agent has learned the task, it keeps it: from 200{,}000 episodes on, its completion is below 90\% at fewer than 1\% of validation passes. For deep Sarsa, the figure is 56\%. Its completion rises and falls between passes, and 20 of the 30 runs drop below 50\% at least once in that period. At the last pass, 7 runs are below 50\%, and the median run completes 90.0\%, less than the tabular agent's 94.3\%. The test results in Table~\ref{tab:deep-sarsa} therefore depend on keeping the best checkpoint. An agent that simply stopped at the end of training would often be a poor one.
+
+Deep Sarsa also costs more. A run took about 20 minutes at the median, against 2.5 for the table, or about eight times as long for the same number of episodes.
+
 \subsection{Discussion}
 
-Every setting learns to find the source in about three quarters of the test episodes, with about one and a half times the oracle's actions and almost no timeouts. The agent handles the front-back ambiguity by turning, so a source behind it costs little. What separates it from the oracle is the last step: most of the gap is declarations next to the source rather than at it, and they increase with reverberation.
+Both agents learn the whole task, including when to stop, and both carry it over to rooms they never trained in. The tabular agent finds the source in about 95\% of episodes and deep Sarsa in 98\%, against chance of 1 in 40 for a declaration at a random heading. Neither is told which reading means what: they learn to turn until the cues settle the front-back ambiguity, to listen more than once, and to declare only then.
 
-Several parts of the design may contribute, and we have not tested which. The agent's center ITD bin is $\pm 40\,\mu$s, half the standard deviation of the internal noise, so a mean of a few readings at a heading one step off can still read as centered. Its state counts at most three listens. And the reward charges a declaration one heading off only 50 points, so the return it maximizes barely separates exact declarations from near ones. The choice of starting rates matters less than the variation between runs, and the settings with the larger starting learning rate were still improving late in training.
+Most of the remaining gap to the oracle is the cost of not knowing where the source is. Both agents take about 1.9 times the oracle's actions, and for the tabular agent about 8 of those roughly 21 actions are listens. This is reasonable under our reward, where an extra listen costs 1 point and a wrong declaration costs 1000. The internal noise is close in size to the change in ITD from one turn near straight ahead, so one reading cannot tell facing the source from facing one heading away.
+
+The two agents differ in what they trade. The network sees the readings without bins and counts every listen, which may be why it does better, above all in the echoier rooms, where the ILD changes less from one heading to the next. We changed these together with the learning method, though, so we cannot say how much each contributes. The table is weaker at its best but steadier, about eight times faster to train, and can be read entry by entry. Deep Sarsa's instability is a known risk of combining function approximation with bootstrapped targets and replayed steps. We did not test which of these causes it here.
+
+Two weaknesses remain in the tabular agent. Its state stops counting at three listens, which lets some runs listen until the episode ends, and at one of the four settings this spoiled a third of the runs. A median alone would have hidden that, so how many runs fail matters as much as how well the typical run does. The other is the source directly behind, where completion is lowest.
+
+These results have limits. The source is always white noise, at a fixed distance and at ear height, always on one of the 40 headings, and the rooms are simulated. The four test rooms differ from each other in both echoes and materials, so they show that the agents carry over to new rooms but not which property of a room makes the task hard. We also chose deep Sarsa's settings in a few trials, not a grid like the tabular agent's, so other settings might train more steadily.
 
 % for proposal
 %\section{Experiments and Evaluation}
