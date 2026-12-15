@@ -297,7 +297,12 @@ Algorithm~\ref{alg:deep-sarsa} shows deep Sarsa as we train it.
 \subsection{Experimental Setup}
 \label{sec:experimental-setup}
 
-Our main experiment trains the tabular agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. A second experiment trains deep Sarsa, at one setting, which we chose on validation episodes in a few trial runs. Every value is listed in \texttt{soundloc/experiments/e1.py} and \texttt{e11.py}. Running each as a module repeats its experiment (\texttt{uv run python -m soundloc.experiments.e1 -{}-workers 8}), and \texttt{uv run python -m soundloc.analysis} then rebuilds every figure and table in this report.
+Our main experiment trains the tabular agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. A second experiment trains deep Sarsa, at one setting, which we chose on validation episodes in a few trial runs. Every value is listed in \texttt{soundloc/experiments/e1.py} and \texttt{e11.py}. These commands, run from the repository, repeat both experiments and rebuild every figure and table in this report:
+\begin{verbatim}
+uv run python -m soundloc.experiments.e1 --workers 8
+uv run python -m soundloc.experiments.e11 --workers 8
+uv run python -m soundloc.analysis
+\end{verbatim}
 
 \subsubsection{Training and Evaluation}
 
