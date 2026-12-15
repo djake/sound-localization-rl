@@ -1,10 +1,11 @@
-"""E6, finer bins: E1's SARSA agent with more ITD and ILD bins at the current heading, placed two
-ways, 30 runs each (spec §3.1, D63).
+"""E6, the bins: E1's SARSA agent with other ITD and ILD bins at the current heading, at three
+settings, 30 runs each (spec §3.1, D63).
 
-Compare both with E1_alpha0.01_epsilon0.1. Only itd_bin_edges_us and ild_bin_edges_db differ:
+Compare them with E1_alpha0.01_epsilon0.1. Only itd_bin_edges_us and ild_bin_edges_db differ:
 
 - E6_finer_bins keeps E1's edges and adds new ones.
-- E6_finer_even_bins has the same number of bins, evenly spaced.
+- E6_finer_even_bins has as many bins as E6_finer_bins, evenly spaced.
+- E6_even_bins has as many bins as E1, evenly spaced.
 
 Run i of each faces the same training, validation and test episodes.
 
@@ -53,6 +54,23 @@ E6 = [
             q_init=1000.0,
             itd_bin_edges_us=(20.0, 60.0, 100.0, 140.0),      # 9 bins (5 in E1), 40 µs apart
             ild_bin_edges_db=(0.7, 2.1),                      # 5 bins (3 in E1), 1.4 dB apart
+            previous_itd_bin_edges_us=(40.0, 260.0),          # 5 bins (5 in E1)
+        )),
+        sound_environment=SOUND_ENVIRONMENT,
+        testbed=TESTBED,
+        n_runs=N_RUNS,
+    ),
+    Experiment(
+        name="E6_even_bins",
+        agent=SarsaSpec(TabularAgentSettings(
+            alpha_start=0.01,
+            epsilon_start=0.1,
+            decay_episodes=200_000,
+            alpha_end_factor=0.1,
+            epsilon_end=0.01,
+            q_init=1000.0,
+            itd_bin_edges_us=(40.0, 120.0),                   # 5 bins (5 in E1), 80 µs apart
+            ild_bin_edges_db=(1.0,),                          # 3 bins (3 in E1), 2 dB apart
             previous_itd_bin_edges_us=(40.0, 260.0),          # 5 bins (5 in E1)
         )),
         sound_environment=SOUND_ENVIRONMENT,

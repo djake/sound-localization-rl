@@ -112,15 +112,17 @@ def test_e1_settings_differ_only_in_alpha_and_epsilon():
 
 
 def test_e6_differs_from_e1_only_in_the_current_headings_edges():
-    """Both settings are E1's first with other edges, and have as many bins as each other (D63)."""
+    """Every setting is E1's first with other edges (D63)."""
     e1_experiment = E1[0]
     e1_settings = e1_experiment.agent.settings
     for e6_experiment in E6:
         e6_settings = e6_experiment.agent.settings
         assert replace(e6_settings, itd_bin_edges_us=e1_settings.itd_bin_edges_us, ild_bin_edges_db=e1_settings.ild_bin_edges_db) == e1_settings
-        assert (len(e6_settings.itd_bin_edges_us), len(e6_settings.ild_bin_edges_db)) == (4, 2)
         assert replace(e6_experiment, name=e1_experiment.name, agent=e1_experiment.agent) == e1_experiment
 
+    # (ITD edges, ILD edges): 9 and 5 bins twice, then as many as E1.
+    n_edges = [(len(e.agent.settings.itd_bin_edges_us), len(e.agent.settings.ild_bin_edges_db)) for e in E6]
+    assert n_edges == [(4, 2), (4, 2), (2, 1)]
     # The first keeps E1's edges.
     assert set(e1_settings.itd_bin_edges_us) < set(E6[0].agent.settings.itd_bin_edges_us)
     assert set(e1_settings.ild_bin_edges_db) < set(E6[0].agent.settings.ild_bin_edges_db)
