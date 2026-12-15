@@ -112,7 +112,7 @@ def t6_rooms(*, training_rooms: tuple[str, ...], test_rooms: tuple[str, ...], ou
 
     surfaces_header = sorted(load_named_table(training_rooms[0]).meta["config"]["room"]["materials"])
     write_csv(out_dir / "T6_rooms.csv", ["room", "use", "size_m", "rt60_measured_s", "ild_left_90_db", *surfaces_header], rows)
-    write_tabular(out_dir / "T6_rooms.tex", "llrrp{6cm}",
+    write_tabular(out_dir / "T6_rooms.tex", "llrrp{5.4cm}",
                   ["Room", "Size (m)", "RT60 (s)", "\\shortstack{ILD at $90^\\circ$\\\\left (dB)}", "Surfaces"], tex_rows)
 
 

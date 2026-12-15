@@ -197,7 +197,7 @@
   year    = {1995}
 }
 
-% DQN. Its exploration rate falls linearly and then stays fixed, as ours does; cited for that schedule in the Sarsa caption (Algorithm 2) of the final report.
+% DQN. Its exploration rate falls linearly and then stays fixed, as ours does; cited for that schedule in the Sarsa caption (Algorithm 2) of the final report, and for the replay buffer and target network in its Deep Sarsa section.
 @article{mnih2015human,
   author  = {Mnih, Volodymyr and Kavukcuoglu, Koray and Silver, David and Rusu, Andrei A. and Veness, Joel and Bellemare, Marc G. and Graves, Alex and Riedmiller, Martin and Fidjeland, Andreas K. and Ostrovski, Georg and Petersen, Stig and Beattie, Charles and Sadik, Amir and Antonoglou, Ioannis and King, Helen and Kumaran, Dharshan and Wierstra, Daan and Legg, Shane and Hassabis, Demis},
   title   = {Human-Level Control through Deep Reinforcement Learning},
@@ -207,4 +207,13 @@
   pages   = {529--533},
   year    = {2015},
   doi     = {10.1038/nature14236}
+}
+
+% Adam, the optimizer that trains deep Sarsa's network. Cited in the final report (Deep Sarsa section).
+@inproceedings{kingma2015adam,
+  author    = {Kingma, Diederik P. and Ba, Jimmy},
+  title     = {{Adam}: A Method for Stochastic Optimization},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2015},
+  url       = {https://arxiv.org/abs/1412.6980}
 }

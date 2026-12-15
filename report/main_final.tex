@@ -90,9 +90,9 @@ We broke the work into five tasks, each building on the ones before it.
 \begin{enumerate}
   \item \textbf{Room tables.} Simulate the rooms with the KEMAR head and store the ITD and ILD readings for every heading and source direction (Section~\ref{sec:environment}).
   \item \textbf{Environment.} Episodes, actions, readings with internal noise, and reward, built on the tables.
-  \item \textbf{Agent.} Tabular Sarsa, with a state the agent builds from its own readings and actions (Section~\ref{sec:agent}).
-  \item \textbf{Harness.} Seeded training runs with periodic validation, the choice of each run's best checkpoint, and testing in each room.
-  \item \textbf{Experiment and analysis.} Four settings of the agent, 30 runs each (Section~\ref{sec:experimental-setup}), and the figures and tables built from their results.
+  \item \textbf{Agents.} Tabular Sarsa, and deep Sarsa, which replaces the table with a small neural network. Each builds its state from its own readings and actions (Section~\ref{sec:agent}).
+  \item \textbf{Harness.} Seeded training runs with periodic validation, the choice of each run's best checkpoint, and testing in rooms the agent never trained in.
+  \item \textbf{Experiments and analysis.} Four settings of tabular Sarsa and one of deep Sarsa, 30 runs each (Section~\ref{sec:experimental-setup}), and the figures and tables built from their results.
 \end{enumerate}
 
 \subsection{Environment}
@@ -102,13 +102,13 @@ The environment simulates a head in a room with one sound source. It keeps the r
 
 \subsubsection{Rooms}
 
-Our simulation environment consists of four rooms. The agent's observation of the environment is the ITD and ILD observed from its position. Its concept of state consists of those observations, and its own actions.
+Our simulation environment consists of eight rooms: four for training and four for testing. The agent's observation of the environment is the ITD and ILD observed from its position. Its concept of state consists of those observations, and its own actions.
 
-The environment state includes factors not observable to the agent, which contribute to the ITD and ILD observations the environment simulator returns to the agent at each step. These include certain room characteristics (which affect the amount of echo) and the position of the source sound, as well as some arbitrary noise meant to simulate instrumentation noise. We precompute tables keyed on agent orientation and sound source, which contain ITD and ILD for each of four rooms, whose characteristics vary as per below.
+The environment state includes factors not observable to the agent, which contribute to the ITD and ILD observations the environment simulator returns to the agent at each step. These include certain room characteristics (which affect the amount of echo) and the position of the source sound, as well as some arbitrary noise meant to simulate instrumentation noise. We precompute tables keyed on agent orientation and sound source, which contain ITD and ILD for each room, whose characteristics vary as per below.
 
 To build the table, we use pyroomacoustics \citep{scheibler2018pyroomacoustics} to create an audio transformation vector, the room impulse response, for each ``ear'', for each head orientation and each source location in the room. We convolve that with our source audio (white noise) to produce left and right ear signals, which are vectors of pressure sampled at 48 kHz for 100 ms. From those vectors, starting at the onset of noise to the ear, we feed 5 ms into a GCC-PHAT algorithm \citep{knapp1976generalized} to produce ITD, and 50 ms to calculate ILD directly. We do this with 200 different variations of white noise, with each result stored in the table to provide varying training and testing conditions.
 
-Every room is 6 $\times$ 5 $\times$ 3\,m, with the head at (2.6, 2.2, 1.2)\,m, slightly off center so that echoes from opposite walls do not arrive symmetrically, and the source 1.75\,m from the head at ear height. The rooms differ only in their surface materials, which set how much of the sound each reflection absorbs, and so how long echoes last. We describe each room by its reverberation time, RT60: the time the sound in the room takes to fall by 60\,dB after the source stops. We measure it from each room's simulated responses, as the mean over the octave bands from 500\,Hz to 4\,kHz. The four rooms range from 0.19\,s (T1) to 0.72\,s (T4) (Table~\ref{tab:rooms}). The ears are those of the MIT KEMAR dummy head \citep{gardner1995kemar}: its measured left and right ear responses are applied to every arrival of the sound, direct and reflected, and turn with the head.
+We train in four rooms (T1--T4) and test in four others (HO1--HO4) that the agent never trains in, so that the test shows whether it has learned to find a sound or only learned the rooms. The training rooms are all 6 $\times$ 5 $\times$ 3\,m, with the head at (2.6, 2.2, 1.2)\,m, slightly off center so that echoes from opposite walls do not arrive symmetrically, and the source 1.75\,m from the head at ear height. They differ only in their surface materials. The test rooms have the same head, sound and source distance, with surface materials of their own, and one of them (HO3) is also smaller, 5.2 $\times$ 4.4 $\times$ 2.7\,m, with the head at (2.4, 2.1, 1.3)\,m. The materials set how much of the sound each reflection absorbs, and so how long echoes last. We describe each room by its reverberation time, RT60: the time the sound in the room takes to fall by 60\,dB after the source stops. We measure it from each room's simulated responses, as the mean over the octave bands from 500\,Hz to 4\,kHz. The training rooms range from 0.19\,s (T1) to 0.72\,s (T4), and the test rooms from 0.22\,s (HO1) to 0.71\,s (HO4) (Table~\ref{tab:rooms}). The ears are those of the MIT KEMAR dummy head \citep{gardner1995kemar}: its measured left and right ear responses are applied to every arrival of the sound, direct and reflected, and turn with the head.
 
 Algorithm~\ref{alg:gcc-phat} shows how each stored ITD reading is measured from the signals at the two ears. The ILD is Equation~\ref{eq:ild}, over the 50\,ms from the same onset.
 
@@ -128,12 +128,14 @@ Algorithm~\ref{alg:gcc-phat} shows how each stored ITD reading is measured from 
 \end{algorithm}
 
 
-Table~\ref{tab:rooms} lists the four rooms used for training and testing.
+Table~\ref{tab:rooms} lists the rooms.
 
 \begin{table}[htbp]
 \centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
 \input{tables/T6_rooms.tex}
-\caption{The four rooms. RT60 is the reverberation time measured in each simulated room. The ILD is the mean over every heading and every stored reading for a source $90^\circ$ to the left. Surfaces are the wall, floor and ceiling materials.}
+\caption{The rooms: T1--T4 for training and HO1--HO4 for testing. RT60 is the reverberation time measured in each simulated room. The ILD is the mean over every heading and every stored reading for a source $90^\circ$ to the left. Surfaces are the wall, floor and ceiling materials.}
 \label{tab:rooms}
 \end{table}
 
@@ -142,7 +144,7 @@ Figure~\ref{fig:ild-by-room} shows the ILD in each room against the source's dir
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/F2_ild_by_room.pdf}
-\caption{ILD against the source's direction relative to the nose, in each room and in an echo-free room, averaged over every heading and every stored reading. Positive directions are to the left. Rooms are listed by RT60.}
+\caption{ILD against the source's direction relative to the nose, in each training room (left) and test room (right) and in an echo-free room, averaged over every heading and every stored reading. Positive directions are to the left. Rooms are listed by RT60, in brackets.}
 \label{fig:ild-by-room}
 \end{figure}
 
@@ -158,23 +160,34 @@ A reading is a pair of numbers, an ITD and an ILD. For each reading, the environ
 
 \subsubsection{Reward}
 
-Every action, including declare, earns a reward of $-1$. Declaring also earns a reward that falls linearly from 1000 when facing the source to 0 when facing directly away, so the declare action's total reward is
+Every action, including declare, earns a reward of $-1$. Declaring while facing the source earns a further 1000, and declaring at any other heading earns nothing more, so the declare action's total reward is
 \begin{equation}
-  r_{\text{declare}} = 1000 \left(1 - \frac{\Delta\theta}{\pi}\right) - 1,
+  r_{\text{declare}} =
+  \begin{cases}
+    999 & \text{if the head faces the source,} \\
+    -1 & \text{otherwise.}
+  \end{cases}
   \label{eq:declare-reward}
 \end{equation}
-where $\Delta\theta \in [0, \pi]$ is the angle between the source and the declared heading, measured the short way round. Declaring one heading (9$^\circ$) off earns 50 less than declaring while facing the source. A timeout earns no declaration reward, so its return is $-50$. Rewards are not discounted ($\gamma = 1$).
+A timeout earns no declaration reward, so its return is $-50$. Rewards are not discounted ($\gamma = 1$).
 
-The declaration reward is large next to the cost of an action so that an extra reading can pay for itself. At 1000, one action costs as much as 0.18$^\circ$ of declaration error. At 100, the value in our proposal, one action cost as much as 1.8$^\circ$, and in our pilots an extra reading never improved the return.
+% TODO: check the Section 3.2 citation against the book.
+The reward pays only for what we want the agent to achieve, as \citet[Section~3.2]{sutton1998reinforcement} advise, and it draws the line where our main metric does: an agent either faces the source or it does not. A reward that fell gradually with the angle, as the one in our proposal did, would pay 95\% of the full amount for declaring one heading (9$^\circ$) off, and so give the agent little reason to tell the last two headings apart.
+
+The declaration reward is large next to the cost of an action so that an extra reading can pay for itself: one more action is worth its cost if it raises the chance of declaring correctly by a tenth of a percentage point.
 
 \subsection{Agent}
 \label{sec:agent}
 
-Our agent learns with tabular Sarsa \citep[Section~6.4]{sutton1998reinforcement}.
+Our main agent learns with tabular Sarsa \citep[Section~6.4]{sutton1998reinforcement}. Our second agent, deep Sarsa, follows the same learning rule with a neural network in place of the table. The first two subsections below describe the tabular agent, and the third what deep Sarsa changes.
+
+% Background: function approximation and semi-gradient Sarsa \citep[Section~10.1]{sutton1998reinforcement};
+% deep Q-networks, replay buffers and target networks \citep{mnih2015human}; why bootstrapping with
+% function approximation can be unstable \citep[Section~11.3]{sutton1998reinforcement}. (Deep Sarsa)
 
 \subsubsection{State}
 
-The agent never sees the room, its heading or the source. It builds its state from its own history of readings and actions. It sorts the ITD into five bins, with edges at $\pm 40$ and $\pm 260\,\mu$s, and the ILD into three, with edges at $\pm 1$\,dB. Table~\ref{tab:agent-state} lists the five parts of its state. Means ``at the current heading'' use every reading since the last turn, including the one taken on arriving, which does not count as a listen. The state has 1{,}080 combinations, of which 660 can occur.
+The agent never sees the room, its heading or the source. It builds its state from its own history of readings and actions. It sorts the mean ITD at the current heading into five bins, with edges at $\pm 40$ and $\pm 120\,\mu$s, and the mean ILD into three, with edges at $\pm 1$\,dB. One turn away from straight ahead changes the ITD by about 86\,$\mu$s and a second turn by about as much again, so without noise the center ITD bin holds only sources straight ahead or directly behind, the bins next to it only sources exactly one heading away from that, and the outer bins all the rest. For the previous heading, the ITD bins have wider edges, at $\pm 40$ and $\pm 260\,\mu$s. Table~\ref{tab:agent-state} lists the five parts of its state. Means ``at the current heading'' use every reading since the last turn, including the one taken on arriving, which does not count as a listen. The state has 1{,}080 combinations, of which 660 can occur.
 
 The ITD bin at the previous heading and the direction of the last turn let the agent compare the ITD before and after a turn, which is how a turn resolves front from back \citep{wallach1940headmovement}. After a turn toward the side the ITD points to, the ITD moves toward zero if the source is in front, and away from zero if the source is behind.
 
@@ -229,26 +242,42 @@ Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
 \end{algorithmic}
 \end{algorithm}
 
+\subsubsection{Deep Sarsa}
+\label{sec:deep-sarsa}
+
+A table needs bins, and bins throw away detail: the agent cannot tell a mean ITD of 45\,$\mu$s from one of 115\,$\mu$s. Deep Sarsa keeps the detail. It is episodic semi-gradient Sarsa \citep[Section~10.1]{sutton1998reinforcement}, with a small neural network $\hat{q}(s, a; \mathbf{w})$ in place of the table. Its state has the same five parts as the tabular agent's (Table~\ref{tab:agent-state}), given as numbers instead of bins, and the count of listens has no cap. The network has six inputs (the direction of the last turn takes two), two hidden layers of 64 ReLU units, and one output for each action. That is 4{,}868 weights, against the table's 4{,}320 entries.
+
+The agent learns toward Sarsa's target, the reward plus the value of the action it takes next:
+\begin{equation}
+  y = r + \gamma\, \hat{q}(s', a'; \mathbf{w}^{-}),
+  \label{eq:deep-sarsa-target}
+\end{equation}
+or $y = r$ when the episode ends. To steady the learning we use two parts of the deep Q-network \citep{mnih2015human}. Steps go into a replay buffer, which holds the last 100{,}000, and every fourth step the network learns from 64 of them drawn at random. And the target uses $\mathbf{w}^{-}$, a copy of the weights that is renewed only every 2{,}000 steps. The steps in the buffer were chosen by slightly older versions of the agent, so deep Sarsa is only approximately on-policy. Unlike deep Q-learning, it takes no maximum over the next actions' values.
+
+The weights are trained with the Adam optimizer \citep{kingma2015adam} on the Huber loss, with rewards divided by 1000. The learning rate falls linearly from 0.0005 to a tenth of that over the first 200{,}000 episodes, as the tabular agent's does, and the exploration rate falls as it does for the tabular agent with $\varepsilon_0 = 0.1$.
+
 \subsection{Experimental Setup}
 \label{sec:experimental-setup}
 
-Our experiment trains the agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. Every value is listed in \texttt{soundloc/experiments/e1.py}.
+Our main experiment trains the tabular agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. A second experiment trains deep Sarsa, at one setting, which we chose on validation episodes in a few trial runs. Every value is listed in \texttt{soundloc/experiments/e1.py} and \texttt{e11.py}.
 
 \subsubsection{Training and Evaluation}
 
-Each run trains for 400{,}000 episodes, each in one of the four rooms, drawn at random. Before training and every 5{,}000 episodes, we pause and play 1{,}120 validation episodes greedily, without learning: 280 in each room, with every starting direction equally often. The checkpoint with the highest mean validation return is the run's best checkpoint.
+Each run trains for 400{,}000 episodes, each in one of the four training rooms, drawn at random. Before training and every 5{,}000 episodes, we pause and play 1{,}120 validation episodes greedily, without learning: 280 in each training room, with every starting direction equally often. The checkpoint with the highest mean validation return is the run's best checkpoint.
 
-After training, the best checkpoint plays 20{,}000 test episodes greedily in each of the four rooms: 500 from each of the 40 starting directions of the source relative to the nose, with the starting heading drawn at random. Validation and test episodes are fixed and shared by every run, and every room is tested on the same starts. For each test episode we record the actions taken and the declared heading.
+After training, the best checkpoint plays 20{,}000 test episodes greedily in each of the four test rooms: 500 from each of the 40 starting directions of the source relative to the nose, with the starting heading drawn at random. Validation and test episodes are fixed and shared by every run, and every room is tested on the same starts. For each test episode we record the actions taken and the declared heading.
 
-Each setting has 30 independent runs. Run $i$ is seeded with $i$, so every run can be reproduced. The setting shown alone in some figures is the one with the highest median validation return at the runs' best checkpoints.
+The test rooms are used for nothing else: no training, checkpoint or setting depends on them.
+
+Each setting has 30 independent runs. Run $i$ is seeded with $i$, so every run can be reproduced, and run $i$ of every setting and of deep Sarsa faces the same training, validation and test episodes, so we can also compare them run by run. The setting shown alone in some figures, and compared with deep Sarsa, is the tabular one with the highest median validation return at the runs' best checkpoints.
 
 \subsubsection{Metrics}
 
 \emph{Completion} is the share of episodes in which the agent declares while facing the source exactly. A declaration one heading off and a timeout both count as failures. The source is always on one of the 40 headings, so facing it exactly is always possible. \emph{Actions relative to the oracle} is the agent's mean number of actions per episode divided by the oracle's on the same episodes, with a timeout counted as its 50 actions. We report both because neither is enough alone: the fewest actions come from declaring at once, and completion ignores wasted actions. The oracle knows where the source is, turns the short way toward it and declares: $d + 1$ actions from a start $d$ turns away, 11 on average over the test starts, for a mean return of 989.
 
-\emph{Return} is the sum of an episode's rewards. It is used to choose each run's best checkpoint and the setting shown alone, and is reported as a secondary metric. The \emph{timeout rate} is the share of episodes that end in a timeout. A run \emph{failed} if its test timeout rate is above 5\% in any room; failed runs are still included in every result.
+\emph{Return} is the sum of an episode's rewards. With our reward, the mean return is 1000 times completion minus the mean number of actions, so it adds little to the two metrics above. It is used to choose each run's best checkpoint and the setting shown alone, and is reported as a secondary metric. The \emph{timeout rate} is the share of episodes that end in a timeout. A run \emph{failed} if its test timeout rate is above 5\% in any room; failed runs are still included in every result.
 
-We report each test metric as the median across a setting's 30 runs, with the range from the smallest to the largest. Learning curves show the median and the interquartile range of the validation metrics.
+We report each test metric as the median across a setting's 30 runs, with the range from the smallest to the largest. Learning curves show the median and the interquartile range of the validation metrics. For the comparison with deep Sarsa, we also report how dependably each agent trains, as the share of runs whose validation completion is below 90\% at each validation pass, and how long a run takes.
 
 % for final report
 \section{Experimental Results / Technical Demonstration}
