@@ -181,8 +181,9 @@ The declaration reward is large next to the cost of an action so that an extra r
 Our main agent learns with tabular Sarsa \citep[Section~6.4]{sutton1998reinforcement}. Our second agent, deep Sarsa, follows the same learning rule with a neural network in place of the table. The first two subsections below describe the tabular agent, and the third what deep Sarsa changes.
 
 % Background: function approximation and semi-gradient Sarsa \citep[Section~10.1]{sutton1998reinforcement};
-% deep Q-networks, replay buffers and target networks \citep{mnih2015human}; why bootstrapping with
-% function approximation can be unstable \citep[Section~11.3]{sutton1998reinforcement}. (Deep Sarsa)
+% deep Q-networks, replay buffers and target networks \citep{mnih2015human}; why combining
+% function approximation, bootstrapping and off-policy training can be unstable, the ``deadly triad''
+% \citep[Section~11.3]{sutton1998reinforcement}. (Deep Sarsa)
 
 \subsubsection{State}
 
@@ -451,7 +452,7 @@ Both agents learn the whole task, including when to stop, and both carry it over
 
 Most of the remaining gap to the oracle is the cost of not knowing where the source is. Both agents take about 1.9 times the oracle's actions, and for the tabular agent about 8 of those roughly 21 actions are listens. This is reasonable under our reward, where an extra listen costs 1 point and a wrong declaration costs 1000. The internal noise is close in size to the change in ITD from one turn near straight ahead, so one reading cannot tell facing the source from facing one heading away.
 
-The two agents differ in what they trade. The network sees the readings without bins and counts every listen, which may be why it does better, above all in the echoier rooms, where the ILD changes less from one heading to the next. We changed these together with the learning method, though, so we cannot say how much each contributes. The table is weaker at its best but steadier, about eight times faster to train, and can be read entry by entry. Deep Sarsa's instability is a known risk of combining function approximation with bootstrapped targets and replayed steps. We did not test which of these causes it here.
+The two agents differ in what they trade. The network sees the readings without bins and counts every listen, which may be why it does better, above all in the echoier rooms, where the ILD changes less from one heading to the next. We changed these together with the learning method, though, so we cannot say how much each contributes. The table is weaker at its best but steadier, about eight times faster to train, and can be read entry by entry. Deep Sarsa's unsteady training may come from what \citet[Section~11.3]{sutton1998reinforcement} call the deadly triad: instability can arise when function approximation, bootstrapping and off-policy training are combined. Deep Sarsa has the first two, and replaying steps chosen by older versions of the agent makes it slightly off-policy. We did not test whether this is the cause.
 
 Two weaknesses remain in the tabular agent. Its state stops counting at three listens, which lets some runs listen until the episode ends, and at one of the four settings this spoiled a third of the runs. A median alone would have hidden that, so how many runs fail matters as much as how well the typical run does. The other is the source directly behind, where completion is lowest.
 
