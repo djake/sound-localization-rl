@@ -23,13 +23,13 @@ from soundloc.sound_environment import SoundEnvironmentSettings, SoundEnvironmen
 SOUND_ENVIRONMENT = SoundEnvironmentSpec(
     # One training room is drawn at random for each training episode.
     training_rooms=("t1__white50__kemar", "t2__white50__kemar", "t3__white50__kemar", "t4__white50__kemar"),
-    # Rooms the best checkpoint is tested in.
-    test_rooms=("t1__white50__kemar", "t2__white50__kemar", "t3__white50__kemar", "t4__white50__kemar"),
+    # Rooms the best checkpoint is tested in. The agent never trains or validates in them.
+    test_rooms=("ho1__white50__kemar", "ho2__white50__kemar", "ho3__white50__kemar", "ho4__white50__kemar"),
     settings=SoundEnvironmentSettings(
         sigma_us=80.0,                      # internal noise on each ITD reading (D60)
         ild_noise_ratio_db_per_us=0.025,    # σ_ILD = 0.025 · σ_ITD = 2.0 dB
         step_limit=50,                      # most actions per episode
-        declare_scale=1000.0,               # reward for declaring while facing the source
+        declare_scale=1000.0,               # reward for declaring while facing the source; any other heading earns 0
         step_cost=1.0,                      # cost of every action
     ),
     # Validation and test episodes come from this seed, shared by every run.
@@ -69,9 +69,14 @@ E1 = [
             alpha_end_factor=0.1,           # α ends at a tenth of its start
             epsilon_end=0.01,
             q_init=1000.0,                  # starting value of every Q entry
-            itd_center_edge_us=40.0,        # state bins (spec §4.4)
-            itd_far_edge_us=260.0,
-            ild_edge_db=1.0,
+            # State bins (spec §4.4). ITD's first edge is about half the ITD change from one turn
+            # (86 µs), and the bins between the edges are all 80 µs wide. The ILD edge is half of
+            # ILD's one-turn change (2.08 dB), rounded.
+            itd_bin_edges_us=(40.0, 120.0),                   # 5 bins
+            ild_bin_edges_db=(1.0,),                          # 3 bins
+            # For the mean ITD at the previous heading. The far edge separates sources off to the
+            # side from those nearly ahead or behind.
+            previous_itd_bin_edges_us=(40.0, 260.0),          # 5 bins
         )),
         sound_environment=SOUND_ENVIRONMENT,
         testbed=TESTBED,
@@ -86,9 +91,9 @@ E1 = [
             alpha_end_factor=0.1,
             epsilon_end=0.01,
             q_init=1000.0,
-            itd_center_edge_us=40.0,
-            itd_far_edge_us=260.0,
-            ild_edge_db=1.0,
+            itd_bin_edges_us=(40.0, 120.0),
+            ild_bin_edges_db=(1.0,),
+            previous_itd_bin_edges_us=(40.0, 260.0),
         )),
         sound_environment=SOUND_ENVIRONMENT,
         testbed=TESTBED,
@@ -103,9 +108,9 @@ E1 = [
             alpha_end_factor=0.1,
             epsilon_end=0.01,
             q_init=1000.0,
-            itd_center_edge_us=40.0,
-            itd_far_edge_us=260.0,
-            ild_edge_db=1.0,
+            itd_bin_edges_us=(40.0, 120.0),
+            ild_bin_edges_db=(1.0,),
+            previous_itd_bin_edges_us=(40.0, 260.0),
         )),
         sound_environment=SOUND_ENVIRONMENT,
         testbed=TESTBED,
@@ -120,9 +125,9 @@ E1 = [
             alpha_end_factor=0.1,
             epsilon_end=0.01,
             q_init=1000.0,
-            itd_center_edge_us=40.0,
-            itd_far_edge_us=260.0,
-            ild_edge_db=1.0,
+            itd_bin_edges_us=(40.0, 120.0),
+            ild_bin_edges_db=(1.0,),
+            previous_itd_bin_edges_us=(40.0, 260.0),
         )),
         sound_environment=SOUND_ENVIRONMENT,
         testbed=TESTBED,

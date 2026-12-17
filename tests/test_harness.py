@@ -110,7 +110,7 @@ def test_at28_replaying_logged_actions_reproduces_the_trajectory(test_file):
 
 
 def test_at28_returns_follow_from_the_summary(test_file):
-    declare_reward = np.where(test_file["declared"], 1000 * (1 - test_file["error_steps"] / 20), 0)
+    declare_reward = np.where(test_file["error_steps"] == 0, 1000, 0)
     expected = declare_reward - test_file["n_actions"]
     assert np.allclose(test_file["episode_return"], expected, atol=1e-3)
     assert np.all((test_file["error_steps"] == -1) == ~test_file["declared"])

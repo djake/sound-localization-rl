@@ -108,7 +108,7 @@ eval_seed = 20261116                 # validation and final-evaluation episodes
 
 [tables]
 train = ["t1__white50__kemar", "t2__white50__kemar", "t3__white50__kemar", "t4__white50__kemar"]
-eval = ["t1__white50__kemar", "t2__white50__kemar", "t3__white50__kemar", "t4__white50__kemar"]   # D57: training rooms only
+eval = ["ho1__white50__kemar", "ho2__white50__kemar", "ho3__white50__kemar", "ho4__white50__kemar"]   # D74: never trained in
 
 [env]
 sigma_us = 80.0                      # the experiments' fixed noise level (spec §4.4)

@@ -154,12 +154,13 @@ def test_at16_readings_come_from_the_table_and_the_drawn_room():
 
 # SoundEnvironmentSpec
 
-def test_spec_builds_on_the_training_rooms():
+def test_spec_builds_on_the_training_and_test_rooms():
     sound_environment = SOUND_ENVIRONMENT.build(seed=0)
     sound_environment.reset(Split.TRAIN, 0)
     assert sound_environment.hidden_state().room in sound_environment.training_room_names
-    sound_environment.reset(Split.TEST, 0, room="t4__white50__kemar")
+    sound_environment.reset(Split.TEST, 0, room="ho4__white50__kemar")
+    # A training room isn't a test room.
     with pytest.raises(ValueError):
-        sound_environment.reset(Split.TEST, 0, room=ECHO_FREE)
+        sound_environment.reset(Split.TEST, 0, room="t4__white50__kemar")
     with pytest.raises(ValueError):
         replace(SOUND_ENVIRONMENT, training_rooms=("t1__white50__kemar", "t1__white50__kemar"))

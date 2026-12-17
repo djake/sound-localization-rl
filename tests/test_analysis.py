@@ -1,29 +1,32 @@
 """AT32 (every figure and table builds) and AT33 (the numbers match the harness), on a small fake
-experiment: two of E1's settings (the same starting learning rate, both values of ε), 3 runs each,
-trained briefly in two rooms."""
+experiment: two of E1's settings (the same starting learning rate, both values of ε) and deep Sarsa,
+3 runs each, trained briefly in two rooms and tested in two others."""
 import csv
 import shutil
 from dataclasses import replace
 
 import pytest
 
+from soundloc.agents.deep_sarsa import DeepSarsaSpec
 from soundloc.agents.sarsa import SarsaSpec
 from soundloc.analysis.__main__ import build_all
 from soundloc.analysis.results import load_results
 from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT, TESTBED
+from soundloc.experiments.e11 import E11
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.experiments import do_experiments
 from soundloc.harness.stats import across_runs, choose_setting
 from soundloc.harness.train import run_dir
 
-ROOMS = ("t1__white50__kemar", "t4__white50__kemar")
+TRAINING_ROOMS = ("t1__white50__kemar", "t4__white50__kemar")
+TEST_ROOMS = ("ho1__white50__kemar", "ho4__white50__kemar")
 SMALL_TESTBED = replace(
     TESTBED, training_episodes=200, validate_every=100, validation_episodes=80,
     test_episodes_per_room=80, test_episodes_logged_step_by_step=40,
 )
 FIGURES = ("F2_ild_by_room", "F3_learning_curves", "F4_completion_by_direction", "F9_rooms",
-           "F11_learning_rate_and_exploration", "F12_example_episodes")
-TABLES = ("T1_settings", "T5_failed_runs", "T6_rooms")
+           "F11_learning_rate_and_exploration", "F12_example_episodes", "F15_deep_sarsa")
+TABLES = ("T1_settings", "T5_failed_runs", "T6_rooms", "T8_deep_sarsa")
 
 
 def small_experiments():
@@ -31,7 +34,7 @@ def small_experiments():
         Experiment(
             name=f"small_{experiment.name}",
             agent=SarsaSpec(replace(experiment.agent.settings, decay_episodes=200)),
-            sound_environment=replace(SOUND_ENVIRONMENT, training_rooms=ROOMS, test_rooms=ROOMS),
+            sound_environment=replace(SOUND_ENVIRONMENT, training_rooms=TRAINING_ROOMS, test_rooms=TEST_ROOMS),
             testbed=SMALL_TESTBED,
             n_runs=3,
         )
@@ -39,13 +42,18 @@ def small_experiments():
     ]
 
 
+def small_deep_sarsa():
+    settings = replace(E11[0].agent.settings, hidden_units=8, batch_size=16, buffer_size=500, learn_start=50, decay_episodes=200)
+    return replace(small_experiments()[0], name="small_deep_sarsa", agent=DeepSarsaSpec(settings))
+
+
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
     experiments = small_experiments()
     runs_dir = tmp_path_factory.mktemp("runs")
-    do_experiments(experiments, workers=4, runs_dir=runs_dir)
+    do_experiments([*experiments, small_deep_sarsa()], workers=4, runs_dir=runs_dir)
     out = tmp_path_factory.mktemp("out")
-    build_all(experiments, runs_dir=runs_dir, figures_dir=out / "figures", tables_dir=out / "tables")
+    build_all(experiments, small_deep_sarsa(), runs_dir=runs_dir, figures_dir=out / "figures", tables_dir=out / "tables")
     return experiments, runs_dir, out
 
 
@@ -68,7 +76,7 @@ def test_at32_every_figure_and_table_is_written_with_its_data(built):
 
 def test_at32_a_second_build_gives_identical_files(built, tmp_path):
     experiments, runs_dir, out = built
-    build_all(experiments, runs_dir=runs_dir, figures_dir=tmp_path / "figures", tables_dir=tmp_path / "tables")
+    build_all(experiments, small_deep_sarsa(), runs_dir=runs_dir, figures_dir=tmp_path / "figures", tables_dir=tmp_path / "tables")
     for first in sorted(out.rglob("*")):
         if first.is_file():
             assert first.read_bytes() == (tmp_path / first.relative_to(out)).read_bytes(), first.name
@@ -78,7 +86,7 @@ def test_at32_a_second_build_gives_identical_files(built, tmp_path):
 
 def test_at33_f3_and_f9_are_the_experiment_summaries(built):
     experiments, runs_dir, out = built
-    summaries = {experiment.name: load_results(experiment, runs_dir=runs_dir).summary for experiment in experiments}
+    summaries = {experiment.name: load_results(experiment, runs_dir=runs_dir).summary for experiment in [*experiments, small_deep_sarsa()]}
 
     for row in read_csv(out / "figures" / "F3_learning_curves.csv"):
         curves = summaries[row["experiment"]]["learning_curves"]
@@ -101,7 +109,11 @@ def test_at33_t1_and_f11_are_the_all_rooms_test_summaries(built):
     for row in t1:
         if row["experiment"] == "oracle":
             continue
-        run_values = [run["test_all_rooms"][row["metric"]] for run in results[row["experiment"]].run_summaries]
+        runs = [run["test_all_rooms"] for run in results[row["experiment"]].run_summaries]
+        if row["metric"] == "wrong_heading":
+            run_values = [1 - run["completion"] - run["timeout_rate"] for run in runs]
+        else:
+            run_values = [run[row["metric"]] for run in runs]
         expected = across_runs(run_values)
         for key in ("median", "min", "max"):
             assert float(row[key]) == pytest.approx(expected[key], abs=1e-9)
@@ -117,15 +129,36 @@ def test_at33_t1_and_f11_are_the_all_rooms_test_summaries(built):
         assert float(row["median"]) == pytest.approx(expected, abs=1e-9)
 
 
+def test_at33_t8_and_f15_follow_from_the_run_summaries(built):
+    experiments, runs_dir, out = built
+    tabular = load_results(choose_setting(experiments, runs_dir=runs_dir), runs_dir=runs_dir)
+    deep = load_results(small_deep_sarsa(), runs_dir=runs_dir)
+
+    for row in read_csv(out / "tables" / "T8_deep_sarsa_paired.csv"):
+        if row["metric"] == "completion":
+            pairs = [(a["test_all_rooms"]["completion"], b["test_all_rooms"]["completion"])
+                     for a, b in zip(tabular.run_summaries, deep.run_summaries)]
+            assert float(row["mean_difference"]) == pytest.approx(sum(b - a for a, b in pairs) / 3, abs=1e-12)
+            assert int(row["n_runs_higher"]) == sum(b > a for a, b in pairs)
+
+    by_name = {result.experiment.name: result for result in (tabular, deep)}
+    f15 = read_csv(out / "figures" / "F15_deep_sarsa.csv")
+    assert {row["experiment"] for row in f15} == set(by_name)
+    for row in f15:
+        completions = [run["validation"][row["training_episodes"]]["completion"] for run in by_name[row["experiment"]].run_summaries]
+        assert float(row["share_of_runs_below_90"]) == pytest.approx(sum(value < 0.9 for value in completions) / 3)
+        assert float(row["completion_median"]) == pytest.approx(sorted(completions)[1], abs=1e-12)
+
+
 def test_at33_all_rooms_test_metrics_weight_every_episode_equally(built):
     """Every test episode counts once, so with the same number of episodes in each room, completion
     over every room together is the mean of the rooms' completions."""
     experiments, runs_dir, _ = built
     result = load_results(experiments[0], runs_dir=runs_dir)
     for run_summary in result.run_summaries:
-        by_room = [run_summary["test"][room]["completion"] for room in ROOMS]
+        by_room = [run_summary["test"][room]["completion"] for room in TEST_ROOMS]
         assert run_summary["test_all_rooms"]["completion"] == pytest.approx(sum(by_room) / len(by_room), abs=1e-12)
-        assert run_summary["test_all_rooms"]["n_episodes"] == SMALL_TESTBED.test_episodes_per_room * len(ROOMS)
+        assert run_summary["test_all_rooms"]["n_episodes"] == SMALL_TESTBED.test_episodes_per_room * len(TEST_ROOMS)
 
 
 def test_the_analysis_needs_only_the_summaries_and_the_f12_file(built, tmp_path):
@@ -134,8 +167,8 @@ def test_the_analysis_needs_only_the_summaries_and_the_f12_file(built, tmp_path)
     copy = tmp_path / "runs"
     shutil.copytree(runs_dir, copy)
     shown = choose_setting(experiments, runs_dir=copy)
-    keep = run_dir(shown, 0, runs_dir=copy) / "eval" / f"test__{ROOMS[0]}.npz"
+    keep = run_dir(shown, 0, runs_dir=copy) / "eval" / f"test__{TEST_ROOMS[0]}.npz"
     for path in copy.rglob("*.npz"):
         if path != keep and not path.name.startswith("policy_"):
             path.unlink()
-    build_all(experiments, runs_dir=copy, figures_dir=tmp_path / "figures", tables_dir=tmp_path / "tables")
+    build_all(experiments, small_deep_sarsa(), runs_dir=copy, figures_dir=tmp_path / "figures", tables_dir=tmp_path / "tables")

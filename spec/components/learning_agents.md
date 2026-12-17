@@ -23,6 +23,7 @@ Anything marked **New** was first written down here and especially needs review.
 | `soundloc/agents/policy_io.py` | Saving and loading learned policies (R2) | Agents |
 | `soundloc/agents/tabular_agent.py` | `TabularAgent`, the base every tabular agent shares (Q table, state builder, schedules, ε-greedy choice, saving policies), and `TabularAgentSettings`, its hyperparameters | Agents |
 | `soundloc/agents/sarsa.py` | `SarsaAgent` and `SarsaSpec`. A later tabular agent adds a module like this and writes only its update | Agents |
+| `soundloc/agents/deep_sarsa.py` | `DeepSarsaAgent`, `DeepSarsaSpec` and `DeepSarsaSettings`: Sarsa with a neural network on continuous readings (§8) | Agents |
 
 Each kind of agent has a spec: a frozen dataclass of all its hyperparameters with `build(*, seed) -> Agent` (the `AgentSpec` protocol), as `SoundEnvironmentSpec` builds the environment. This replaces `make_agent` and `factory.py` (D61).
 
@@ -72,34 +73,34 @@ decay_episodes = 200000   # both fall linearly over this many training episodes
 alpha_end_factor = 0.1    # alpha ends at alpha_start × this
 epsilon_end = 0.01
 q_init = 1000.0
-itd_center_edge_us = 40.0   # bin edges (§4 below)
-itd_far_edge_us = 260.0
-ild_edge_db = 1.0
+itd_bin_edges_us = [40.0, 120.0]            # positive bin edges (§4 below)
+ild_bin_edges_db = [1.0]
+previous_itd_bin_edges_us = [40.0, 260.0]   # for the previous heading
 ```
 
-The agent's spec builds the agent with `build(seed=...)`. The bin edges (`itd_center_edge_us`, `itd_far_edge_us`, `ild_edge_db`) are agent hyperparameters in `TabularAgentSettings`, next to the learning settings, so every agent hyperparameter is listed in one place. The environment doesn't use them (D61).
+The agent's spec builds the agent with `build(seed=...)`. The bin edges (`itd_bin_edges_us`, `ild_bin_edges_db`, `previous_itd_bin_edges_us`) are agent hyperparameters in `TabularAgentSettings`, next to the learning settings, so every agent hyperparameter is listed in one place. The environment doesn't use them (D61).
 
 ## 4. State builders (`soundloc/agents/states.py`)
 
 A state builder turns the history of readings and actions into one integer index. The learners use it; the baselines do not. Only Option B + ILD is built (D51); spec §4.7 records the options that were considered.
 
 ```python
-state_builder = StateBuilder(itd_center_edge_us=40.0, itd_far_edge_us=260.0, ild_edge_db=1.0)
+state_builder = StateBuilder(itd_bin_edges_us=(40.0, 120.0), ild_bin_edges_db=(1.0,), previous_itd_bin_edges_us=(40.0, 260.0))
 state = state_builder.reset(reading)           # index for the first step
 state = state_builder.update(action, reading)  # index after a non-terminal action
 state_builder.n_states                         # size of the table
 state_builder.describe(state)                  # readable text, for logs and Q-table inspection
 ```
 
-**Bins.**
+**Bins.** Each experiment lists the positive edges, and each edge also applies on the negative side, so k edges make 2k + 1 bins (D72). Bins are numbered from the right, and a value exactly on an edge falls in the bin nearer the center. The previous heading's ITD has its own list: with E1's, ±40 and ±260 µs, its five bins are numbered the same way. With E1's edges, at the current heading:
 
 | ITD bin | 0 far right | 1 right | 2 center | 3 left | 4 far left |
 |---|---|---|---|---|---|
-| Range (µs) | o < −260 | −260 ≤ o < −40 | −40 ≤ o ≤ 40 | 40 < o ≤ 260 | o > 260 |
+| Range (µs) | o < −120 | −120 ≤ o < −40 | −40 ≤ o ≤ 40 | 40 < o ≤ 120 | o > 120 |
 
 | ILD bin | 0 right | 1 center | 2 left |
 |---|---|---|---|
-| Range (dB), e = `ild_edge_db` | o < −e | −e ≤ o ≤ e | o > e |
+| Range (dB) | o < −1 | −1 ≤ o ≤ 1 | o > 1 |
 
 **Option B + ILD.** Kept since the last turn: the sum and count of ITD readings, the sum of ILD readings, and the listen count. Rules (§4.7):
 
@@ -117,7 +118,9 @@ tail = 0                                    if no turn yet
 index = itd + 5 · listens + tail + 360 · ild      0 … 1079
 ```
 
-1,080 entries, 660 reachable. Index 362 is "first reading centered on both cues, nothing else known", where the front/back check can be read off a Q table.
+With other edges the order is the same and the multipliers follow the number of bins.
+
+With E1's edges: 1,080 entries, 660 reachable. Index 362 is "first reading centered on both cues, nothing else known", where the front/back check can be read off a Q table.
 
 ## 5. Schedules and the learner boundary
 
@@ -159,6 +162,15 @@ The definitions are in spec §4.9; four rules are kept (D52). The details below 
 - **Both cues:** each cue gives a side, +1 left, −1 right, or 0 centered. The side is the ILD side unless ILD is centered, in which case it is the ITD side. A non-zero side turns toward it. Side 0 declares if the agent has already turned. Otherwise it turns toward the sign of ILD, then ITD if ILD is exactly 0, then left.
 - **Random:** uniform over the four actions, from the agent's generator.
 
+## 8. Deep Sarsa (`soundloc/agents/deep_sarsa.py`)
+
+Episodic semi-gradient Sarsa (Sutton & Barto §10.1) with a neural network (D75). The network gets the tabular state's five parts as numbers, so there are no bins and no cap on listens. It implements §2's interface, and AT24 and AT25 apply to it.
+
+- **Inputs:** mean ITD / 300 µs, mean ILD / 10 dB, listens / 5, the previous heading's mean ITD / 300 µs, and two 0/1 inputs for the last turn.
+- **Network:** two hidden ReLU layers and 4 outputs, trained with Adam on the Huber loss, from a replay buffer and with a target network. It is written in numpy.
+- **Target:** r + γ · Q(s', a'), with nothing after a terminal step. a' is the action actually taken next, stored in the replay buffer, and the target network scores it. Older steps were chosen by earlier versions of the agent, so it is only approximately on-policy.
+- **Saved policy:** the network's weights and the settings. It acts as the saved agent did, but can't resume training.
+
 ## Acceptance tests
 
 ### AT22. State builders match the definitions
@@ -168,6 +180,10 @@ The definitions are in spec §4.9; four rules are kept (D52). The details below 
   2. Exhaustive enumeration of every reachable state finds exactly 660. No index falls outside 0 … 1079.
   3. Readings exactly on a bin edge fall in the center bin.
   4. `describe` returns distinct text for every reachable index.
+
+### AT34. The bins follow the edges each experiment lists
+- **Covers:** `soundloc/agents/states.py`
+- **Pass:** each edge adds one bin on each side; with 9 ITD and 5 ILD bins, all 1,980 states that can occur have their own index, and each index gives back its state; the previous heading's bin uses its own edges.
 
 ### AT23. Baselines behave as specified
 - **Covers:** `soundloc/agents/baselines.py`
@@ -198,4 +214,4 @@ The definitions are in spec §4.9; four rules are kept (D52). The details below 
 
 - The training loop, evaluation schedule, logging, and checkpoint choice ([harness.md](harness.md)).
 - State options other than B + ILD (D51).
-- Function approximation and algorithms other than tabular SARSA (D57).
+- Algorithms other than tabular and deep SARSA (D57, D75).

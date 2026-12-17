@@ -21,16 +21,15 @@ sound_environment = SoundEnvironment(training_rooms, settings, seed, eval_seed, 
 ```
 
 - `training_rooms` maps each training room's name to its front end, in the order of `tables.train` in the run config. The order fixes the room numbers. (A mapping rather than a list, so `hidden_state()` can report the room's name.)
-- `test_rooms` maps a room name to a front end, for the `"test"` split. It is always given (no defaults, D61); E1 uses the training rooms.
-- `settings` is a `SoundEnvironmentSettings`, made from the `[env]` section of the run config ([interfaces.md](interfaces.md) §2). The values are set in spec.md §4.4 and §4.6. `ild_edge_db` and `train_start_rule` belong to the run config but not to these settings: the environment doesn't use them.
+- `test_rooms` maps a room name to a front end, for the `"test"` split. It is always given (no defaults, D61); every experiment tests in HO1–HO4 (D74).
+- `settings` is a `SoundEnvironmentSettings`, made from the `[env]` section of the run config ([interfaces.md](interfaces.md) §2). The values are set in spec.md §4.4 and §4.6. The bin edges and `train_start_rule` belong to the run config but not to these settings: the environment doesn't use them.
 
 | Setting | Meaning | Checked at construction |
 |---|---|---|
 | `sigma_us` | ITD noise σ_ITD (§4.4) | ≥ 0 |
 | `ild_noise_ratio_db_per_us` | ρ, so σ_ILD = ρ · σ_ITD (§4.4) | ≥ 0 |
-| `ild_edge_db` | Moved to the agent's settings with the ITD edges ([learning_agents.md](learning_agents.md) §3); not used by the environment | > 0 |
 | `step_limit` | Most actions in one episode (§4.6) | ≥ 1 |
-| `declare_scale` | The reward for a perfect declaration (§4.6) | > 0 |
+| `declare_scale` | The reward for declaring while facing the source (§4.6). Any other heading earns 0 (D73). | > 0 |
 | `step_cost` | The cost of each action (§4.6) | ≥ 0 |
 | `train_start_rule` | How training episodes start. Only `"uniform"` is defined (§4.5). | |
 
@@ -52,7 +51,7 @@ sound_environment = SoundEnvironment(training_rooms, settings, seed, eval_seed, 
 
 1. The action must be a Python `int` or a numpy integer with value 0, 1, 2, or 3. Anything else, including `True` and `1.0`, raises `ValueError`. A call after the episode has ended, or before the first `reset`, raises `RuntimeError`.
 2. Add 1 to t.
-3. **Declare (3).** The reward is `declare_scale · (1 − Δθ/π) − step_cost`, where Δθ is `error_rad(source_idx, heading_idx)`. The episode ends. Return `(None, reward, True)`. This applies on the last allowed action too: a declare as action `step_limit` earns its declaration reward.
+3. **Declare (3).** The reward is `declare_scale − step_cost` if the heading is the source's direction, and `−step_cost` otherwise (D73). The episode ends. Return `(None, reward, True)`. This applies on the last allowed action too: a declare as action `step_limit` earns its declaration reward.
 4. **Any other action.** Update the heading with `apply_action`. The reward is `−step_cost`.
    - If t equals `step_limit`, the episode ends with no declaration reward. Return `(None, reward, True)`.
    - Otherwise take a reading at the new heading and return `(obs, reward, False)`.
@@ -91,9 +90,9 @@ AT3 in spec.md §6 applies to this component. These add the build-level checks. 
 - **Setup:** σ = 0, default settings, starts set with `_reset_to`.
 - **Pass:**
   1. From each of the 1,600 start cells, turning the short way and then declaring returns exactly `declare_scale − (d + 1)`, where d is `error_steps` at the start. The mean over all cells is 989.
-  2. Declaring at once from each start cell returns `declare_scale · (1 − d/20) − 1`. The mean over all cells is 499.
+  2. Declaring at once from each start cell returns `declare_scale − 1` if d is 0 and −1 otherwise. The mean over all cells is 24.
   3. Fifty listens in a row end the episode on the fiftieth with a total return of −50, `done` true, and no reading.
-  4. Declaring one step away from the source returns 949.
+  4. Declaring one step away from the source returns −1.
   5. Forty-nine listens followed by a declare at the source return 1000 − 50 = 950: the declare on the last allowed action earns its reward.
 
 ### AT16. Readings follow actions

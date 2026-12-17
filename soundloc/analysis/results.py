@@ -10,6 +10,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
+
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.train import run_dir
 
@@ -34,8 +36,18 @@ def load_results(experiment: Experiment, *, runs_dir: Path) -> ExperimentResults
     )
 
 
+def values_by_run(result: ExperimentResults, metric: str) -> np.ndarray:
+    """One value per run, over every test room together. Besides the harness's own metrics,
+    "wrong_heading" is the share of episodes declared while not facing the source."""
+    runs = [run["test_all_rooms"] for run in result.run_summaries]
+    if metric == "wrong_heading":
+        # Every episode is completed, declared at the wrong heading, or timed out.
+        return np.array([1 - run["completion"] - run["timeout_rate"] for run in runs])
+    return np.array([run[metric] for run in runs])
+
+
 def room_label(table_id: str) -> str:
-    """The short name the report uses: "t1__white50__kemar" is T1."""
+    """The short name the report uses: "ho1__white50__kemar" is HO1."""
     return table_id.split("__")[0].upper()
 
 

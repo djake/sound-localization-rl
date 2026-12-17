@@ -90,9 +90,9 @@ We broke the work into five tasks, each building on the ones before it.
 \begin{enumerate}
   \item \textbf{Room tables.} Simulate the rooms with the KEMAR head and store the ITD and ILD readings for every heading and source direction (Section~\ref{sec:environment}).
   \item \textbf{Environment.} Episodes, actions, readings with internal noise, and reward, built on the tables.
-  \item \textbf{Agent.} Tabular Sarsa, with a state the agent builds from its own readings and actions (Section~\ref{sec:agent}).
-  \item \textbf{Harness.} Seeded training runs with periodic validation, the choice of each run's best checkpoint, and testing in each room.
-  \item \textbf{Experiment and analysis.} Four settings of the agent, 30 runs each (Section~\ref{sec:experimental-setup}), and the figures and tables built from their results.
+  \item \textbf{Agents.} Tabular Sarsa, and deep Sarsa, which replaces the table with a small neural network. Each builds its state from its own readings and actions (Section~\ref{sec:agent}).
+  \item \textbf{Harness.} Seeded training runs with periodic validation, the choice of each run's best checkpoint, and testing in rooms the agent never trained in.
+  \item \textbf{Experiments and analysis.} Four settings of tabular Sarsa and one of deep Sarsa, 30 runs each (Section~\ref{sec:experimental-setup}), and the figures and tables built from their results.
 \end{enumerate}
 
 \subsection{Environment}
@@ -102,13 +102,13 @@ The environment simulates a head in a room with one sound source. It keeps the r
 
 \subsubsection{Rooms}
 
-Our simulation environment consists of four rooms. The agent's observation of the environment is the ITD and ILD observed from its position. Its concept of state consists of those observations, and its own actions.
+Our simulation environment consists of eight rooms: four for training and four for testing. The agent's observation of the environment is the ITD and ILD observed from its position. Its concept of state consists of those observations, and its own actions.
 
-The environment state includes factors not observable to the agent, which contribute to the ITD and ILD observations the environment simulator returns to the agent at each step. These include certain room characteristics (which affect the amount of echo) and the position of the source sound, as well as some arbitrary noise meant to simulate instrumentation noise. We precompute tables keyed on agent orientation and sound source, which contain ITD and ILD for each of four rooms, whose characteristics vary as per below.
+The environment state includes factors not observable to the agent, which contribute to the ITD and ILD observations the environment simulator returns to the agent at each step. These include certain room characteristics (which affect the amount of echo) and the position of the source sound, as well as some arbitrary noise meant to simulate instrumentation noise. We precompute tables keyed on agent orientation and sound source, which contain ITD and ILD for each room, whose characteristics vary as per below.
 
 To build the table, we use pyroomacoustics \citep{scheibler2018pyroomacoustics} to create an audio transformation vector, the room impulse response, for each ``ear'', for each head orientation and each source location in the room. We convolve that with our source audio (white noise) to produce left and right ear signals, which are vectors of pressure sampled at 48 kHz for 100 ms. From those vectors, starting at the onset of noise to the ear, we feed 5 ms into a GCC-PHAT algorithm \citep{knapp1976generalized} to produce ITD, and 50 ms to calculate ILD directly. We do this with 200 different variations of white noise, with each result stored in the table to provide varying training and testing conditions.
 
-Every room is 6 $\times$ 5 $\times$ 3\,m, with the head at (2.6, 2.2, 1.2)\,m, slightly off center so that echoes from opposite walls do not arrive symmetrically, and the source 1.75\,m from the head at ear height. The rooms differ only in their surface materials, which set how much of the sound each reflection absorbs, and so how long echoes last. We describe each room by its reverberation time, RT60: the time the sound in the room takes to fall by 60\,dB after the source stops. We measure it from each room's simulated responses, as the mean over the octave bands from 500\,Hz to 4\,kHz. The four rooms range from 0.19\,s (T1) to 0.72\,s (T4) (Table~\ref{tab:rooms}). The ears are those of the MIT KEMAR dummy head \citep{gardner1995kemar}: its measured left and right ear responses are applied to every arrival of the sound, direct and reflected, and turn with the head.
+We train in four rooms (T1--T4) and test in four others (HO1--HO4) that the agent never trains in, so that the test shows whether it has learned to find a sound or only learned the rooms. The training rooms are all 6 $\times$ 5 $\times$ 3\,m, with the head at (2.6, 2.2, 1.2)\,m, slightly off center so that echoes from opposite walls do not arrive symmetrically, and the source 1.75\,m from the head at ear height. They differ only in their surface materials. The test rooms have the same head, sound and source distance, with surface materials of their own, and one of them (HO3) is also smaller, 5.2 $\times$ 4.4 $\times$ 2.7\,m, with the head at (2.4, 2.1, 1.3)\,m. The materials set how much of the sound each reflection absorbs, and so how long echoes last. We describe each room by its reverberation time, RT60: the time the sound in the room takes to fall by 60\,dB after the source stops. We measure it from each room's simulated responses, as the mean over the octave bands from 500\,Hz to 4\,kHz. The training rooms range from 0.19\,s (T1) to 0.72\,s (T4), and the test rooms from 0.22\,s (HO1) to 0.71\,s (HO4) (Table~\ref{tab:rooms}). The ears are those of the MIT KEMAR dummy head \citep{gardner1995kemar}: its measured left and right ear responses are applied to every arrival of the sound, direct and reflected, and turn with the head.
 
 Algorithm~\ref{alg:gcc-phat} shows how each stored ITD reading is measured from the signals at the two ears. The ILD is Equation~\ref{eq:ild}, over the 50\,ms from the same onset.
 
@@ -128,12 +128,14 @@ Algorithm~\ref{alg:gcc-phat} shows how each stored ITD reading is measured from 
 \end{algorithm}
 
 
-Table~\ref{tab:rooms} lists the four rooms used for training and testing.
+Table~\ref{tab:rooms} lists the rooms.
 
 \begin{table}[htbp]
 \centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
 \input{tables/T6_rooms.tex}
-\caption{The four rooms. RT60 is the reverberation time measured in each simulated room. The ILD is the mean over every heading and every stored reading for a source $90^\circ$ to the left. Surfaces are the wall, floor and ceiling materials.}
+\caption{The rooms: T1--T4 for training and HO1--HO4 for testing. RT60 is the reverberation time measured in each simulated room. The ILD is the mean over every heading and every stored reading for a source $90^\circ$ to the left. Surfaces are the wall, floor and ceiling materials.}
 \label{tab:rooms}
 \end{table}
 
@@ -142,7 +144,7 @@ Figure~\ref{fig:ild-by-room} shows the ILD in each room against the source's dir
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/F2_ild_by_room.pdf}
-\caption{ILD against the source's direction relative to the nose, in each room and in an echo-free room, averaged over every heading and every stored reading. Positive directions are to the left. Rooms are listed by RT60.}
+\caption{ILD against the source's direction relative to the nose, in each training room (left) and test room (right) and in an echo-free room, averaged over every heading and every stored reading. Positive directions are to the left. Rooms are listed by RT60, in brackets.}
 \label{fig:ild-by-room}
 \end{figure}
 
@@ -158,23 +160,34 @@ A reading is a pair of numbers, an ITD and an ILD. For each reading, the environ
 
 \subsubsection{Reward}
 
-Every action, including declare, earns a reward of $-1$. Declaring also earns a reward that falls linearly from 1000 when facing the source to 0 when facing directly away, so the declare action's total reward is
+Every action, including declare, earns a reward of $-1$. Declaring while facing the source earns a further 1000, and declaring at any other heading earns nothing more, so the declare action's total reward is
 \begin{equation}
-  r_{\text{declare}} = 1000 \left(1 - \frac{\Delta\theta}{\pi}\right) - 1,
+  r_{\text{declare}} =
+  \begin{cases}
+    999 & \text{if the head faces the source,} \\
+    -1 & \text{otherwise.}
+  \end{cases}
   \label{eq:declare-reward}
 \end{equation}
-where $\Delta\theta \in [0, \pi]$ is the angle between the source and the declared heading, measured the short way round. Declaring one heading (9$^\circ$) off earns 50 less than declaring while facing the source. A timeout earns no declaration reward, so its return is $-50$. Rewards are not discounted ($\gamma = 1$).
+A timeout earns no declaration reward, so its return is $-50$. Rewards are not discounted ($\gamma = 1$).
 
-The declaration reward is large next to the cost of an action so that an extra reading can pay for itself. At 1000, one action costs as much as 0.18$^\circ$ of declaration error. At 100, the value in our proposal, one action cost as much as 1.8$^\circ$, and in our pilots an extra reading never improved the return.
+The reward pays only for what we want the agent to achieve, as \citet[Section~3.2]{sutton1998reinforcement} advise, and it draws the line where our main metric does: an agent either faces the source or it does not. A reward that fell gradually with the angle, as the one in our proposal did, would pay 95\% of the full amount for declaring one heading (9$^\circ$) off, and so give the agent little reason to tell the last two headings apart.
+
+The declaration reward is large next to the cost of an action so that an extra reading can pay for itself: one more action is worth its cost if it raises the chance of declaring correctly by a tenth of a percentage point.
 
 \subsection{Agent}
 \label{sec:agent}
 
-Our agent learns with tabular Sarsa \citep[Section~6.4]{sutton1998reinforcement}.
+Our main agent learns with tabular Sarsa \citep[Section~6.4]{sutton1998reinforcement}. Our second agent, deep Sarsa, follows the same learning rule with a neural network in place of the table. The first two subsections below describe the tabular agent, and the third what deep Sarsa changes.
+
+% Background: function approximation and semi-gradient Sarsa \citep[Section~10.1]{sutton1998reinforcement};
+% deep Q-networks, replay buffers and target networks \citep{mnih2015human}; why combining
+% function approximation, bootstrapping and off-policy training can be unstable, the ``deadly triad''
+% \citep[Section~11.3]{sutton1998reinforcement}. (Deep Sarsa)
 
 \subsubsection{State}
 
-The agent never sees the room, its heading or the source. It builds its state from its own history of readings and actions. It sorts the ITD into five bins, with edges at $\pm 40$ and $\pm 260\,\mu$s, and the ILD into three, with edges at $\pm 1$\,dB. Table~\ref{tab:agent-state} lists the five parts of its state. Means ``at the current heading'' use every reading since the last turn, including the one taken on arriving, which does not count as a listen. The state has 1{,}080 combinations, of which 660 can occur.
+The agent never sees the room, its heading or the source. It builds its state from its own history of readings and actions. It sorts the mean ITD at the current heading into five bins, with edges at $\pm 40$ and $\pm 120\,\mu$s, and the mean ILD into three, with edges at $\pm 1$\,dB. One turn away from straight ahead changes the ITD by about 86\,$\mu$s and a second turn by about as much again, so without noise the center ITD bin holds only sources straight ahead or directly behind, the bins next to it only sources exactly one heading away from that, and the outer bins all the rest. For the previous heading, the ITD bins have wider edges, at $\pm 40$ and $\pm 260\,\mu$s. Table~\ref{tab:agent-state} lists the five parts of its state. Means ``at the current heading'' use every reading since the last turn, including the one taken on arriving, which does not count as a listen. The state has 1{,}080 combinations, of which 660 can occur.
 
 The ITD bin at the previous heading and the direction of the last turn let the agent compare the ITD before and after a turn, which is how a turn resolves front from back \citep{wallach1940headmovement}. After a turn toward the side the ITD points to, the ITD moves toward zero if the source is in front, and away from zero if the source is behind.
 
@@ -229,26 +242,86 @@ Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
 \end{algorithmic}
 \end{algorithm}
 
+\subsubsection{Deep Sarsa}
+\label{sec:deep-sarsa}
+
+A table needs bins, and bins throw away detail: the agent cannot tell a mean ITD of 45\,$\mu$s from one of 115\,$\mu$s. Deep Sarsa keeps the detail. It is episodic semi-gradient one-step Sarsa \citep[Section~10.1]{sutton1998reinforcement}, with a small neural network $\hat{q}(s, a, \mathbf{w})$ in place of the table. Its state has the same five parts as the tabular agent's (Table~\ref{tab:agent-state}), given as numbers instead of bins, and the count of listens has no cap. The network has six inputs (the direction of the last turn takes two), two hidden layers of 64 ReLU units, and one output for each action. That is 4{,}868 weights, against the table's 4{,}320 entries.
+
+The agent learns toward Sarsa's target, the reward plus the value of the action it takes next:
+\begin{equation}
+  y = r + \gamma\, \hat{q}(s', a', \mathbf{w}^{-}),
+  \label{eq:deep-sarsa-target}
+\end{equation}
+or $y = r$ when the episode ends. To steady the learning we use two parts of the deep Q-network \citep{mnih2015human}. Steps go into a replay buffer, which holds the last 100{,}000, and every fourth step the network learns from 64 of them drawn at random. And the target uses $\mathbf{w}^{-}$, a copy of the weights that is renewed only every 2{,}000 steps. The steps in the buffer were chosen by slightly older versions of the agent, so deep Sarsa is only approximately on-policy. Unlike deep Q-learning, it takes no maximum over the next actions' values.
+
+The weights are trained with the Adam optimizer \citep{kingma2015adam} on the Huber loss, with rewards divided by 1000. The learning rate falls linearly from 0.0005 to a tenth of that over the first 200{,}000 episodes, as the tabular agent's does, and the exploration rate falls as it does for the tabular agent with $\varepsilon_0 = 0.1$.
+
+Algorithm~\ref{alg:deep-sarsa} shows deep Sarsa as we train it.
+
+\begin{algorithm}[h!]
+\caption{Deep Sarsa as we train it: episodic semi-gradient one-step Sarsa, adapted from \citet[Section~10.1]{sutton1998reinforcement}, with the replay buffer and target network of DQN \citep{mnih2015human}. The state $s = \phi(h)$ holds the same five parts as in Algorithm~\ref{alg:sarsa}, as numbers instead of bins. The learning rate and exploration rate fall as they do there.}
+\label{alg:deep-sarsa}
+\begin{algorithmic}[1]
+\Require starting learning rate $\alpha_0 = 0.0005$, starting exploration rate $\varepsilon_0 = 0.1$, decay length $D = 200{,}000$ episodes, discount $\gamma = 1$
+\State Initialize the weights $\mathbf{w}$ at random; $\mathbf{w}^{-} \gets \mathbf{w}$
+\State $\mathcal{B} \gets$ an empty replay buffer that keeps the last 100{,}000 steps
+\State $n \gets 0$ \Comment{steps taken}
+\For{each training episode $k = 0, 1, 2, \dots$}
+  \State $\alpha \gets \alpha_0 \left(1 - 0.9 \min(k / D,\, 1)\right)$ \Comment{$\alpha_0$ down to $\alpha_0/10$}
+  \State $\varepsilon \gets \varepsilon_0 + (0.01 - \varepsilon_0) \min(k / D,\, 1)$ \Comment{$\varepsilon_0$ down to 0.01}
+  \State Start an episode and receive the first reading $o$; $h \gets (o)$; $s \gets \phi(h)$
+  \State Choose $a$ from $s$, $\varepsilon$-greedily in $\hat{q}(s, \cdot, \mathbf{w})$
+  \Repeat
+    \State Take action $a$; receive reward $r$; $r \gets r / 1000$; $n \gets n + 1$
+    \If{the episode is over}
+      \State Add $(s, a, r)$ to $\mathcal{B}$, marked as the end of an episode
+    \Else
+      \State Receive the next reading $o'$; append $a$ and $o'$ to $h$; $s' \gets \phi(h)$
+      \State Choose $a'$ from $s'$, $\varepsilon$-greedily in $\hat{q}(s', \cdot, \mathbf{w})$
+      \State Add $(s, a, r, s', a')$ to $\mathcal{B}$
+      \State $s \gets s'$; $a \gets a'$
+    \EndIf
+    \If{$n \ge 1{,}000$ and $n$ is a multiple of 4}
+      \State Draw 64 steps $(s_j, a_j, r_j, s'_j, a'_j)$ from $\mathcal{B}$ at random
+      \State $y_j \gets r_j$ if step $j$ ended its episode, otherwise $r_j + \gamma\, \hat{q}(s'_j, a'_j, \mathbf{w}^{-})$
+      \State $L(\mathbf{w}) \gets$ the mean Huber loss between $\hat{q}(s_j, a_j, \mathbf{w})$ and $y_j$
+      \State Update $\mathbf{w}$ with one Adam step on $L(\mathbf{w})$, at learning rate $\alpha$
+    \EndIf
+    \If{$n$ is a multiple of 2{,}000}
+      \State $\mathbf{w}^{-} \gets \mathbf{w}$
+    \EndIf
+  \Until{the episode is over}
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
 \subsection{Experimental Setup}
 \label{sec:experimental-setup}
 
-Our experiment trains the agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. Every value is listed in \texttt{soundloc/experiments/e1.py}.
+Our main experiment trains the tabular agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. A second experiment trains deep Sarsa, at one setting, which we chose on validation episodes in a few trial runs. Every value is listed in \texttt{soundloc/experiments/e1.py} and \texttt{e11.py}. These commands, run from the repository, repeat both experiments and rebuild every figure and table in this report:
+\begin{verbatim}
+uv run python -m soundloc.experiments.e1 --workers 8
+uv run python -m soundloc.experiments.e11 --workers 8
+uv run python -m soundloc.analysis
+\end{verbatim}
 
 \subsubsection{Training and Evaluation}
 
-Each run trains for 400{,}000 episodes, each in one of the four rooms, drawn at random. Before training and every 5{,}000 episodes, we pause and play 1{,}120 validation episodes greedily, without learning: 280 in each room, with every starting direction equally often. The checkpoint with the highest mean validation return is the run's best checkpoint.
+Each run trains for 400{,}000 episodes, each in one of the four training rooms, drawn at random. Before training and every 5{,}000 episodes, we pause and play 1{,}120 validation episodes greedily, without learning: 280 in each training room, with every starting direction equally often. The checkpoint with the highest mean validation return is the run's best checkpoint.
 
-After training, the best checkpoint plays 20{,}000 test episodes greedily in each of the four rooms: 500 from each of the 40 starting directions of the source relative to the nose, with the starting heading drawn at random. Validation and test episodes are fixed and shared by every run, and every room is tested on the same starts. For each test episode we record the actions taken and the declared heading.
+After training, the best checkpoint plays 20{,}000 test episodes greedily in each of the four test rooms: 500 from each of the 40 starting directions of the source relative to the nose, with the starting heading drawn at random. Validation and test episodes are fixed and shared by every run, and every room is tested on the same starts. For each test episode we record the actions taken and the declared heading.
 
-Each setting has 30 independent runs. Run $i$ is seeded with $i$, so every run can be reproduced. The setting shown alone in some figures is the one with the highest median validation return at the runs' best checkpoints.
+The test rooms are used for nothing else: no training, checkpoint or setting depends on them.
+
+Each setting has 30 independent runs. Run $i$ is seeded with $i$, so every run can be reproduced, and run $i$ of every setting and of deep Sarsa faces the same training, validation and test episodes, so we can also compare them run by run. The setting shown alone in some figures, and compared with deep Sarsa, is the tabular one with the highest median validation return at the runs' best checkpoints.
 
 \subsubsection{Metrics}
 
 \emph{Completion} is the share of episodes in which the agent declares while facing the source exactly. A declaration one heading off and a timeout both count as failures. The source is always on one of the 40 headings, so facing it exactly is always possible. \emph{Actions relative to the oracle} is the agent's mean number of actions per episode divided by the oracle's on the same episodes, with a timeout counted as its 50 actions. We report both because neither is enough alone: the fewest actions come from declaring at once, and completion ignores wasted actions. The oracle knows where the source is, turns the short way toward it and declares: $d + 1$ actions from a start $d$ turns away, 11 on average over the test starts, for a mean return of 989.
 
-\emph{Return} is the sum of an episode's rewards. It is used to choose each run's best checkpoint and the setting shown alone, and is reported as a secondary metric. The \emph{timeout rate} is the share of episodes that end in a timeout. A run \emph{failed} if its test timeout rate is above 5\% in any room; failed runs are still included in every result.
+\emph{Return} is the sum of an episode's rewards. With our reward, the mean return is 1000 times completion minus the mean number of actions, so it adds little to the two metrics above. It is used to choose each run's best checkpoint and the setting shown alone, and is reported as a secondary metric. We split the failures into declarations at the \emph{wrong heading} and \emph{timeouts}, because they call for different fixes: the first agent declares too readily and the second not readily enough. \emph{Listens per episode} show how much evidence the agent gathers before it declares, which the total number of actions hides. A run \emph{failed} if its test timeout rate is above 5\% in any room; failed runs are still included in every result.
 
-We report each test metric as the median across a setting's 30 runs, with the range from the smallest to the largest. Learning curves show the median and the interquartile range of the validation metrics.
+We report each test metric as the median across a setting's 30 runs, with the range from the smallest to the largest. Learning curves show the median and the interquartile range of the validation metrics. For the comparison with deep Sarsa, we also report how dependably each agent trains, as the share of runs whose validation completion is below 90\% at each validation pass, and how long a run takes.
 
 % for final report
 \section{Experimental Results / Technical Demonstration}
@@ -266,7 +339,9 @@ Figure~\ref{fig:learning-curves} shows the learning curves for the four settings
 \label{fig:learning-curves}
 \end{figure}
 
-Before training, every validation episode times out: every Q-value starts equal, so the greedy policy repeats the same action and never declares. All four settings then learn. With $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, median validation completion reaches 74.5\% by 100{,}000 episodes and stays between 76\% and 78\% from 150{,}000 episodes on. The other settings learn more slowly. The two with $\alpha_0 = 0.1$ are still improving after the learning and exploration rates stop falling at 200{,}000 episodes, and level off only from about 300{,}000 episodes. Early in training, $\alpha_0 = 0.1$ with $\varepsilon_0 = 0.3$ declares quickly and in the wrong place: at 50{,}000 episodes it completes 6\% of validation episodes, with 1.2 times the oracle's actions. By the end of training, every setting takes between 1.4 and 1.6 times the oracle's actions.
+Before training, every validation episode times out: every Q-value starts equal, so the greedy policy repeats the same action and never declares. In the median run, all four settings then learn to find the source in about 94\% of validation episodes, with 1.9 to 2.0 times the oracle's actions, but at different speeds. With $\varepsilon_0 = 0.1$ and the larger starting learning rate, median completion reaches 86\% by 50{,}000 episodes; with the smaller one it is still 28\% there, but 93\% by 100{,}000. Both settings with $\varepsilon_0 = 0.3$ are slower.
+
+The medians hide one large difference. With $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.3$, many runs go for a long time without declaring at all: 10 of the 30 complete fewer than 10\% of validation episodes at 200{,}000 episodes, where the rates stop falling, and 6 still do at the end of training. This is why the band in Figure~\ref{fig:learning-curves} stays wide.
 
 \subsection{Test Performance}
 
@@ -274,8 +349,10 @@ Table~\ref{tab:settings} summarizes each setting on the test episodes.
 
 \begin{table}[htbp]
 \centering
+\small
+\setlength{\tabcolsep}{4pt}
 \input{tables/T1_settings.tex}
-\caption{Test results for each setting, over the 80,000 test episodes of all four rooms together (20,000 per room), each played greedily by the run's best checkpoint. Each entry is the median over 30 runs, with the range (minimum to maximum) below it. The oracle turns the short way to the source and then declares, on the same episodes.}
+\caption{Test results for each setting, over the 80,000 test episodes of the four test rooms together (20,000 per room), each played greedily by the run's best checkpoint. Wrong heading is the share of episodes that end in a declaration at any heading but the source's. Each entry is the median over 30 runs, with the range (minimum to maximum) below it. The oracle turns the short way to the source and then declares, on the same episodes.}
 \label{tab:settings}
 \end{table}
 
@@ -284,7 +361,7 @@ Figure~\ref{fig:learning-rate-and-exploration} shows the median test completion 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/F11_learning_rate_and_exploration.pdf}
-\caption{Median test completion (left) and actions relative to the oracle (right) over 30 runs, for each combination of starting learning rate $\alpha_0$ and starting exploration rate $\varepsilon_0$, over all four rooms together.}
+\caption{Median test completion (left) and actions relative to the oracle (right) over 30 runs, for each combination of starting learning rate $\alpha_0$ and starting exploration rate $\varepsilon_0$, over the four test rooms together.}
 \label{fig:learning-rate-and-exploration}
 \end{figure}
 
@@ -293,15 +370,15 @@ Table~\ref{tab:failed-runs} lists the runs that failed.
 \begin{table}[htbp]
 \centering
 \input{tables/T5_failed_runs.tex}
-\caption{Failed runs: every run whose test timeout rate is above 5\% in any room, with that room and its timeout rate. A failed run is still included in every other result.}
+\caption{Failed runs: every tabular run whose test timeout rate is above 5\% in any room, with its completion over all four test rooms, and the room in which it times out most. A failed run is still included in every other result.}
 \label{tab:failed-runs}
 \end{table}
 
-On the test episodes (Table~\ref{tab:settings}), median completion ranges from 73.6\% to 77.7\% across the four settings, and the agent takes 1.41 to 1.56 times the oracle's actions, including 3.6 to 4.6 listens per episode. Timeouts are rare, with a median below 0.1\% for every setting, and no run failed (Table~\ref{tab:failed-runs}). The setting with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$ completes the most episodes. The one with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.3$ takes the fewest actions, but completes fewer.
+In rooms it never trained in, the agent finds the source in 94.8\% to 95.4\% of test episodes at the median (Table~\ref{tab:settings}), with 1.83 to 1.96 times the oracle's actions. About 8 of its actions per episode are listens. Of the episodes it fails, about two thirds end in a declaration at the wrong heading and one third in a timeout.
 
-The differences between settings are small next to the differences between runs of one setting: within every setting, completion varies by at least 13 points from the worst run to the best. Neither rate has a consistent effect on its own (Figure~\ref{fig:learning-rate-and-exploration}): a smaller starting learning rate completes more at $\varepsilon_0 = 0.1$ (77.7\% against 73.6\%) but not at $\varepsilon_0 = 0.3$ (75.0\% against 76.0\%).
+Judged by the median run, the starting rates hardly matter (Figure~\ref{fig:learning-rate-and-exploration}): completion differs by about half a point between settings. They matter for how dependable training is. With $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.3$, 10 of the 30 runs failed (Table~\ref{tab:failed-runs}), and the worst completes only 21.8\% of episodes, even at its best checkpoint. Of the other 90 runs, one failed, and none completes fewer than 91.8\%.
 
-Since timeouts are rare, almost all of the gap to the oracle's completion is declarations at the wrong heading, and these are close to the source: the median mean angular error at declaration is 2.6--3.1$^\circ$, about a third of one 9$^\circ$ heading. The mean return is 965--968 against the oracle's 989, 98\% of the oracle's return, although the agent completes only about three quarters of episodes. The reward accounts for the difference: declaring one heading off loses only 50 of 1000 points, so policies that complete 74\% and 78\% of episodes earn almost the same return. Since each run's best checkpoint and the setting shown alone are chosen by return, they are chosen by a measure that barely separates them.
+The failed runs have one thing in common: in the episodes that time out, the agent spends most of its actions listening and never declares, often while facing the source or one heading away from it. Our state makes this possible. It counts at most three listens, so after the third, another listen changes the state only if it moves a mean into another bin. If it does not, a greedy agent that prefers to listen will listen again, until the episode ends.
 
 \subsection{Performance by Room}
 
@@ -310,11 +387,11 @@ Figure~\ref{fig:rooms} shows the test results in each room.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/F9_rooms.pdf}
-\caption{Test completion (left) and actions relative to the oracle (right) in each room, for each setting. Points are the median over 30 runs and bars the range. Rooms are in order of RT60. The dashed line is the oracle.}
+\caption{Test completion (left) and actions relative to the oracle (right) in each room, for each tabular setting and for deep Sarsa. Points are the median over 30 runs and bars the range. Rooms are in order of RT60. The dashed line is the oracle.}
 \label{fig:rooms}
 \end{figure}
 
-In every setting, completion falls as RT60 rises, by 5 to 6 points from T1 to T4: for $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, from 80.7\% in T1 to 75.3\% in T4. Actions relative to the oracle do not change with the room: within each setting they differ by less than 0.01 between rooms. The agent takes as many actions in the echoiest room as in the driest, but its declarations are less accurate where echoes last longer, which is also where the ILD is smallest (Table~\ref{tab:rooms} and Figure~\ref{fig:ild-by-room}). Its state does not identify the room.
+In every tabular setting, median completion falls as RT60 rises, by about 7 points from HO1 to HO4: for $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, from 98.4\% to 91.2\%. The agent also takes slightly more actions in the echoier rooms (1.86 times the oracle's in HO1 and 1.95 in HO4) and times out more often (0.8\% and 2.7\%). The same rooms have the smallest ILDs (Table~\ref{tab:rooms} and Figure~\ref{fig:ild-by-room}), so the cue changes less from one heading to the next. With four rooms, we cannot separate the effect of the echoes' length from that of the materials. The smaller room, HO3, falls in line with the others. Deep Sarsa loses less in the echoier rooms (Section~\ref{sec:deep-sarsa-results}).
 
 \subsection{Starting Direction}
 
@@ -323,11 +400,11 @@ Figure~\ref{fig:completion-by-direction} shows test completion by the source's s
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/F4_completion_by_direction.pdf}
-\caption{Test completion by the source's starting direction relative to the nose, for $\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$, over all four rooms together. The line is the median over 30 runs and the band the range. Shaded regions are starts within $18^\circ$ of straight ahead or directly behind.}
+\caption{Test completion by the source's starting direction relative to the nose, for $\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$, over the four test rooms together. The line is the median over 30 runs and the band the range. Shaded regions are starts within $18^\circ$ of straight ahead or directly behind.}
 \label{fig:completion-by-direction}
 \end{figure}
 
-Completion is similar from every starting direction, mostly between 75\% and 80\%. A source near directly behind costs the agent little: completion is 78\% for starts within 18$^\circ$ of straight ahead and 75\% for starts within 18$^\circ$ of directly behind (medians over runs). In both regions, the agent turns at least once before declaring in essentially every episode, even when it starts facing the source. Starting exactly facing the source gives one of the lowest completions (70.5\%), and starting one heading to either side the highest (83\%).
+Completion is about the same from most starting directions, between 94\% and 98\%, and lowest from directly behind (86.8\%). It is 96.6\% for starts within 18$^\circ$ of straight ahead and 91.4\% for starts within 18$^\circ$ of directly behind (medians over runs). Starts behind take the most turns, and so leave the fewest actions for listening before the limit of 50. In both regions, the agent turns at least once before declaring in essentially every episode, even when it starts facing the source.
 
 \subsection{Example Episodes}
 
@@ -336,17 +413,50 @@ Figure~\ref{fig:example-episodes} shows three test episodes that start with the 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/F12_example_episodes.pdf}
-\caption{Three test episodes in room T1 that start with the source within $18^\circ$ of directly behind, played by run 0 of $\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$. They are the lowest-numbered such episodes. Top: the angle between the nose and the source after each step, with a marker for the action taken. Bottom: the ITD reading the agent was given at each step.}
+\caption{Three test episodes in room HO1 that start with the source within $18^\circ$ of directly behind, played by run 0 of $\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$. They are the lowest-numbered such episodes. Top: the angle between the nose and the source after each step, with a marker for the action taken. Bottom: the ITD reading the agent was given at each step.}
 \label{fig:example-episodes}
 \end{figure}
 
-In all three, the agent turns the short way round to the source, listens a few times when it faces it, and declares facing the source exactly. In episodes 18 and 19, which start 162$^\circ$ and 171$^\circ$ to the left, it turns left almost from the first step and declares after 24 and 25 actions, where the oracle needs 19 and 20. Episode 20 starts with the source directly behind, where either way round is equally short. The agent listens three times, turns left once and back, then turns right the rest of the way, stopping twice to listen. Facing the source, it turns one heading away and back before declaring, after 41 actions against the oracle's 21. The ITD readings show the internal noise: consecutive readings often differ by more than the 86\,$\mu$s that one turn changes the ITD near straight ahead.
+In episode 18, the agent turns the short way round to the source, pauses to listen as it gets close, and declares facing it after 27 actions, where the oracle needs 19. The other two time out, which is not typical: in HO1, fewer than 1 episode in 100 does at the median. They show the two ways it happens. In episode 19 the agent never turns. One heading from directly behind, its mean ITD settles between 40 and 120\,$\mu$s, so after three listens its state stops changing and it listens until the episode ends. In episode 20 it reaches the source after 26 actions, then spends the rest of the episode turning one heading away and back, listening each time, without ever being sure enough to declare. The ITD readings show the internal noise behind this: consecutive readings at one heading often differ by more than the 86\,$\mu$s that one turn changes the ITD near straight ahead.
+
+\subsection{Deep Sarsa}
+\label{sec:deep-sarsa-results}
+
+Table~\ref{tab:deep-sarsa} compares deep Sarsa with the tabular setting shown alone above ($\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$).
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\input{tables/T8_deep_sarsa.tex}}
+\caption{Test results for tabular Sarsa ($\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$) and deep Sarsa, over the four test rooms together, each played by the run's best checkpoint. Each entry is the median over 30 runs, with the range below it. The last column is the time one run took, including validation and testing, with eight runs sharing one machine and no GPU.}
+\label{tab:deep-sarsa}
+\end{table}
+
+At its best checkpoint, deep Sarsa finds the source more often: 98.0\% of test episodes at the median, against 95.3\%. Compared run by run on the same episodes, it completes 2.2 points more on average (95\% confidence interval 1.4 to 3.0), and it is ahead in 28 of the 30 runs. It declares at the wrong heading and times out less than half as often at the median, with about the same number of actions and about one listen fewer per episode. The gain is largest in the echoiest room. From HO1 to HO4, its median completion falls by 2.4 points, from 99.0\% to 96.6\%, where the tabular agent's falls by 7.1 (Figure~\ref{fig:rooms}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/F15_deep_sarsa.pdf}
+\caption{Validation completion (left) and the share of runs below 90\% completion (right) against training episodes, for tabular Sarsa ($\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$) and deep Sarsa. Lines on the left are the median over 30 runs and bands the interquartile range. The dashed line is the oracle.}
+\label{fig:deep-sarsa}
+\end{figure}
+
+It is also much less dependable to train (Figure~\ref{fig:deep-sarsa}). Once the tabular agent has learned the task, it keeps it: from 200{,}000 episodes on, its completion is below 90\% at fewer than 1\% of validation passes. For deep Sarsa, the figure is 56\%. Its completion rises and falls between passes, and 20 of the 30 runs drop below 50\% at least once in that period. At the last pass, 7 runs are below 50\%, and the median run completes 90.0\%, less than the tabular agent's 94.3\%. The test results in Table~\ref{tab:deep-sarsa} therefore depend on keeping the best checkpoint. An agent that simply stopped at the end of training would often be a poor one.
+
+Deep Sarsa also costs more. A run took about 20 minutes at the median, against 2.5 for the table, or about eight times as long for the same number of episodes.
 
 \subsection{Discussion}
 
-Every setting learns to find the source in about three quarters of the test episodes, with about one and a half times the oracle's actions and almost no timeouts. The agent handles the front-back ambiguity by turning, so a source behind it costs little. What separates it from the oracle is the last step: most of the gap is declarations next to the source rather than at it, and they increase with reverberation.
+Both agents learn the whole task, including when to stop, and both carry it over to rooms they never trained in. The tabular agent finds the source in about 95\% of episodes and deep Sarsa in 98\%, against chance of 1 in 40 for a declaration at a random heading. Neither is told which reading means what: they learn to turn until the cues settle the front-back ambiguity, to listen more than once, and to declare only then.
 
-Several parts of the design may contribute, and we have not tested which. The agent's center ITD bin is $\pm 40\,\mu$s, half the standard deviation of the internal noise, so a mean of a few readings at a heading one step off can still read as centered. Its state counts at most three listens. And the reward charges a declaration one heading off only 50 points, so the return it maximizes barely separates exact declarations from near ones. The choice of starting rates matters less than the variation between runs, and the settings with the larger starting learning rate were still improving late in training.
+Most of the remaining gap to the oracle is the cost of not knowing where the source is. Both agents take about 1.9 times the oracle's actions, and for the tabular agent about 8 of those roughly 21 actions are listens. This is reasonable under our reward, where an extra listen costs 1 point and a wrong declaration costs 1000. The internal noise is close in size to the change in ITD from one turn near straight ahead, so one reading cannot tell facing the source from facing one heading away.
+
+The two agents differ in what they trade. The network sees the readings without bins and counts every listen, which may be why it does better, above all in the echoier rooms, where the ILD changes less from one heading to the next. We changed these together with the learning method, though, so we cannot say how much each contributes. The table is weaker at its best but steadier, about eight times faster to train, and can be read entry by entry. Deep Sarsa's unsteady training may come from what \citet[Section~11.3]{sutton1998reinforcement} call the deadly triad: instability can arise when function approximation, bootstrapping and off-policy training are combined. Deep Sarsa has the first two, and replaying steps chosen by older versions of the agent makes it slightly off-policy. We did not test whether this is the cause.
+
+Two weaknesses remain in the tabular agent. Its state stops counting at three listens, which lets some runs listen until the episode ends, and at one of the four settings this spoiled a third of the runs. A median alone would have hidden that, so how many runs fail matters as much as how well the typical run does. The other is the source directly behind, where completion is lowest.
+
+These results have limits. The source is always white noise, at a fixed distance and at ear height, always on one of the 40 headings, and the rooms are simulated. The four test rooms differ from each other in both echoes and materials, so they show that the agents carry over to new rooms but not which property of a room makes the task hard. We also chose deep Sarsa's settings in a few trials, not a grid like the tabular agent's, so other settings might train more steadily.
 
 % for proposal
 %\section{Experiments and Evaluation}

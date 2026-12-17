@@ -30,7 +30,7 @@ This is the one document that describes what we are building. It holds only what
 
 We are building a simulated head that can turn left and right, and training reinforcement learning agents to find a sound source with it. On each step the agent hears two numbers: the **interaural time difference (ITD)**, the difference in when the sound reaches each ear, and the **interaural level difference (ILD)**, the difference in how loud it is at each ear. A sound dead ahead and its mirror image dead behind give the same readings, so the agent has to turn its head to tell them apart. We want to know whether an RL agent learns to find the source on its own.
 
-We train one algorithm, tabular SARSA, and ask two things: does it find the source, and how do our variables (learning rate, exploration rate, and room) affect how well it does (§2, D57). AI agents write the code, including the learning algorithm, and the team reviews every piece (D43).
+We train one algorithm, SARSA, with a table and with a small neural network, and ask three things: does it find the source in rooms it never trained in, how do our variables (learning rate, exploration rate, and room) affect how well it does, and what does the network change (§2, D57, D74, D75). AI agents write the code, including the learning algorithm, and the team reviews every piece (D43).
 
 **How the system works, in one paragraph:** A room simulator (pyroomacoustics) produces what each ear of a measured dummy head (the MIT KEMAR) records for every combination of head direction and source direction. Two signal-processing steps turn each pair of recordings into readings: GCC-PHAT on the first 5 ms of sound gives the ITD, and the energy ratio over the first 50 ms gives the ILD. We do this once per room and store the results in a table; the spikes have already built all nine (D50). Training draws one of four rooms with different wall materials for each episode. Each step looks up a stored reading, adds a controlled amount of random noise to each number, and gives the pair to the agent. This keeps training fast enough to run many seeds on a laptop.
 
@@ -38,11 +38,12 @@ We train one algorithm, tabular SARSA, and ask two things: does it find the sour
 
 *Status: Draft*
 
-**Research question:** Can a tabular SARSA agent with a simulated head, hearing timing and level differences, learn to find a sound source, and how do our variables affect how well it does? (D57)
+**Research question:** Can a SARSA agent with a simulated head, hearing timing and level differences, learn to find a sound source, and how do our variables affect how well it does? (D57, D75)
 
 - **Does it find the source?** Completion rate and actions relative to the oracle on the test episodes (§4.8), against reference points that give the numbers meaning: random, declaring immediately, the hand-written rules, and the oracle (§4.6, §4.9).
 - **Learning rate and exploration rate.** Completion, actions relative to the oracle, and learning curves for each of the four settings of E1 (§3.1).
-- **Room.** Completion and actions relative to the oracle in each training room, T1–T4. Descriptive only: there is no formal test of whether echoier rooms are harder.
+- **Room.** Completion and actions relative to the oracle in each test room, HO1–HO4, none of which the agent trains in (D74). Descriptive only: there is no formal test of whether echoier rooms are harder.
+- **Table or network.** Deep Sarsa against E1's best setting: how well each does, how dependably it trains, and how long training takes (E11, D75).
 
 Noise is held fixed at σ_ITD = 80 µs (§4.4). It is not a variable.
 
@@ -57,10 +58,13 @@ Noise is held fixed at σ_ITD = 80 µs (§4.4). It is not a variable.
 | ID | Experiment | What varies | Answers |
 |---|---|---|---|
 | **E0** | Pipeline check | Nothing. Figures: the echo-free head table matches the KEMAR data, and each room's readings against the echo-free room. Not to be included in the report. | Trust in the setup |
-| **E1** | Main experiment | SARSA at 4 settings: starting learning rate {0.01, 0.1} × starting ε {0.1, 0.3} (§4.10). σ_ITD = 80 µs, trained on T1–T4, scored in each training room, with the baselines scored on the same episodes. | §2, all three parts |
+| **E1** | Main experiment | SARSA at 4 settings: starting learning rate {0.01, 0.1} × starting ε {0.1, 0.3} (§4.10). σ_ITD = 80 µs, trained on T1–T4, tested in HO1–HO4, with the baselines scored on the same episodes. | §2, the first three parts |
+| **E11** | Deep Sarsa | SARSA with a small neural network on continuous readings instead of a table ([learning_agents.md](components/learning_agents.md) §8), one setting, 30 runs. Environment, testbed and run seeds are E1's, so run i pairs with E1's run i (D75). | §2, the last part |
 | ~~E2~~ | ~~Noise sweep~~ | Dropped (D57). The ID is retired. | |
 | ~~E3~~ | ~~Room transfer~~ | Dropped (D57). The ID is retired. | |
 | ~~E4~~ | ~~Learning-rate and exploration grid~~ | Folded into E1 (D57). The ID is retired. | |
+
+E6–E10, E12 and E13, and decisions D63–D71, are the trials that led to D72–D75. They are in draft PRs #31–#33, not here.
 
 Training draws one of four rooms with different wall materials for each episode (§4.2). There is no separate reverb sweep: the rooms span measured RT60 0.19–0.72 s.
 
@@ -84,9 +88,9 @@ Training draws one of four rooms with different wall materials for each episode 
 | Live room simulation during training | About 1,000× slower per step. Training draws from four precomputed room tables instead (D28). |
 | Hardware | Dropped (D27). |
 | Sounds other than white noise | The core uses a 50 ms white-noise burst (D40). |
-| Algorithms other than tabular SARSA, Q-learning included | D57 (narrows D29). Can be revisited by a new decision: tabular variants need no design change; function-approximation methods need their own features, policy format, and grid. |
+| Algorithms other than tabular and deep SARSA, Q-learning included | D57 (narrows D29), D75. Can be revisited by a new decision: tabular variants need no design change. |
 | A noise sweep | D57. Noise is fixed at σ_ITD = 80 µs (§4.4, D60). |
-| Held-out rooms and a formal test of the room effect | D57. Rooms are training variety; results are reported per training room. The held-out tables stay committed but unused. |
+| A formal test of the room effect | D57. Results are reported per test room. |
 | A moving source | D48. |
 | Building new tables | D50. The nine tables from the spikes are used. |
 | Harder acoustic conditions (farther source, other sounds) | D47. The ~5-point room effect at the current settings stands. |
@@ -130,7 +134,7 @@ Every setting of the problem, with its default value.
 | Room model | pyroomacoustics shoebox, 3D, image-source method | D4, Spike | Walls use pyroomacoustics' named materials, whose absorption varies by frequency, or a single absorption value. |
 | Training rooms | T1–T4 (table below): one geometry, four wall-material sets, measured RT60 0.19–0.72 s | D28, Head+ILD pilot | |
 | Room per training episode | Drawn uniformly from T1–T4, from the environment's random stream | D28 | R5 still holds: the room is part of the episode's draws. |
-| Held-out rooms | HO1–HO4 (table below). **Not used** in the experiments (D57); their tables stay committed and are verified with the rest. | D28, D42, D57 | |
+| Test rooms (held out) | HO1–HO4 (table below). Every test result comes from them. They are never used for training, validation or any choice. | D28, D42, D74 | Same head, sound and source distance as the training rooms, with other materials; HO3 is also smaller. |
 | Echo-free room | The training geometry with no reflections | New | The reference for the table checks (AT4–AT6). Not scored in the experiments (D57). |
 | Measured RT60 | The mean of the 500 Hz–4 kHz octave-band T30 values, from the simulated responses. Each octave is also recorded. | Head+ILD pilot | Broadband RT60 is dominated by 125 Hz and runs much longer. Image-source rooms measure longer than the Sabine estimate, by 4–6× when absorption is uneven across surfaces. |
 | Head position | Off-center, (2.6, 2.2, 1.2) m in the training rooms | D10 | Off-center avoids symmetric reflections. In echoey rooms it also shifts ILD for a source dead ahead by up to 1.4 dB at 50 ms (ILD window). That is part of what makes those rooms harder. |
@@ -155,7 +159,7 @@ Every setting of the problem, with its default value.
 | HO4 | Held out | microperforated_glass_sheets | microperforated_glass_sheets | carpet_soft_10mm | carpet_soft_10mm | ceiling_metal_panel | 0.71 | 6.5 |
 | Echo-free | Reference | none | | | | | 0 | 11.9 |
 
-Two rooms can share an RT60 and still lose different amounts of ILD (T4 and HO4), so rooms are described by both. The held-out rooms are kept here for the record; the experiments use only T1–T4 (D57). HO4 uses materials not used in any other room; unlike T4, its echoes last longest at high frequencies (0.87 s at 4 kHz). Only about five suitable unused materials remain, so a further held-out room would need a single absorption value (OQ22/HO4 spike). HO3's nearest source position is 0.35 m from a wall, which meets the 0.3 m minimum clearance the builder enforces ([acoustic_table.md](components/acoustic_table.md)).
+Two rooms can share an RT60 and still lose different amounts of ILD (T4 and HO4), so rooms are described by both. The agents train only in T1–T4 and are tested only in HO1–HO4 (D74). HO4 uses materials not used in any other room; unlike T4, its echoes last longest at high frequencies (0.87 s at 4 kHz). Only about five suitable unused materials remain, so a further held-out room would need a single absorption value (OQ22/HO4 spike). HO3's nearest source position is 0.35 m from a wall, which meets the 0.3 m minimum clearance the builder enforces ([acoustic_table.md](components/acoustic_table.md)).
 
 ### 4.3 Source signal
 
@@ -193,15 +197,17 @@ o_t = (r_ITD + σ_ITD · z_t,  r_ILD + σ_ILD · z'_t)         (internal noise, 
 
 **Why add noise at all?** Simulated readings are nearly perfect, so without added noise the "listen" action is useless. We frame the Gaussian terms as neural/internal noise, a standard modeling device in hearing science (D6).
 
-**Discretization (tabular agents).** Five ITD bins and three ILD bins.
+**Discretization (tabular agent).** Five ITD bins and three ILD bins at the current heading. Each experiment lists its bin edges (D72).
 
 | ITD bin | Range (µs) | Meaning at σ = 0, with the head |
 |---|---|---|
-| far right | o < −260 | φ from −36° to −144° |
-| right | −260 ≤ o < −40 | |
+| far right | o < −120 | φ from −18° to −162°: two or more turns from the midline |
+| right | −120 ≤ o < −40 | φ = −9° or −171°: exactly one turn from the midline |
 | center | −40 ≤ o ≤ 40 | Only dead ahead and dead behind |
-| left | 40 < o ≤ 260 | |
-| far left | o > 260 | φ from 36° to 144° |
+| left | 40 < o ≤ 120 | φ = 9° or 171° |
+| far left | o > 120 | φ from 18° to 162° |
+
+The ITD changes by 86 µs over the first turn from the midline and by another 85 µs over the second, so the edges sit about halfway between, and the three inner bins are all 80 µs wide. The previous heading's ITD keeps the wider edges ±40 and ±260 µs: after a turn, it has to show only which side the source was on and roughly how far.
 
 | ILD bin | Range (dB) |
 |---|---|
@@ -231,23 +237,23 @@ The values are computed once from the training-room tables, recorded in the run 
 | Parameter | Default | Source | Notes |
 |---|---|---|---|
 | Step cost | −1 per action, including declare | P | |
-| Declaration reward | 1000 · (1 − Δθ/π), where Δθ ∈ [0, π] is the angle between the source and the declared heading, measured the short way round | D19, D33 | Declaring one turn (9°) off costs 50 points, the same as 50 actions. |
+| Declaration reward | All or nothing: 1000 for declaring while facing the source exactly, 0 at any other heading | D73 | The same condition as completion (§4.8). Until D73, one turn (9°) off earned 950. |
 | Step limit | 50 actions; then the episode ends with no declaration reward. A declare as the 50th action earns its declaration reward. | D37 | |
 | Timeout, for learners | Treated as the end of the episode, with no bootstrapping | D37 | The state does not include the step count. |
 | Discount γ | 1 | P | Episodes are finite, and the step cost already penalizes delay. |
 
 **Reference returns** (σ = 0):
 - **Oracle** (knows θ, turns the short way, declares): return = 1000 − (d + 1), where d is the number of turns. Averaged over random starts, the **oracle averages 989.**
-- **Declaring immediately** averages **499, which is 50% of the oracle.** Values near this mean nothing has been learned.
+- **Declaring immediately** averages **24**: 999 from the 1 start in 40 that already faces the source, and −1 from the rest.
 - **Running out the step limit** returns −50.
 
 **Reference action counts** (σ = 0), for the headline metric (§4.8):
 - **Oracle:** d + 1 actions from a start d turns away. Averaged over random starts, **11 actions.**
 - **Declaring immediately:** 1 action, but completes only the 1 start in 40 that already faces the source (2.5%).
 
-**The reward is a training signal, not a result** (D58). Its scale was chosen so that listening can pay off (below). Results are reported as completion and actions relative to the oracle, which don't depend on that choice.
+**The reward is a training signal, not a result** (D58). Its scale was chosen so that listening can pay off (below). Results are reported as completion and actions relative to the oracle, which don't depend on that choice. With the all-or-nothing reward, the mean return is 1000 × completion − the mean number of actions.
 
-**Why 1000 and not 100?** Under the proposal's 100, one action cost as much as 1.8° of error, so a listen could never pay for itself. On the head with ITD and ILD, one more reading gains about 6 points at σ = 40 µs and 14 points at σ = 80 µs under 1000, and loses at every noise level under 100 (Head+ILD pilot). Under 1000, listening can be worth it.
+**Why 1000 and not 100?** (Measured with the earlier reward, which fell linearly with the angle.) Under the proposal's 100, one action cost as much as 1.8° of error, so a listen could never pay for itself. On the head with ITD and ILD, one more reading gains about 6 points at σ = 40 µs and 14 points at σ = 80 µs under 1000, and loses at every noise level under 100 (Head+ILD pilot). Under 1000, listening can be worth it.
 
 ### 4.7 Agent state
 
@@ -257,17 +263,19 @@ The environment emits raw readings o_t. **Each agent builds its own state** from
 
 | Part | Values |
 |---|---|
-| ITD bin of the mean ITD at the current heading | 5 |
+| ITD bin of the mean ITD at the current heading (edges ±40, ±120 µs) | 5 |
 | Listens at the current heading, capped at 3 | 4 (0–3) |
-| ITD bin of the final mean at the previous heading, or none | 6 |
+| ITD bin of the final mean at the previous heading (edges ±40, ±260 µs), or none | 6 |
 | Last turn direction, or none | 3 |
-| ILD bin of the mean ILD at the current heading | 3 |
+| ILD bin of the mean ILD at the current heading (edges ±1 dB) | 3 |
 
 That is 1,080 table entries, of which 660 can occur (the previous bin is none exactly when the last turn is none). Definitions:
 - **"At the current heading"** means since the last turn. The reading heard on arriving counts toward both means, but it is not a listen.
 - The means keep using every reading after the listen count reaches its cap of 3.
 - **"Previous heading"** is the final ITD mean just before the last turn.
 - **First step:** the means are the initial reading, listens 0, previous none, last turn none.
+
+**Deep Sarsa's state** (D75) has the same five parts as numbers: no bins, and no cap on the listens ([learning_agents.md](components/learning_agents.md) §8).
 
 **Options considered, not built (D51).**
 
@@ -282,7 +290,7 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 | Parameter | Default | Source | Notes |
 |---|---|---|---|
 | Training rooms | T1–T4, one drawn per episode | D28 | |
-| Final evaluation ("test") | 20,000 episodes per room: 500 from each of the 40 starting directions (the source direction relative to the nose at the start), starting heading drawn at random. Greedy policy, fixed seeds. **Every room is scored on the same episodes**, so differences between rooms are paired. | D20, D37, D53 | R3. Rooms: T1–T4 (D57). With 30 seeds, the spread between seeds outweighs the episode count. |
+| Final evaluation ("test") | 20,000 episodes per room: 500 from each of the 40 starting directions (the source direction relative to the nose at the start), starting heading drawn at random. Greedy policy, fixed seeds. **Every room is scored on the same episodes**, so differences between rooms are paired. | D20, D37, D53, D74 | R3. Rooms: HO1–HO4 (D74). With 30 seeds, the spread between seeds outweighs the episode count. |
 | Validation during training | 1,120 episodes per pass on the training rooms, one room per block of 40 episodes, 7 blocks per room, so starts stay balanced within each room. Before training, then every 5,000 training episodes. | D37, D53, Head+ILD pilot | 1,120 is a multiple of 160, so blocks split evenly across 4 rooms (New). |
 | Checkpoint choice | Chosen on validation, reported on test | D37 | Validation is shared by every run, so a score chosen on it is optimistic. |
 | Hand-written rules | Scored on the same test episodes as the agents | D35 | The success bar compares like with like. |
@@ -290,7 +298,7 @@ That is 1,080 table entries, of which 660 can occur (the previous bin is none ex
 | Primary metrics | **Completion rate** · **actions relative to the oracle**: the agent's mean actions per episode ÷ the oracle's mean actions (d + 1) on the same episodes, with a timeout counted as its 50 actions, reported as a multiple (e.g. 2.3×) · learning curves of both against training episodes (greedy validation, median and spread across runs) | P, D8, D58 | Two numbers, because speed alone rewards declaring at once and completion alone ignores wasted actions. Return is used for choosing checkpoints and settings (§4.10, [harness.md](components/harness.md)), not as a result. |
 | Secondary metrics | Return and fraction of oracle return · angular error at declaration · steps before declaring · fraction of steps spent listening · completion and listens by starting direction and by room | P, D20, HW3 | The by-direction breakdown shows front–back failures. |
 | Success | A learning curve that levels off. There is no fixed completion bar: the pilots' 99% was for a one-step tolerance at σ 20 µs, and is not expected with exact completion at σ 80 µs (D60). Completion and actions relative to the oracle are **compared** with the best hand-written rule (§4.9) as paired differences per run on the same test episodes, median and 95% interval, with no pass/fail margin. | P, D35, D45, D58 | |
-| Room comparison | Return and completion in each of T1–T4, median and spread across runs. Paired, since every room is scored on the same episodes. Descriptive: no pass/fail test. | D57 | Replaces the room-effect test (D31). |
+| Room comparison | Completion and actions relative to the oracle in each of HO1–HO4, median and spread across runs. Paired, since every room is scored on the same episodes. Descriptive: no pass/fail test. | D57 | Replaces the room-effect test (D31). |
 
 ### 4.9 Baselines
 
@@ -314,6 +322,7 @@ The proposal's strategy, one extra turn every episode, is replaced by check (D35
 | Training episodes per run | 400,000 | D37, Head+ILD pilot | Curves level off by then. 1,000,000 episodes changed results by less than 1 point. |
 | Learning rate and exploration | Starting values: each of E1's four settings. Both fall linearly over the first 200,000 episodes: the learning rate to a tenth of its start, exploration to 0.01. ε-greedy. | D30 | |
 | E1 settings | Starting learning rate {0.01, 0.1} × starting ε {0.1, 0.3}, at σ_ITD = 80 µs, trained on T1–T4. | D57 | 4 settings × 30 runs = 120 runs. |
+| Deep Sarsa (E11) | One setting × 30 runs, with E1's episodes, ε 0.1 → 0.01, and a learning rate that also falls to a tenth over the first 200,000 episodes. | D75 | Chosen on validation in trials, not by a grid. |
 | Initial values | Q = 1000 for every entry (optimistic) | Learning pilot | |
 | Runs | 30 independent runs per setting. Run i is seeded with i, so it can be reproduced. | D37 | |
 | Cost | About 25 s per 400,000-episode run on this laptop | Head+ILD pilot | Experiments use up to 8 workers (D54). The tables already exist (D50). |
@@ -422,6 +431,7 @@ These keep their AT numbers but are written out in the component file they belon
 | ~~AT31~~ | Retired with the room-effect test (D57) | |
 | AT32 | Every figure and table builds | [analysis.md](components/analysis.md) |
 | AT33 | The numbers match the harness | [analysis.md](components/analysis.md) |
+| AT34 | The bins follow the edges each experiment lists | [learning_agents.md](components/learning_agents.md) |
 
 ## 7. Open questions
 
@@ -436,7 +446,7 @@ None are open as of 2026-12-05. The last five were settled by D44–D48.
 | OQ2 | What does the agent's state contain? | D34: Option B plus an ILD bin (§4.7) |
 | OQ3 | Which algorithms, and how many? | D29: tabular Q-learning and SARSA; narrowed to SARSA by D57 |
 | OQ4 | Which noise levels? | D38: base 20 µs, ILD noise on the same dial; the sweep was dropped by D57, and the experiments use 80 µs (D60) |
-| OQ5 | Which held-out rooms? | D28: HO1–HO4; not used, by D57 |
+| OQ5 | Which held-out rooms? | D28: HO1–HO4. Every test result comes from them (D74) |
 | OQ7 | Are the bin edges right? | D32: ITD edges kept; ILD edge and noise derived by rule (§4.4) |
 | OQ8 | Training budget, seeds, step limit | D37: 400,000 episodes, 30 runs, 50 actions (§4.10) |
 | OQ9 | Which proposal experiments get cut? | D12: see §3.3 |
