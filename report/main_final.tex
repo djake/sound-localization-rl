@@ -28,8 +28,7 @@ We find that the agent performs best with [HYPERPARAMETERS]. The agent successfu
 \section{Introduction}
 
 % TODO (Rachel): check against the papers: the McLachlan et al. claim about small yaw rotations,
-% whether Berglund et al. use reinforcement learning, and the Ledder et al. transfer results and
-% frontal-only talkers.
+% and the Ledder et al. transfer results and frontal-only talkers.
 
 When you hear a sound you cannot place, you rarely stay still. You turn your head, and as you turn, the sound reaching each ear changes, until you are confident where it is coming from. Listening is an active process: where you turn your head determines what you hear next, and what you hear determines where you should turn next. This project asks whether a reinforcement learning agent can learn that same skill.
 
@@ -70,7 +69,7 @@ A smaller body of work in robot audition treats head motion as a joint estimatio
 
 Reinforcement learning has been applied to auditory agents mainly in embodied navigation. In audio-visual navigation, an agent moves through a simulated 3D environment toward a sound-emitting target using egocentric vision and binaural audio \citep{chen2020soundspaces}. Later work extended this setting to moving sources and distractor sounds \citep{younes2023catch}, and to moving in order to better separate and hear a target source \citep{majumder2021move2hear}. These agents rely on vision as well as sound.
 
-Learned control of head orientation from sound alone is less explored. \citet{berglund2008active} combined a self-organizing map with reinforcement learning to produce fast sound-orienting responses on a robot. Closest to our project, \citet{ledder2025audio} trained a deep Q-network with a recurrent architecture to turn a head toward a talker using raw stereo speech alone. Their agents learned to orient, but generalization depended on the acoustic conditions used in training. Policies trained in medium or highly reverberant rooms transferred to less reverberant ones, while policies trained in anechoic or mildly reverberant rooms did not transfer to more reverberant ones. Their talkers were placed only in the frontal hemifield, so front--back ambiguity did not arise.
+Learned control of head orientation from sound alone is less explored. Closest to our project, \citet{ledder2025audio} trained a deep Q-network with a recurrent architecture to turn a head toward a talker using raw stereo speech alone. Their agents learned to orient, but generalization depended on the acoustic conditions used in training. Policies trained in medium or highly reverberant rooms transferred to less reverberant ones, while policies trained in anechoic or mildly reverberant rooms did not transfer to more reverberant ones. Their talkers were placed only in the frontal hemifield, so front--back ambiguity did not arise.
 
 \subsection{Gap and contribution}
 
