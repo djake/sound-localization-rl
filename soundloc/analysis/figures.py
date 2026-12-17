@@ -258,3 +258,65 @@ def f12_example_episodes(shown: ExperimentResults, *, runs_dir: Path, out_dir: P
     write_csv(out_dir / "F12_example_episodes.csv",
               ["episode_idx", "start_dir", "step", "heading_idx", "nose_to_source_deg", "obs_itd_us", "obs_ild_db", "action"],
               rows)
+
+
+# F16's front-back pair: a source 27° to the left in front, and its mirror 153° to the left behind.
+FRONT_BACK_PAIR_STEPS = (3, 17)
+
+
+def f16_itd_and_bins(room_ids: tuple[str, ...], *, center_edge_us: float, far_edge_us: float, sigma_us: float,
+                     out_dir: Path) -> None:
+    """The ITD the agent hears against the source's direction relative to the nose, averaged over
+    every heading, stored reading and room, with ±1 σ of the internal noise, the agent's five ITD
+    bins at the current heading, and one front-back pair that falls in the same bin. The rooms differ by under a
+    microsecond, so they are drawn as one curve; each room's curve is in the CSV."""
+    def mean_itd_by_direction(table_id: str) -> np.ndarray:
+        itd_us = load_named_table(table_id).itd_us
+        return np.array([
+            float(np.mean([itd_us[heading, grid.wrap_idx(heading + relative), :] for heading in range(N_DIRECTIONS)]))
+            for relative in range(N_DIRECTIONS)
+        ])
+
+    by_room = {table_id: mean_itd_by_direction(table_id) for table_id in room_ids}
+    mean = np.mean(list(by_room.values()), axis=0)
+    # Close the circle, so the curve runs from -180° to +180°.
+    order = sorted(range(N_DIRECTIONS), key=signed_deg)
+    x = np.array([signed_deg(relative) for relative in order])
+    y = mean[order]
+    x_line, y_line = np.concatenate([[-180.0], x]), np.concatenate([[y[-1]], y])
+
+    figure, ((ax,),) = style.new_figure(1, 1, height_per_row=2.7)
+    color = style.SERIES_COLORS[0]
+    ax.fill_between(x_line, y_line - sigma_us, y_line + sigma_us, color=color, alpha=0.15, linewidth=0,
+                    label=f"±1σ noise ({sigma_us:g} µs)")
+    ax.plot(x_line, y_line, color=color, linewidth=1.1, label="mean ITD, training rooms")
+    ax.plot(x, y, color=color, marker="o", markersize=2.5, linestyle="none", label="the 40 directions")
+    for edge in (-far_edge_us, -center_edge_us, center_edge_us, far_edge_us):
+        ax.axhline(edge, color=style.MUTED_INK, linestyle="--", linewidth=0.7)
+    # Each bin's name, at its middle, outside the plot on the right.
+    top = float(np.max(np.abs(y_line))) + sigma_us
+    bins = (("far left", far_edge_us, top), ("left", center_edge_us, far_edge_us), ("center", -center_edge_us, center_edge_us),
+            ("right", -far_edge_us, -center_edge_us), ("far right", -top, -far_edge_us))
+    for name, low, high in bins:
+        ax.annotate(name, xy=(1.01, (low + high) / 2), xycoords=("axes fraction", "data"), va="center",
+                    fontsize=style.SMALL_TEXT_SIZE, color=style.SECONDARY_INK, annotation_clip=False)
+    front, back = FRONT_BACK_PAIR_STEPS
+    pair_x = [front * STEP_DEG, back * STEP_DEG]
+    pair_y = [mean[front], mean[back]]
+    ax.plot(pair_x, pair_y, color=style.INK, marker="o", markersize=3.5, linewidth=0.9)
+    ax.annotate(f"same bin in front ({pair_x[0]:.0f}°)\nand behind ({pair_x[1]:.0f}°)",
+                xy=(sum(pair_x) / 2, float(np.mean(pair_y))), xytext=(sum(pair_x) / 2, -0.58 * top), textcoords="data",
+                ha="center", va="center", fontsize=style.SMALL_TEXT_SIZE, color=style.INK,
+                arrowprops={"arrowstyle": "-", "color": style.INK, "linewidth": 0.6, "shrinkB": 2})
+    ax.set_xticks([-180, -135, -90, -45, 0, 45, 90, 135, 180])
+    ax.set_xlim(-180, 180)
+    ax.set_ylim(-top, top)
+    style.style_axes(ax, title="", xlabel="Source direction relative to the nose (°, positive to the left)",
+                     ylabel="ITD (µs)")
+    handles, labels = ax.get_legend_handles_labels()
+    figure.legend(handles, labels, loc="outside lower center", ncols=3, fontsize=style.SMALL_TEXT_SIZE, frameon=False)
+    style.save_figure(figure, out_dir, "F16_itd_and_bins")
+
+    write_csv(out_dir / "F16_itd_and_bins.csv", ["relative_deg", "itd_mean_us", *(f"itd_{table_id}_us" for table_id in by_room)],
+              [[float(x[i]), float(mean[relative]), *(float(by_room[table_id][relative]) for table_id in by_room)]
+               for i, relative in enumerate(order)])

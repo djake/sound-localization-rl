@@ -40,6 +40,10 @@ def build_all(
     figures.f9_rooms([*results, deep_sarsa_result], figures_dir)
     figures.f11_learning_rate_and_exploration(results, figures_dir)
     figures.f12_example_episodes(shown, runs_dir=runs_dir, out_dir=figures_dir)
+    # Every E1 setting has the same bins.
+    center_edge_us, far_edge_us = experiments[0].agent.settings.itd_bin_edges_us
+    figures.f16_itd_and_bins(training_rooms, center_edge_us=center_edge_us, far_edge_us=far_edge_us,
+                             sigma_us=sound_environment.settings.sigma_us, out_dir=figures_dir)
     tables.t1_settings(results, tables_dir)
     tables.t5_failed_runs(results, tables_dir)
     tables.t6_rooms(training_rooms=training_rooms, test_rooms=test_rooms, out_dir=tables_dir)
