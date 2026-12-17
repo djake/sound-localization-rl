@@ -27,10 +27,9 @@ We find that the agent performs best with [HYPERPARAMETERS]. The agent successfu
 
 \section{Introduction}
 
-% TODO (Rachel): four keys cited below are not in references.bib yet, so they print as "?":
-% payne1971acoustic, mclachlan2021towards, may2015robust, berglund2008active. Add each entry from
-% the paper itself. Also check against the papers: the McLachlan et al. claim about small yaw
-% rotations, and the Ledder et al. transfer results and frontal-only talkers.
+% TODO (Rachel): check against the papers: the McLachlan et al. claim about small yaw rotations,
+% whether Berglund et al. use reinforcement learning, and the Ledder et al. transfer results and
+% frontal-only talkers.
 
 When you hear a sound you cannot place, you rarely stay still. You turn your head, and as you turn, the sound reaching each ear changes, until you are confident where it is coming from. Listening is an active process: where you turn your head determines what you hear next, and what you hear determines where you should turn next. This project asks whether a reinforcement learning agent can learn that same skill.
 
@@ -47,7 +46,7 @@ This makes the task a natural fit for reinforcement learning, which is designed 
 
 We train and test the agent in simulation, which gives exact control over what the agent hears and allows far more trials than would be practical with real equipment. The head is the MIT KEMAR dummy head \citep{gardner1995kemar}, in rooms simulated with pyroomacoustics \citep{scheibler2018pyroomacoustics}, and a single stationary source plays bursts of white noise. We add noise to every reading, so a single reading can mislead and listening again can pay off. The agent trains in four rooms with different wall materials, whose echoes last different lengths of time, and is tested in four other rooms it never trains in. This tests whether it has learned to find a sound or only learned the rooms.
 
-The problem matters well beyond this setup. Robots that work alongside people need to turn toward someone who speaks to them. Turning the head also re-aims the robot's other sensors: just as a person turns to look at a sound outside their field of view, a robot can use sound to point a camera with a limited field of view. Search-and-rescue systems may need to find a person by their call for help, possibly in darkness or smoke where cameras are of little use; barn owls, for instance, can locate prey in total darkness by sound alone \citep{payne1971acoustic}. Smart speakers, security cameras, and hearing aids likewise benefit from knowing where a sound comes from. In each case sensors are limited and time matters, so the ability to choose where to listen next is valuable. Finally, how humans use head movements to localize sound is still an active area of research \citep{mclachlan2021towards}. Learning agents offer an inexpensive way to explore which movement strategies are useful, complementing studies with human listeners, and that understanding could eventually inform the design of devices such as hearing aids.
+The problem matters well beyond this setup. Robots that work alongside people need to turn toward someone who speaks to them. Turning the head also re-aims the robot's other sensors: just as a person turns to look at a sound outside their field of view, a robot can use sound to point a camera with a limited field of view. Search-and-rescue systems may need to find a person by their call for help, possibly in darkness or smoke where cameras are of little use. Smart speakers, security cameras, and hearing aids likewise benefit from knowing where a sound comes from. In each case sensors are limited and time matters, so the ability to choose where to listen next is valuable. Finally, how humans use head movements to localize sound is still an active area of research \citep{mclachlan2021towards}. Learning agents offer an inexpensive way to explore which movement strategies are useful, complementing studies with human listeners, and that understanding could eventually inform the design of devices such as hearing aids.
 
 \section{Background and Related Work}
 
