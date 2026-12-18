@@ -10,6 +10,7 @@
 \usepackage{url}
 \usepackage{graphicx}
 \usepackage{amsmath}
+\usepackage{amssymb} % \mathbb, for the expectation in the objective
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \usepackage[section]{placeins} % keep floats inside the section they belong to
@@ -26,6 +27,7 @@ We find that the agent performs best with [HYPERPARAMETERS]. The agent successfu
 \end{abstract}
 
 \section{Introduction}
+\label{sec:intro}
 
 % TODO (Rachel): check against the papers: the McLachlan et al. claim about small yaw rotations,
 % and the Ledder et al. transfer results and frontal-only talkers.
@@ -48,6 +50,7 @@ We train and test the agent in simulation, which gives exact control over what t
 The problem matters well beyond this setup. Robots that work alongside people need to turn toward someone who speaks to them. Turning the head also re-aims the robot's other sensors: just as a person turns to look at a sound outside their field of view, a robot can use sound to point a camera with a limited field of view. Search-and-rescue systems may need to find a person by their call for help, possibly in darkness or smoke where cameras are of little use. Smart speakers, security cameras, and hearing aids likewise benefit from knowing where a sound comes from. In each case sensors are limited and time matters, so the ability to choose where to listen next is valuable. Finally, how humans use head movements to localize sound is still an active area of research \citep{mclachlan2021towards}. Learning agents offer an inexpensive way to explore which movement strategies are useful, complementing studies with human listeners, and that understanding could eventually inform the design of devices such as hearing aids.
 
 \section{Background and Related Work}
+\label{sec:background}
 
 Sound source localization is studied in both hearing science and machine learning, and the two fields increasingly inform each other. We extend this line of work to reinforcement learning, which has received comparatively little attention for this task even though it is well suited to sequential decision making under uncertainty.
 
@@ -75,18 +78,16 @@ Learned control of head orientation from sound alone is less explored. Closest t
 
 Prior active-localization systems use rule-based or search-based motion strategies, and reinforcement learning work on auditory agents has focused on navigation or on orienting toward sources in the frontal hemifield, rather than on the information-gathering decision itself. To our knowledge, no prior work trains a reinforcement learning agent to decide both how to turn a two-eared head and when to commit to an answer in order to resolve front--back ambiguity. We do this with a tabular and a deep version of the same learning rule, and test both in rooms they never trained in.
 
-\section{Technical Approach / Methodology / Theoretical Framework}
+\section{Methodology}
 
-% for proposal
-%Describe how you will approach the problem and its technical formulation. Feel free to re-state the basic RL formulas (e.g., if using Q-learning, state the update rule or the formula for what the Q function approximates). 
-
-
-% for final report
 This section describes the problem and how we solve it. We first state the problem and its notation, then describe the environment the agent acts in (Section~\ref{sec:environment}): the rooms, the actions, the readings it hears, and the reward. We then describe the agent, both tabular Sarsa and deep Sarsa (Section~\ref{sec:agent}), and finally how we train and evaluate it (Section~\ref{sec:experimental-setup}).\footnote{All developed source code for this project is available at \url{https://github.com/djake/sound-localization-rl}.}
+% TODO (Harris): update this roadmap to the new outline: 3.1 Problem Formulation (cues, decision
+% problem, reward), 3.2 Simulation (rooms, measuring the cues, readings), 3.3 Agent, 3.4 Setup.
 
-\subsection{Notation and Problem Formulation}
+\subsection{Problem Formulation}
+\label{sec:formulation}
 
-An agent trained in a simulated environment to turn to and identify the direction of a sound source in as few actions as possible using binural listening. The agent observed noisy ITD and ILD simulated for a We will create simulated rooms, which start off with a sound source in some position in the room and an agent with some head orientation near the center of the room. The agent will select from a finite set of actions to rotate its head, one of which is declaring that it is facing the sound source. We will evaluate both the accuracy of its declarations and compare the number of actions it has to take against an oracle, whose performance is always optimal, as described below.
+The problem of sound localization through binaural hearing was formulated as a partially observable Markov decision process (POMDP). Agents are tasked to locate the source of the sound by turning their heads based on noisy ITD and ILD readings.  Agents started facing a random heading with a sound source set independently placed at a random heading on a fixed grid of 9 degree increments as illustrated in Figure \ref{fig:setup}. The agent must choose how to move before declaring that it is facing the sound and ending the episode.
 
 \begin{figure}[htbp]
 \centering
@@ -95,75 +96,75 @@ An agent trained in a simulated environment to turn to and identify the directio
 \label{fig:setup}
 \end{figure}
 
-% TODO (Jake): prose. The two cues (ITD, ILD) and why one reading cannot tell front from back.
-% Citations for the cues: \citet{rayleigh1907perception} (the duplex theory: timing differences
-% for low frequencies, level differences for high) and \citet{blauert1997spatial} (the standard
-% reference on spatial hearing; also covers the front-back ambiguity).
+\subsubsection{Binaural Cues}
+\label{sec:cues}
 
-Directions are measured in the horizontal plane, counter-clockwise, so positive directions are to the left. Both cues are positive when the source is on the left.
-
+The agent receives ILD and ITD readings as described in Sections~\ref{sec:intro} and~\ref{sec:background}. Directions are measured counter-clockwise, so positive directions are to the left. By convention, a source to the left of the head produces a positive ITD and ILD, and a source to the right produces negative values. ITD is calculated as the time difference between the sounds arrival at the left and right ears by Equation~\ref{eq:itd}
 \begin{equation}
   \mathrm{ITD} = t_R - t_L
   \label{eq:itd}
 \end{equation}
-where $t_L$ and $t_R$ are the times at which the sound reaches the left and right ear. A source on the left reaches the left ear first, so its ITD is positive.
-
+where $t_L$ and $t_R$ are the times at which the sound reaches the left and right ear. ILD is calculated as the log of the ratio of the energies, in dB at the two ears by Equation~\ref{eq:ild}
 \begin{equation}
-  \mathrm{ILD} = 10 \log_{10} \frac{E_L}{E_R},
-  \qquad
-  E_{L} = \sum_{n=n_0}^{n_0+N-1} x_{L}[n]^2,
-  \quad
-  E_{R} = \sum_{n=n_0}^{n_0+N-1} x_{R}[n]^2
+  \mathrm{ILD} = 10\log_{10}(E_L/E_R)
   \label{eq:ild}
 \end{equation}
-where $x_L[n]$ and $x_R[n]$ are the signals at the left and right ear, sampled at 48\,kHz; $n_0$ is the onset, the sample at which the sound arrives (step~1 of Algorithm~\ref{alg:gcc-phat}); and $N = 2400$ samples is the 50\,ms window. $E_L$ and $E_R$ are the energies at the two ears over that window, so the ILD is positive when the left ear is louder, as it is for a source on the left.
+where $E_L$ and $E_R$ are the energies at the two ears.
 
-\subsection{Tasks}
+\subsubsection{Decision Problem}
+\label{sec:decision-problem}
 
-We broke the work into five tasks, each building on the ones before it.
+We model the task as a POMDP \citep{kaelbling1998planning}:
+\begin{itemize}
+  \item \textbf{Hidden state} $x_t = (k, \theta_t, \theta_{\mathrm{src}})$, with $\varphi_t = \theta_{\mathrm{src}} - \theta_t$:
+    Includes the room the agent is in, $k$, the agent's current heading $\theta_t$, source direction $\theta_{\mathrm{src}}$, which imply the angle $\varphi_t$ from the nose (Figure~\ref{fig:setup}). Training rooms are unique from testing rooms. For training episodes the room is choosen uniformly randomly from the training set each episode. The agent heading and source directions lie on the shared grid of 40 directions spaced $9^\circ$ apart. The direction of the sound source and the agent's initial heading independently chosen, uniformly randomly over the 40 directions. The agent rotates; the source never moves. The hidden state is never shown to the agent.
+  \item \textbf{Actions} $\mathcal{A} = \{\text{left}, \text{right}, \text{listen}, \text{declare}\}$:
+    The agent selects one of the four actions at each step. Left and right turn the head by $9^\circ$, listen takes a new reading at the current heading, and declare ends the episode locking in the agent's current heading as the final estimate of the sound source.
+  \item \textbf{Transitions}:
+    States are transitions deterministically based on the agents chosen action. Left and right move $\theta_t$ by $9^\circ$, wrapping around the circle. Listen maintains the current state. Declare transitions to the end state.
+  \item \textbf{Observations} $o_t = (\mathrm{ITD}_t, \mathrm{ILD}_t)$:
+    At the start of each step, a reading is drawn at random from the simulation results for the state's $(k, \theta_t, \theta_{\mathrm{src}})$. Gaussian noise is added to ITD and ILD independently (Section~\ref{sec:environment}).
+  \item \textbf{Reward} (Equation~\ref{eq:declare-reward}), \textbf{discount} $\gamma = 1$, and \textbf{episode end}:
+    The episode ends when the agent declares or after 50 actions, which we call a timeout.
+\end{itemize}
+The agent's objective is to maximize the expected return, which is the sum of rewards over an episode:
+\begin{equation}
+  J(\pi) = \mathbb{E}_\pi\Big[\sum_t r_t\Big]
+         = 1000\, P_\pi(\text{correct declaration}) - \mathbb{E}_\pi[\text{number of actions}]
+  \label{eq:objective}
+\end{equation}
+which heavily weights correct declarations while encouraging fewer steps.
 
-\begin{enumerate}
-  \item \textbf{Room tables.} Simulate the rooms with the KEMAR head and store the ITD and ILD readings for every heading and source direction (Section~\ref{sec:environment}).
-  \item \textbf{Environment.} Episodes, actions, readings with internal noise, and reward, built on the tables.
-  \item \textbf{Agents.} Tabular Sarsa, and deep Sarsa, which replaces the table with a small neural network. Each builds its state from its own readings and actions (Section~\ref{sec:agent}).
-  \item \textbf{Harness.} Seeded training runs with periodic validation, the choice of each run's best checkpoint, and testing in rooms the agent never trained in.
-  \item \textbf{Experiments and analysis.} Four settings of tabular Sarsa and one of deep Sarsa, 30 runs each (Section~\ref{sec:experimental-setup}), and the figures and tables built from their results.
-\end{enumerate}
+The agent never observes $x_t$ so it must act based on its history of readings and actions (Section~\ref{sec:agent}).
 
-\subsection{Environment}
+\subsubsection{Reward}
+
+Every action, including declare, earns a reward of $-1$. Declaring while facing the source earns a further 1000, and declaring at any other heading earns nothing more, so the declare action's total reward is
+\begin{equation}
+  r_{\text{declare}} =
+  \begin{cases}
+    999 & \text{if } \varphi_t = 0 \text{ (the head faces the source),} \\
+    -1 & \text{otherwise.}
+  \end{cases}
+  \label{eq:declare-reward}
+\end{equation}
+A timeout earns no declaration reward, so its return is $-50$.
+
+The reward pays only for what we want the agent to achieve, as \citet[Section~3.2]{sutton1998reinforcement} advise, and it draws the line where our main metric does: an agent either faces the source or it does not. A reward that fell gradually with the angle, as the one in our proposal did, would pay 95\% of the full amount for declaring one heading (9$^\circ$) off, and so give the agent little reason to tell the last two headings apart.
+
+The declaration reward is large next to the cost of an action so that an extra reading can pay for itself: one more action is worth its cost if it raises the chance of declaring correctly by a tenth of a percentage point.
+
+\subsection{Simulation}
 \label{sec:environment}
 
-The environment simulates a head in a room with one sound source. It keeps the room, the head's heading and the source's direction to itself, and gives the agent only readings and rewards.
-
+The environment simulates a head in a room with one sound source.
 \subsubsection{Rooms}
 
-Our simulation environment consists of eight rooms: four for training and four for testing. The agent's observation of the environment is the ITD and ILD observed from its position. Its concept of state consists of those observations, and its own actions.
+We train in four rooms (T1--T4) and test in four others (HO1--HO4) that the agent never trains in, so that the test shows whether it has learned to find a sound or only learned the rooms.
 
-The environment state includes factors not observable to the agent, which contribute to the ITD and ILD observations the environment simulator returns to the agent at each step. These include certain room characteristics (which affect the amount of echo) and the position of the source sound, as well as some arbitrary noise meant to simulate instrumentation noise. We precompute tables keyed on agent orientation and sound source, which contain ITD and ILD for each room, whose characteristics vary as per below.
+The training rooms are all 6 $\times$ 5 $\times$ 3\,m, with the head at (2.6, 2.2, 1.2)\,m, slightly off center so that echoes from opposite walls do not arrive symmetrically, and the source 1.75\,m from the head at ear height. They differ only in their surface materials. The test rooms have the same head, sound and source distance, with surface materials of their own, and one of them (HO3) is also smaller, 5.2 $\times$ 4.4 $\times$ 2.7\,m, with the head at (2.4, 2.1, 1.3)\,m.
 
-To build the table, we use pyroomacoustics \citep{scheibler2018pyroomacoustics} to create an audio transformation vector, the room impulse response, for each ``ear'', for each head orientation and each source location in the room. We convolve that with our source audio (white noise) to produce left and right ear signals, which are vectors of pressure sampled at 48 kHz for 100 ms. From those vectors, starting at the onset of noise to the ear, we feed 5 ms into a GCC-PHAT algorithm \citep{knapp1976generalized} to produce ITD, and 50 ms to calculate ILD directly. We do this with 200 different variations of white noise, with each result stored in the table to provide varying training and testing conditions.
-
-We train in four rooms (T1--T4) and test in four others (HO1--HO4) that the agent never trains in, so that the test shows whether it has learned to find a sound or only learned the rooms. The training rooms are all 6 $\times$ 5 $\times$ 3\,m, with the head at (2.6, 2.2, 1.2)\,m, slightly off center so that echoes from opposite walls do not arrive symmetrically, and the source 1.75\,m from the head at ear height. They differ only in their surface materials. The test rooms have the same head, sound and source distance, with surface materials of their own, and one of them (HO3) is also smaller, 5.2 $\times$ 4.4 $\times$ 2.7\,m, with the head at (2.4, 2.1, 1.3)\,m. The materials set how much of the sound each reflection absorbs, and so how long echoes last. We describe each room by its reverberation time, RT60: the time the sound in the room takes to fall by 60\,dB after the source stops. We measure it from each room's simulated responses, as the mean over the octave bands from 500\,Hz to 4\,kHz. The training rooms range from 0.19\,s (T1) to 0.72\,s (T4), and the test rooms from 0.22\,s (HO1) to 0.71\,s (HO4) (Table~\ref{tab:rooms}). The ears are those of the MIT KEMAR dummy head \citep{gardner1995kemar}: its measured left and right ear responses are applied to every arrival of the sound, direct and reflected, and turn with the head.
-
-Algorithm~\ref{alg:gcc-phat} shows how each stored ITD reading is measured from the signals at the two ears. The ILD is Equation~\ref{eq:ild}, over the 50\,ms from the same onset.
-
-\begin{algorithm}[h!]
-\caption{Measuring the ITD of one burst with GCC-PHAT \citep{knapp1976generalized}. Phase-transform (PHAT) weighting keeps only the phase of the cross-spectrum, which sharpens the correlation peak and makes it less sensitive to echoes. The settings are the ones used to build our tables.}
-\label{alg:gcc-phat}
-\begin{algorithmic}[1]
-\Require left and right ear signals $x_L[n]$, $x_R[n]$, sampled at $f_s = 48$\,kHz
-\State $n_0 \gets$ the first sample at which the combined level of both ears (the RMS over the last 0.5\,ms, root-sum-square across the ears) reaches 10\% of its maximum, minus 0.5\,ms \Comment{onset}
-\State $\tilde{x}_L, \tilde{x}_R \gets$ the 5\,ms (240 samples) of $x_L, x_R$ from $n_0$, each multiplied by a Hann window
-\State $X_L, X_R \gets$ the discrete Fourier transforms of $\tilde{x}_L, \tilde{x}_R$, zero-padded to 480 points
-\State $G(f) \gets X_R(f)\, X_L^{*}(f)$ \Comment{cross-spectrum}
-\State $G(f) \gets G(f) / |G(f)|$ from 200\,Hz to 8\,kHz; 0 elsewhere \Comment{PHAT weighting}
-\State $R(\tau) \gets$ the inverse transform of $G$, zero-padded $16\times$ so that $\tau$ moves in steps of 1.3\,$\mu$s \Comment{correlation}
-\State \Return $\mathrm{ITD} = \arg\max_{|\tau| \le 1\,\text{ms}} R(\tau)$
-\end{algorithmic}
-\end{algorithm}
-
-
-Table~\ref{tab:rooms} lists the rooms.
+The materials set how much of the sound each reflection absorbs, and so how long echoes last. We describe each room by its reverberation time, RT60: the time the sound in the room takes to fall by 60\,dB after the source stops. We measure it from each room's simulated responses, as the mean over the octave bands from 500\,Hz to 4\,kHz. The training rooms range from 0.19\,s (T1) to 0.72\,s (T4), and the test rooms from 0.22\,s (HO1) to 0.71\,s (HO4) (Table~\ref{tab:rooms}).
 
 \begin{table}[htbp]
 \centering
@@ -182,33 +183,43 @@ Figure~\ref{fig:ild-by-room} shows the ILD in each room against the source's dir
 \caption{ILD against the source's direction relative to the nose, in each training room (left) and test room (right) and in an echo-free room, averaged over every heading and every stored reading. Positive directions are to the left. Rooms are listed by RT60, in brackets.}
 \label{fig:ild-by-room}
 \end{figure}
+Echoes substantially reduce the ILD levels in turn reducing the signal-to-noise read by the agent. The ILD levels are similar and overlapping between the training and test rooms.
 
-\subsubsection{Episodes and Actions}
+\subsubsection{Measuring the Cues}
 
-Headings and source directions lie on the same grid of 40 directions, 9$^\circ$ apart. At the start of a training episode, the environment draws a room, a heading and a source direction, independently and uniformly, and gives the agent one reading at the starting heading. The source does not move during the episode.
+Room simulations are computationally expensive. Running a full simulation at every step would be far too slow for the 60 million training episodes we perform. To accelerate the process, we precompute tables keyed on agent orientation and sound source, which contain ITD and ILD for each room, whose characteristics vary as per above.
 
-The agent has four actions: turn left by 9$^\circ$, turn right by 9$^\circ$, listen (stay at the same heading and take a fresh reading), and declare, which states that the source is straight ahead and ends the episode. Every action except declare returns one reading, taken after any turn. An episode also ends if the agent takes 50 actions without declaring, which we call a timeout.
+To build the table, we use pyroomacoustics \citep{scheibler2018pyroomacoustics} to create an audio transformation vector, the room impulse response, for each ``ear'', for each head orientation and each source location in the room. The ears are those of the MIT KEMAR dummy head \citep{gardner1995kemar}: its measured left and right ear responses are applied to every arrival of the sound, direct and reflected, and turn with the head. We convolve the room impulse response with our source audio (white noise) to produce left and right ear signals, which are vectors of pressure sampled at 48 kHz for 100 ms. ITD and ILD are measured from the ear signals as detailed below. We do this with 200 different variations of white noise, with each result stored in the table to provide varying training and testing conditions.
+
+Algorithm~\ref{alg:gcc-phat} shows how each stored ITD reading is measured from the signals at the two ears. The ILD is Equation~\ref{eq:ild-window}, over the 50\,ms from the same onset:
+\begin{equation}
+  \mathrm{ILD} = 10 \log_{10} \frac{E_L}{E_R},
+  \qquad
+  E_{L} = \sum_{n=n_0}^{n_0+N-1} x_{L}[n]^2,
+  \quad
+  E_{R} = \sum_{n=n_0}^{n_0+N-1} x_{R}[n]^2
+  \label{eq:ild-window}
+\end{equation}
+where $x_L[n]$ and $x_R[n]$ are the signals at the left and right ear, sampled at 48\,kHz; $n_0$ is the onset, the sample at which the sound arrives (step~1 of Algorithm~\ref{alg:gcc-phat}); and $N = 2400$ samples is the 50\,ms window. $E_L$ and $E_R$ are the energies at the two ears over that window.
+
+\begin{algorithm}[h!]
+\caption{Measuring the ITD of one burst with GCC-PHAT \citep{knapp1976generalized}. Phase-transform (PHAT) weighting keeps only the phase of the cross-spectrum, which sharpens the correlation peak and makes it less sensitive to echoes. The settings are the ones used to build our tables.}
+\label{alg:gcc-phat}
+\begin{algorithmic}[1]
+\Require left and right ear signals $x_L[n]$, $x_R[n]$, sampled at $f_s = 48$\,kHz
+\State $n_0 \gets$ the first sample at which the combined level of both ears (the RMS over the last 0.5\,ms, root-sum-square across the ears) reaches 10\% of its maximum, minus 0.5\,ms \Comment{onset}
+\State $\tilde{x}_L, \tilde{x}_R \gets$ the 5\,ms (240 samples) of $x_L, x_R$ from $n_0$, each multiplied by a Hann window
+\State $X_L, X_R \gets$ the discrete Fourier transforms of $\tilde{x}_L, \tilde{x}_R$, zero-padded to 480 points
+\State $G(f) \gets X_R(f)\, X_L^{*}(f)$ \Comment{cross-spectrum}
+\State $G(f) \gets G(f) / |G(f)|$ from 200\,Hz to 8\,kHz; 0 elsewhere \Comment{PHAT weighting}
+\State $R(\tau) \gets$ the inverse transform of $G$, zero-padded $16\times$ so that $\tau$ moves in steps of 1.3\,$\mu$s \Comment{correlation}
+\State \Return $\mathrm{ITD} = \arg\max_{|\tau| \le 1\,\text{ms}} R(\tau)$
+\end{algorithmic}
+\end{algorithm}
 
 \subsubsection{Readings}
 
 A reading is a pair of numbers, an ITD and an ILD. For each reading, the environment picks one of the 200 stored readings for the current room, heading and source direction at random, and adds independent Gaussian noise to each cue, with a standard deviation of 80\,$\mu$s for the ITD and 2.0\,dB for the ILD. This internal noise stands for the listener's own measurement error. Without it, the stored readings for one heading differ by only 1--2\,$\mu$s of ITD, so a second reading at the same heading would add almost nothing. With it, a single reading can be misleading, and each extra reading at the same heading makes the mean more reliable, so listening can be worth its cost.
-
-\subsubsection{Reward}
-
-Every action, including declare, earns a reward of $-1$. Declaring while facing the source earns a further 1000, and declaring at any other heading earns nothing more, so the declare action's total reward is
-\begin{equation}
-  r_{\text{declare}} =
-  \begin{cases}
-    999 & \text{if the head faces the source,} \\
-    -1 & \text{otherwise.}
-  \end{cases}
-  \label{eq:declare-reward}
-\end{equation}
-A timeout earns no declaration reward, so its return is $-50$. Rewards are not discounted ($\gamma = 1$).
-
-The reward pays only for what we want the agent to achieve, as \citet[Section~3.2]{sutton1998reinforcement} advise, and it draws the line where our main metric does: an agent either faces the source or it does not. A reward that fell gradually with the angle, as the one in our proposal did, would pay 95\% of the full amount for declaring one heading (9$^\circ$) off, and so give the agent little reason to tell the last two headings apart.
-
-The declaration reward is large next to the cost of an action so that an extra reading can pay for itself: one more action is worth its cost if it raises the chance of declaring correctly by a tenth of a percentage point.
 
 \subsection{Agent}
 \label{sec:agent}
@@ -224,12 +235,12 @@ Our main agent learns with tabular Sarsa \citep[Section~6.4]{sutton1998reinforce
 
 The agent never sees the room, its heading or the source. It builds its state from its own history of readings and actions. It sorts the mean ITD at the current heading into five bins, with edges at $\pm 40$ and $\pm 120\,\mu$s, and the mean ILD into three, with edges at $\pm 1$\,dB. One turn away from straight ahead changes the ITD by about 86\,$\mu$s and a second turn by about as much again, so without noise the center ITD bin holds only sources straight ahead or directly behind, the bins next to it only sources exactly one heading away from that, and the outer bins all the rest. For the previous heading, the ITD bins have wider edges, at $\pm 40$ and $\pm 260\,\mu$s. Table~\ref{tab:agent-state} lists the five parts of its state. Means ``at the current heading'' use every reading since the last turn, including the one taken on arriving, which does not count as a listen. The state has 1{,}080 combinations, of which 660 can occur.
 
-The ITD bin at the previous heading and the direction of the last turn let the agent compare the ITD before and after a turn, which is how a turn resolves front from back \citep{wallach1940headmovement}. After a turn toward the side the ITD points to, the ITD moves toward zero if the source is in front, and away from zero if the source is behind.
+The ITD bin at the previous heading and the direction of the last turn let the agent compare the ITD before and after a turn, which is how a turn resolves front from back \citep{wallach1940headmovement}. The challenge of discerning source location from ITD bin is illustrated in Figure~\ref{fig:itd-and-bins}. After a turn toward the side the ITD points to, the ITD moves toward zero if the source is in front, and away from zero if the source is behind.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/F16_itd_and_bins.pdf}
-\caption{TODO: caption.}
+\caption{The line shows the mean ITD by source direction relative to the agent's heading. The shaded region shows the ±1 standard deviation of the noise (80 µs) added to the reading. Dashed horizontal lines shows the edges of the bins used for tabular Sarsa. Sources at 27 degrees and 153 give nearly the same ITD, so they fall in the same bin. The agent must turn to tell them apart. The noise width is approximately the width of the bins, so a single reading can be misleading.}
 \label{fig:itd-and-bins}
 \end{figure}
 
@@ -257,7 +268,7 @@ The agent acts $\varepsilon$-greedily and updates with Sarsa after every action.
 Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
 
 \begin{algorithm}[h!]
-\caption{Tabular Sarsa as we train it, adapted from \citet[Section~6.4]{sutton1998reinforcement}. The agent never sees the room, its heading, or the source. Its state $s$ is a summary $\phi(h)$ that it builds from its history $h$ of readings and actions. The learning rate and exploration rate fall linearly over the first $D$ episodes and then stay fixed, as the exploration rate does in DQN \citep{mnih2015human}, and Q-values start high (optimistically) so that every action is tried early on. An episode ends when the agent declares or reaches the step limit; either way the update has no next state.}
+\caption{Tabular Sarsa as we train it, adapted from \citet[Section~6.4]{sutton1998reinforcement}. The agent never sees the room, its heading, or the source. Its state $s$ is a summary $\psi(h)$ that it builds from its history $h$ of readings and actions. The learning rate and exploration rate fall linearly over the first $D$ episodes and then stay fixed, as the exploration rate does in DQN \citep{mnih2015human}, and Q-values start high (optimistically) so that every action is tried early on. An episode ends when the agent declares or reaches the step limit; either way the update has no next state.}
 \label{alg:sarsa}
 \begin{algorithmic}[1]
 \Require starting learning rate $\alpha_0$, starting exploration rate $\varepsilon_0$, decay length $D = 200{,}000$ episodes, discount $\gamma = 1$
@@ -266,7 +277,7 @@ Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
   \State $\alpha \gets \alpha_0 \left(1 - 0.9 \min(k / D,\, 1)\right)$ \Comment{$\alpha_0$ down to $\alpha_0/10$}
   \State $\varepsilon \gets \varepsilon_0 + (0.01 - \varepsilon_0) \min(k / D,\, 1)$ \Comment{$\varepsilon_0$ down to 0.01}
   \State Start an episode and receive the first reading $o$; $h \gets (o)$
-  \State $s \gets \phi(h)$
+  \State $s \gets \psi(h)$
   \State Choose $a$ from $s$, $\varepsilon$-greedily in $Q$
   \Repeat
     \State Take action $a$; receive reward $r$
@@ -274,7 +285,7 @@ Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
       \State $Q(s, a) \gets Q(s, a) + \alpha \left[ r - Q(s, a) \right]$
     \Else
       \State Receive the next reading $o'$; append $a$ and $o'$ to $h$
-      \State $s' \gets \phi(h)$
+      \State $s' \gets \psi(h)$
       \State Choose $a'$ from $s'$, $\varepsilon$-greedily in $Q$
       \State $Q(s, a) \gets Q(s, a) + \alpha \left[ r + \gamma Q(s', a') - Q(s, a) \right]$
       \State $s \gets s'$; $a \gets a'$
@@ -301,7 +312,7 @@ The weights are trained with the Adam optimizer \citep{kingma2015adam} on the Hu
 Algorithm~\ref{alg:deep-sarsa} shows deep Sarsa as we train it.
 
 \begin{algorithm}[h!]
-\caption{Deep Sarsa as we train it: episodic semi-gradient one-step Sarsa, adapted from \citet[Section~10.1]{sutton1998reinforcement}, with the replay buffer and target network of DQN \citep{mnih2015human}. The state $s = \phi(h)$ holds the same five parts as in Algorithm~\ref{alg:sarsa}, as numbers instead of bins. The learning rate and exploration rate fall as they do there.}
+\caption{Deep Sarsa as we train it: episodic semi-gradient one-step Sarsa, adapted from \citet[Section~10.1]{sutton1998reinforcement}, with the replay buffer and target network of DQN \citep{mnih2015human}. The state $s = \psi(h)$ holds the same five parts as in Algorithm~\ref{alg:sarsa}, as numbers instead of bins. The learning rate and exploration rate fall as they do there.}
 \label{alg:deep-sarsa}
 \begin{algorithmic}[1]
 \Require starting learning rate $\alpha_0 = 0.0005$, starting exploration rate $\varepsilon_0 = 0.1$, decay length $D = 200{,}000$ episodes, discount $\gamma = 1$
@@ -311,14 +322,14 @@ Algorithm~\ref{alg:deep-sarsa} shows deep Sarsa as we train it.
 \For{each training episode $k = 0, 1, 2, \dots$}
   \State $\alpha \gets \alpha_0 \left(1 - 0.9 \min(k / D,\, 1)\right)$ \Comment{$\alpha_0$ down to $\alpha_0/10$}
   \State $\varepsilon \gets \varepsilon_0 + (0.01 - \varepsilon_0) \min(k / D,\, 1)$ \Comment{$\varepsilon_0$ down to 0.01}
-  \State Start an episode and receive the first reading $o$; $h \gets (o)$; $s \gets \phi(h)$
+  \State Start an episode and receive the first reading $o$; $h \gets (o)$; $s \gets \psi(h)$
   \State Choose $a$ from $s$, $\varepsilon$-greedily in $\hat{q}(s, \cdot, \mathbf{w})$
   \Repeat
     \State Take action $a$; receive reward $r$; $r \gets r / 1000$; $n \gets n + 1$
     \If{the episode is over}
       \State Add $(s, a, r)$ to $\mathcal{B}$, marked as the end of an episode
     \Else
-      \State Receive the next reading $o'$; append $a$ and $o'$ to $h$; $s' \gets \phi(h)$
+      \State Receive the next reading $o'$; append $a$ and $o'$ to $h$; $s' \gets \psi(h)$
       \State Choose $a'$ from $s'$, $\varepsilon$-greedily in $\hat{q}(s', \cdot, \mathbf{w})$
       \State Add $(s, a, r, s', a')$ to $\mathcal{B}$
       \State $s \gets s'$; $a \gets a'$
@@ -365,7 +376,6 @@ Each setting has 30 independent runs. Run $i$ is seeded with $i$, so every run c
 
 We report each test metric as the median across a setting's 30 runs, with the range from the smallest to the largest. Learning curves show the median and the interquartile range of the validation metrics. For the comparison with deep Sarsa, we also report how dependably each agent trains, as the share of runs whose validation completion is below 90\% at each validation pass, and how long a run takes.
 
-% for final report
 \section{Experimental Results / Technical Demonstration}
 
 A description of how you evaluated or demonstrated your solution.\footnote{a video of the robot doing x y z is available at...} 
