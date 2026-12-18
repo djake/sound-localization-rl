@@ -2,7 +2,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc} % for accented letters in the references, such as đ
 
-\title{Pinpoint A Sound Location: A Reinforcement Learning Approach}
+\title{Pinpoint a Sound Location: A Reinforcement Learning Approach}
 \author{D. Jake Lambert\and Harris Davidson \and Rachel Ellinger}
 \date{\vspace{-1em}}
 
@@ -20,9 +20,9 @@
 \maketitle
 
 \begin{abstract}
-Sound is an important input for robots, as it is for humans. Here, we explore training an agent to locate a sound in simulated rooms using SARSA across two learning rates and two exploration rates. For evaluation, we measure the rate at which the agent successfully orients itself toward the sound source, as well as the average number of actions it requires to do so compared to the minimum possible number of actions to do so. We evaluate the results across rooms with different wall materials to see how that affects performance.
+Sound is an important input for robots, as it is for humans. Here, we explore training an agent to locate a sound in simulated rooms using tabular Sarsa across two learning rates and two exploration rates, and deep Sarsa tuned on 3 sets of hyperparameters. For evaluation, we measure the rate at which the agent successfully orients itself toward the sound source, as well as the average number of actions it requires to do so compared to the minimum possible number of actions to do so. We evaluate the results across rooms with different wall materials to see how that affects performance.
 
-We find that the agent performs best with [HYPERPARAMETERS]. The agent successfully oriented itself toward the sound source [X]\% of the time in evaluation; on average it completed the task with [Y]\% of the minimum number of actions required to accomplish the task. We find that as [echo change due to materials], the agent's performance [some conclusion].
+We find that a tabular Sarsa agent with $\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$ successfully orients itself toward the sound source 95.3\% of the time on unseen test rooms; on average it completes the task with 1.9 times the minimum number of actions required to accomplish the task. We find that completion falls about 7 points from the least to the most reverberant room. Deep Sarsa achieves a higher success rate of 98.0\% but trains less steadily. 
 
 \end{abstract}
 
@@ -54,27 +54,27 @@ The problem matters well beyond this setup. Robots that work alongside people ne
 
 Sound source localization is studied in both hearing science and machine learning, and the two fields increasingly inform each other. We extend this line of work to reinforcement learning, which has received comparatively little attention for this task even though it is well suited to sequential decision making under uncertainty.
 
-\subsection{Auditory cues and localization}
+\subsection{Auditory Cues and Localization}
 
 Human listeners localize sound using several cues \citep{carlini2024audiolocalizationsummary}. The two primary binaural cues are the ITD and the ILD. According to the duplex theory, ITDs dominate at low frequencies, while ILDs, which arise because the head shadows the far ear, dominate at high frequencies \citep{rayleigh1907perception}. Monaural spectral cues, produced by the filtering of the outer ears, head, and torso and summarized by the head-related transfer function (HRTF), help determine elevation and distinguish front from back. Listeners also draw on dynamic cues from head and source motion, and reverberation provides information mainly about distance.
 
 Because ITD and ILD depend mainly on a source's angle from the line through the two ears, every source on a cone around that line, the \emph{cone of confusion}, produces nearly the same binaural cues \citep{blauert1997spatial}. In the horizontal plane, this means a source at a given azimuth in front of the head cannot be distinguished from its mirror image behind it. \citet{wallach1940headmovement} showed that head rotation resolves this ambiguity, because the binaural cues of the two candidate positions change in opposite directions as the head turns. Even small yaw rotations substantially reduce front--back confusions in human listeners \citep{mclachlan2021towards}. Our simulated head has the outer ears of the KEMAR dummy head, but the agent receives only the ITD and ILD, so spectral cues are not available to it and head movement is its main means of resolving the ambiguity. We estimate the ITD with generalized cross-correlation \citep{knapp1976generalized} and the ILD as the ratio of signal energy between the two ears.
 
-\subsection{Computational sound source localization}
+\subsection{Computational Sound Source Localization}
 
 Classical engineering methods treat localization as a signal-processing problem. Time differences of arrival between microphones, estimated with methods such as generalized cross-correlation, and directions of arrival, estimated with beamforming or subspace methods, are combined through triangulation or multilateration to estimate a source position \citep{jekaterynczuk2023survey}. Binaural systems for machine hearing often model the distribution of ITD and ILD features with statistical models such as Gaussian mixture models. More recent machine learning methods replace hand-designed features with networks trained on simulated or recorded data, including convolutional, convolutional-recurrent, residual, and transformer architectures \citep{jekaterynczuk2023survey, grumiaux2022survey}. Deep neural networks trained on binaural audio in simulated reverberant environments also reproduce several features of human localization behavior \citep{francl2022deep}. \citet{ma2017exploiting} trained a deep network that maps the full cross-correlation function and ILDs to source azimuth. They found that the network exploits information in the cross-correlation function beyond a single ITD estimate, and that adding a head-movement strategy substantially reduces front--back errors. In most of this literature, however, the listener is passive: a model maps a fixed recording to a location estimate. When head movement is used at all, it follows a fixed rule rather than a strategy the system learns.
 
-\subsection{Active localization in robot audition}
+\subsection{Active Localization in Robot Audition}
 
 A smaller body of work in robot audition treats head motion as a joint estimation-and-control problem and shows that well-chosen movements improve localization. \citet{may2015robust} trigger a head rotation whenever the azimuth estimate is ambiguous. \citet{schymura2017monte} estimate source azimuth and distance with a particle filter and choose head movements in the horizontal plane through Monte Carlo exploration. \citet{nguyen2017mcts} plan longer sequences of robot motions with Monte Carlo tree search. \citet{bustamante2016one} greedily select the single next movement expected to be most informative. These methods show that motion improves localization. They rely, however, on rule-based triggers or on online planning over an explicit model of the sensor and the environment. Online planning is computationally expensive at every decision, and the model must be re-derived whenever the sensing setup changes.
 
-\subsection{Reinforcement learning for auditory agents}
+\subsection{Reinforcement Learning for Auditory Agents}
 
 Reinforcement learning has been applied to auditory agents mainly in embodied navigation. In audio-visual navigation, an agent moves through a simulated 3D environment toward a sound-emitting target using egocentric vision and binaural audio \citep{chen2020soundspaces}. Later work extended this setting to moving sources and distractor sounds \citep{younes2023catch}, and to moving in order to better separate and hear a target source \citep{majumder2021move2hear}. These agents rely on vision as well as sound.
 
 Learned control of head orientation from sound alone is less explored. Closest to our project, \citet{ledder2025audio} trained a deep Q-network with a recurrent architecture to turn a head toward a talker using raw stereo speech alone. Their agents learned to orient, but generalization depended on the acoustic conditions used in training. Policies trained in medium or highly reverberant rooms transferred to less reverberant ones, while policies trained in anechoic or mildly reverberant rooms did not transfer to more reverberant ones. Their talkers were placed only in the frontal hemifield, so front--back ambiguity did not arise.
 
-\subsection{Gap and contribution}
+\subsection{Gap and Contribution}
 
 Prior active-localization systems use rule-based or search-based motion strategies, and reinforcement learning work on auditory agents has focused on navigation or on orienting toward sources in the frontal hemifield, rather than on the information-gathering decision itself. To our knowledge, no prior work trains a reinforcement learning agent to decide both how to turn a two-eared head and when to commit to an answer in order to resolve front--back ambiguity. We do this with a tabular and a deep version of the same learning rule, and test both in rooms they never trained in.
 
@@ -85,7 +85,7 @@ This section describes the problem and how we solve it. We first state the probl
 \subsection{Problem Formulation}
 \label{sec:formulation}
 
-The problem of sound localization through binaural hearing was formulated as a partially observable Markov decision process (POMDP). Agents are tasked to locate the source of the sound by turning their heads based on noisy ITD and ILD readings.  Agents started facing a random heading with a sound source set independently placed at a random heading on a fixed grid of 9 degree increments as illustrated in Figure \ref{fig:setup}. The agent must choose how to move before declaring that it is facing the sound and ending the episode.
+The problem of sound localization through binaural hearing is formulated as a partially observable Markov decision process (POMDP). An agent is tasked to locate the source of the sound by turning its head based on noisy ITD and ILD readings. The agent starts facing a random heading and a sound source is initialized at a random heading on a fixed grid of $9^\circ$ increments as illustrated in Figure~\ref{fig:setup}. The agent must choose how to move before declaring that it is facing the sound and ending the episode.
 
 \begin{figure}[htbp]
 \centering
@@ -97,7 +97,7 @@ The problem of sound localization through binaural hearing was formulated as a p
 \subsubsection{Binaural Cues}
 \label{sec:cues}
 
-The agent receives ILD and ITD readings as described in Sections~\ref{sec:intro} and~\ref{sec:background}. Directions are measured counter-clockwise, so positive directions are to the left. By convention, a source to the left of the head produces a positive ITD and ILD, and a source to the right produces negative values. ITD is calculated as the time difference between the sounds arrival at the left and right ears by Equation~\ref{eq:itd}
+The agent receives ILD and ITD readings as described in Sections~\ref{sec:intro} and~\ref{sec:background}. Directions are measured counter-clockwise, so positive directions are to the left. By convention, a source to the left of the head produces a positive ITD and ILD, and a source to the right produces negative values. ITD is calculated as the time difference between the sound's arrival at the left and right ears by Equation~\ref{eq:itd}
 \begin{equation}
   \mathrm{ITD} = t_R - t_L
   \label{eq:itd}
@@ -115,11 +115,11 @@ where $E_L$ and $E_R$ are the energies at the two ears.
 We model the task as a POMDP \citep{kaelbling1998planning}:
 \begin{itemize}
   \item \textbf{Hidden state} $x_t = (k, \theta_t, \theta_{\mathrm{src}})$, with $\varphi_t = \theta_{\mathrm{src}} - \theta_t$:
-    Includes the room the agent is in, $k$, the agent's current heading $\theta_t$, source direction $\theta_{\mathrm{src}}$, which imply the angle $\varphi_t$ from the nose (Figure~\ref{fig:setup}). Training rooms are unique from testing rooms. For training episodes the room is choosen uniformly randomly from the training set each episode. The agent heading and source directions lie on the shared grid of 40 directions spaced $9^\circ$ apart. The direction of the sound source and the agent's initial heading independently chosen, uniformly randomly over the 40 directions. The agent rotates; the source never moves. The hidden state is never shown to the agent.
+    Includes the room the agent is in, $k$, the agent's current heading $\theta_t$, source direction $\theta_{\mathrm{src}}$, which imply the angle $\varphi_t$ from the nose (Figure~\ref{fig:setup}). Training rooms are distinct from testing rooms. For training episodes the room is chosen uniformly at random from the training set each episode. The agent heading and source directions lie on the shared grid of 40 directions spaced $9^\circ$ apart. The direction of the sound source and the agent's initial heading are independently chosen, uniformly at random over the 40 directions. The agent rotates; the source never moves.
   \item \textbf{Actions} $\mathcal{A} = \{\text{left}, \text{right}, \text{listen}, \text{declare}\}$:
-    The agent selects one of the four actions at each step. Left and right turn the head by $9^\circ$, listen takes a new reading at the current heading, and declare ends the episode locking in the agent's current heading as the final estimate of the sound source.
+    The agent selects one of the four actions at each step. Left and right turn the head by $9^\circ$, listen takes a new reading at the current heading, and declare ends the episode, locking in the agent's current heading as the final estimate of the sound source.
   \item \textbf{Transitions}:
-    States are transitions deterministically based on the agents chosen action. Left and right move $\theta_t$ by $9^\circ$, wrapping around the circle. Listen maintains the current state. Declare transitions to the end state.
+    States transition deterministically based on the agent's chosen action. Left and right move $\theta_t$ by $9^\circ$, wrapping around the circle. Listen maintains the current state. Declare transitions to the end state.
   \item \textbf{Observations} $o_t = (\mathrm{ITD}_t, \mathrm{ILD}_t)$:
     At the start of each step, a reading is drawn at random from the simulation results for the state's $(k, \theta_t, \theta_{\mathrm{src}})$. Gaussian noise is added to ITD and ILD independently (Section~\ref{sec:environment}).
   \item \textbf{Reward} (Equation~\ref{eq:declare-reward}), \textbf{discount} $\gamma = 1$, and \textbf{episode end}:
@@ -181,13 +181,13 @@ Figure~\ref{fig:ild-by-room} shows the ILD in each room against the source's dir
 \caption{ILD against the source's direction relative to the nose, in each training room (left) and test room (right) and in an echo-free room, averaged over every heading and every stored reading. Positive directions are to the left. Rooms are listed by RT60, in brackets.}
 \label{fig:ild-by-room}
 \end{figure}
-Echoes substantially reduce the ILD levels in turn reducing the signal-to-noise read by the agent. The ILD levels are similar and overlapping between the training and test rooms.
+Echoes substantially reduce the ILD, in turn reducing the signal-to-noise ratio read by the agent. The ILD is similar and overlapping between the training and test rooms.
 
 \subsubsection{Measuring the Cues}
 
-Room simulations are computationally expensive. Running a full simulation at every step would be far too slow for the 60 million training episodes we perform. To accelerate the process, we precompute tables keyed on agent orientation and sound source, which contain ITD and ILD for each room, whose characteristics vary as per above.
+Room simulations are computationally expensive. Running a full simulation at every step would be far too slow for the 60 million training episodes we perform. To accelerate the process, we precompute tables keyed on agent orientation and sound source, which contain ITD and ILD for each room described above.
 
-To build the table, we use pyroomacoustics \citep{scheibler2018pyroomacoustics} to create an audio transformation vector, the room impulse response, for each ``ear'', for each head orientation and each source location in the room. The ears are those of the MIT KEMAR dummy head \citep{gardner1995kemar}: its measured left and right ear responses are applied to every arrival of the sound, direct and reflected, and turn with the head. We convolve the room impulse response with our source audio (white noise) to produce left and right ear signals, which are vectors of pressure sampled at 48 kHz for 100 ms. ITD and ILD are measured from the ear signals as detailed below. We do this with 200 different variations of white noise, with each result stored in the table to provide varying training and testing conditions.
+To build the table, we use pyroomacoustics \citep{scheibler2018pyroomacoustics} to create the room impulse response for each ear, head orientation, and source location. The ears are those of the MIT KEMAR dummy head \citep{gardner1995kemar}: its measured left and right ear responses are applied to every arrival of the sound, direct and reflected, and turn with the head. We convolve the room impulse response with our source audio (white noise) to produce left and right ear signals, which are vectors of pressure sampled at 48\,kHz for 100\,ms. ITD and ILD are measured from the ear signals as detailed below. We do this with 200 white-noise samples, with each result stored in the table to provide varying training and testing conditions.
 
 Algorithm~\ref{alg:gcc-phat} shows how each stored ITD reading is measured from the signals at the two ears. The ILD is Equation~\ref{eq:ild-window}, over the 50\,ms from the same onset:
 \begin{equation}
@@ -238,7 +238,7 @@ The ITD bin at the previous heading and the direction of the last turn let the a
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/F16_itd_and_bins.pdf}
-\caption{The line shows the mean ITD by source direction relative to the agent's heading. The shaded region shows the ±1 standard deviation of the noise (80 µs) added to the reading. Dashed horizontal lines shows the edges of the bins used for tabular Sarsa. Sources at 27 degrees and 153 give nearly the same ITD, so they fall in the same bin. The agent must turn to tell them apart. The noise width is approximately the width of the bins, so a single reading can be misleading.}
+\caption{The line shows the mean ITD by source direction relative to the agent's heading. The shaded region shows the $\pm 1$ standard deviation of the noise (80\,$\mu$s) added to the reading. Dashed horizontal lines show the edges of the bins used for tabular Sarsa. Sources at $27^\circ$ and $153^\circ$ give nearly the same ITD, so they fall in the same bin. The agent must turn to tell them apart. The noise width is approximately the width of the bins, so a single reading can be misleading.}
 \label{fig:itd-and-bins}
 \end{figure}
 
@@ -271,9 +271,9 @@ Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
 \begin{algorithmic}[1]
 \Require starting learning rate $\alpha_0$, starting exploration rate $\varepsilon_0$, decay length $D = 200{,}000$ episodes, discount $\gamma = 1$
 \State $Q(s, a) \gets 1000$ for every agent state $s$ and action $a$
-\For{each training episode $k = 0, 1, 2, \dots$}
-  \State $\alpha \gets \alpha_0 \left(1 - 0.9 \min(k / D,\, 1)\right)$ \Comment{$\alpha_0$ down to $\alpha_0/10$}
-  \State $\varepsilon \gets \varepsilon_0 + (0.01 - \varepsilon_0) \min(k / D,\, 1)$ \Comment{$\varepsilon_0$ down to 0.01}
+\For{each training episode $e = 0, 1, 2, \dots$}
+  \State $\alpha \gets \alpha_0 \left(1 - 0.9 \min(e / D,\, 1)\right)$ \Comment{$\alpha_0$ down to $\alpha_0/10$}
+  \State $\varepsilon \gets \varepsilon_0 + (0.01 - \varepsilon_0) \min(e / D,\, 1)$ \Comment{$\varepsilon_0$ down to 0.01}
   \State Start an episode and receive the first reading $o$; $h \gets (o)$
   \State $s \gets \psi(h)$
   \State Choose $a$ from $s$, $\varepsilon$-greedily in $Q$
@@ -317,9 +317,9 @@ Algorithm~\ref{alg:deep-sarsa} shows deep Sarsa as we train it.
 \State Initialize the weights $\mathbf{w}$ at random; $\mathbf{w}^{-} \gets \mathbf{w}$
 \State $\mathcal{B} \gets$ an empty replay buffer that keeps the last 100{,}000 steps
 \State $n \gets 0$ \Comment{steps taken}
-\For{each training episode $k = 0, 1, 2, \dots$}
-  \State $\alpha \gets \alpha_0 \left(1 - 0.9 \min(k / D,\, 1)\right)$ \Comment{$\alpha_0$ down to $\alpha_0/10$}
-  \State $\varepsilon \gets \varepsilon_0 + (0.01 - \varepsilon_0) \min(k / D,\, 1)$ \Comment{$\varepsilon_0$ down to 0.01}
+\For{each training episode $e = 0, 1, 2, \dots$}
+  \State $\alpha \gets \alpha_0 \left(1 - 0.9 \min(e / D,\, 1)\right)$ \Comment{$\alpha_0$ down to $\alpha_0/10$}
+  \State $\varepsilon \gets \varepsilon_0 + (0.01 - \varepsilon_0) \min(e / D,\, 1)$ \Comment{$\varepsilon_0$ down to 0.01}
   \State Start an episode and receive the first reading $o$; $h \gets (o)$; $s \gets \psi(h)$
   \State Choose $a$ from $s$, $\varepsilon$-greedily in $\hat{q}(s, \cdot, \mathbf{w})$
   \Repeat
@@ -370,13 +370,13 @@ Each setting has 30 independent runs. Run $i$ is seeded with $i$, so every run c
 
 \emph{Completion} is the share of episodes in which the agent declares while facing the source exactly. A declaration one heading off and a timeout both count as failures. The source is always on one of the 40 headings, so facing it exactly is always possible. \emph{Actions relative to the oracle} is the agent's mean number of actions per episode divided by the oracle's on the same episodes, with a timeout counted as its 50 actions. We report both because neither is enough alone: the fewest actions come from declaring at once, and completion ignores wasted actions. The oracle knows where the source is, turns the short way toward it and declares: $d + 1$ actions from a start $d$ turns away, 11 on average over the test starts, for a mean return of 989.
 
-\emph{Return} is the sum of an episode's rewards. With our reward, the mean return is 1000 times completion minus the mean number of actions, so it adds little to the two metrics above. It is used to choose each run's best checkpoint and the setting shown alone, and is reported as a secondary metric. We split the failures into declarations at the \emph{wrong heading} and \emph{timeouts}, because they call for different fixes: the first agent declares too readily and the second not readily enough. \emph{Listens per episode} show how much evidence the agent gathers before it declares, which the total number of actions hides. A run \emph{failed} if its test timeout rate is above 5\% in any room; failed runs are still included in every result.
+\emph{Return} is the sum of an episode's rewards. With our reward, the mean return is 1000 times completion minus the mean number of actions, so it adds little to the two metrics above. It is used to choose each run's best checkpoint and the setting shown alone, and is reported as a secondary metric. We split the failures into declarations at the \emph{wrong heading} and \emph{timeouts}, because they call for different fixes: the first means the agent declares too readily and the second that it does not declare readily enough. \emph{Listens per episode} show how much evidence the agent gathers before it declares, which the total number of actions hides. A run \emph{failed} if its test timeout rate is above 5\% in any room; failed runs are still included in every result.
 
 We report each test metric as the median across a setting's 30 runs, with the range from the smallest to the largest. Learning curves show the median and the interquartile range of the validation metrics. For the comparison with deep Sarsa, we also report how dependably each agent trains, as the share of runs whose validation completion is below 90\% at each validation pass, and how long a run takes.
 
 \section{Results}
 
-This section covers the results of the experiments. We first review the overall learning curves of the tabular agent, then its test performance. Then performance is compared across rooms and starting direction followed by example episodes for illustration. We then compare the tabular agent with deep Sarsa and conclude with a holistic discussion. 
+This section covers the results of the experiments. We first review the overall learning curves of the tabular agent, then its test performance. Then performance is compared across rooms and starting direction, followed by example episodes for illustration. We then compare the tabular agent with deep Sarsa and conclude with a holistic discussion. 
 
 \subsection{Learning}
 
@@ -389,7 +389,7 @@ Figure~\ref{fig:learning-curves} shows the learning curves for the four settings
 \label{fig:learning-curves}
 \end{figure}
 
-Before training, every validation episode times out: every Q-value starts equal, so the greedy policy repeats the same action and never declares. In the median run, all four settings then learn to find the source in about 94\% of validation episodes, with 1.9 to 2.0 times the oracle's actions, but at different speeds. With $\varepsilon_0 = 0.1$ and the larger starting learning rate, median completion reaches 86\% by 50{,}000 episodes; with the smaller one it is still 28\% there, but 93\% by 100{,}000. Both settings with $\varepsilon_0 = 0.3$ are slower.
+Before training, every validation episode times out: every Q-value starts equal, so the greedy policy repeats the same action and never declares. At the median, all four settings then learn to find the source in about 94\% of validation episodes, with 1.9 to 2.0 times the oracle's actions, but at different speeds. With $\varepsilon_0 = 0.1$ and the larger starting learning rate, median completion reaches 86\% by 50{,}000 episodes; with the smaller one it is still 28\% there, but 93\% by 100{,}000. Both settings with $\varepsilon_0 = 0.3$ are slower.
 
 The medians hide one large difference. With $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.3$, many runs go for a long time without declaring at all: 10 of the 30 complete fewer than 10\% of validation episodes at 200{,}000 episodes, where the rates stop falling, and 6 still do at the end of training. This is why the band in Figure~\ref{fig:learning-curves} stays wide.
 
@@ -441,7 +441,7 @@ Figure~\ref{fig:rooms} shows the test results in each room.
 \label{fig:rooms}
 \end{figure}
 
-In every tabular setting, median completion falls as RT60 rises, by about 7 points from HO1 to HO4: for $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, from 98.4\% to 91.2\%. The agent also takes slightly more actions in the echoier rooms (1.86 times the oracle's in HO1 and 1.95 in HO4) and times out more often (0.8\% and 2.7\%). The same rooms have the smallest ILDs (Table~\ref{tab:rooms} and Figure~\ref{fig:ild-by-room}), so the cue changes less from one heading to the next. With four rooms, we cannot separate the effect of the echoes' length from that of the materials. The smaller room, HO3, falls in line with the others. Deep Sarsa loses less in the echoier rooms (Section~\ref{sec:deep-sarsa-results}).
+In every tabular setting, median completion falls as RT60 rises, by about 7 points from HO1 to HO4: for $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.1$, from 98.4\% to 91.2\%. The agent also takes slightly more actions in the more reverberant rooms (1.86 times the oracle's in HO1 and 1.95 in HO4) and times out more often (0.8\% and 2.7\%). The same rooms have the smallest ILDs (Table~\ref{tab:rooms} and Figure~\ref{fig:ild-by-room}), so the cue changes less from one heading to the next. With four rooms, we cannot separate the effect of the echoes' length from that of the materials. The smaller room, HO3, falls in line with the others. Deep Sarsa loses less in more reverberant rooms (Section~\ref{sec:deep-sarsa-results}).
 
 \subsection{Starting Direction}
 
@@ -483,7 +483,7 @@ Table~\ref{tab:deep-sarsa} compares deep Sarsa with the tabular setting shown al
 \label{tab:deep-sarsa}
 \end{table}
 
-At its best checkpoint, deep Sarsa finds the source more often: 98.0\% of test episodes at the median, against 95.3\%. Compared run by run on the same episodes, it completes 2.2 points more on average (95\% confidence interval 1.4 to 3.0), and it is ahead in 28 of the 30 runs. It declares at the wrong heading and times out less than half as often at the median, with about the same number of actions and about one listen fewer per episode. The gain is largest in the echoiest room. From HO1 to HO4, its median completion falls by 2.4 points, from 99.0\% to 96.6\%, where the tabular agent's falls by 7.1 (Figure~\ref{fig:rooms}).
+At its best checkpoint, deep Sarsa finds the source more often: 98.0\% of test episodes at the median, against 95.3\%. Compared run by run on the same episodes, it completes 2.2 points more on average (95\% confidence interval 1.4 to 3.0), and it is ahead in 28 of the 30 runs. It declares at the wrong heading and times out less than half as often at the median, with about the same number of actions and about one listen fewer per episode. The gain is largest in the most reverberant room. From HO1 to HO4, its median completion falls by 2.4 points, from 99.0\% to 96.6\%, where the tabular agent's falls by about 7 points (Figure~\ref{fig:rooms}).
 
 \begin{figure}[htbp]
 \centering
@@ -492,27 +492,27 @@ At its best checkpoint, deep Sarsa finds the source more often: 98.0\% of test e
 \label{fig:deep-sarsa}
 \end{figure}
 
-It is also much less dependable to train (Figure~\ref{fig:deep-sarsa}). Once the tabular agent has learned the task, it keeps it: from 200{,}000 episodes on, its completion is below 90\% at fewer than 1\% of validation passes. For deep Sarsa, the figure is 56\%. Its completion rises and falls between passes, and 20 of the 30 runs drop below 50\% at least once in that period. At the last pass, 7 runs are below 50\%, and the median run completes 90.0\%, less than the tabular agent's 94.3\%. With the best checkpoint kept, only one deep Sarsa run failed, which matches the tabular setting it is compared to. The failed run barely crossed the threshold, timing out 5.3--5.5\% of the time in three rooms. It had the lowest completion rate of any deep Sarsa run at 90\%, the bottom of the range in Table~\ref{tab:deep-sarsa}. The test results in Table~\ref{tab:deep-sarsa} therefore depend on keeping the best checkpoint. An agent that simply stopped at the end of training would often be a poor one.
+It is also much less dependable to train (Figure~\ref{fig:deep-sarsa}). Once the tabular agent has learned the task, it keeps it: from 200{,}000 episodes on, its completion is below 90\% at fewer than 1\% of validation passes. For deep Sarsa, the figure is 56\%. Its completion rises and falls between passes, and 20 of the 30 runs drop below 50\% at least once in that period. At the last pass, 7 runs are below 50\%, and the median run completes 90.0\%, less than the tabular agent's 94.3\%. The test results in Table~\ref{tab:deep-sarsa} therefore depend on keeping the best checkpoint. An agent that simply stopped at the end of training would often be a poor one. With the best checkpoint kept, only one deep Sarsa run failed, which matches the tabular setting it is compared to. The failed run barely crossed the threshold, timing out 5.3--5.5\% of the time in three rooms. It had the lowest completion rate of any deep Sarsa run at 90\% at test, the bottom of the range in Table~\ref{tab:deep-sarsa}. 
 
 Deep Sarsa also costs more. A run took about 20 minutes at the median, against 2.5 for the table, or about eight times as long for the same number of episodes.
 
 \subsection{Discussion}
 
-Both agents learn the whole task, including when to stop, and both carry it over to rooms they never trained in. The tabular agent finds the source in about 95\% of episodes and deep Sarsa in 98\%, against chance of 1 in 40 for a declaration at a random heading. Neither is told which reading means what: they learn to turn until the cues settle the front-back ambiguity, to listen more than once, and to declare only then.
+Both agents learn the whole task, including when to stop, and both carry it over to rooms they never trained in. The tabular agent finds the source in about 95\% of episodes and deep Sarsa in 98\%, against chance of 1 in 40 for a declaration at a random heading. Neither is told which reading means what: they learn to turn until the cues settle the front--back ambiguity, to listen more than once, and to declare only then.
 
 Most of the remaining gap to the oracle is the cost of not knowing where the source is. Both agents take about 1.9 times the oracle's actions, and for the tabular agent about 8 of those roughly 21 actions are listens. This is reasonable under our reward, where an extra listen costs 1 point and a wrong declaration costs 1000. The internal noise is close in size to the change in ITD from one turn near straight ahead, so one reading cannot tell facing the source from facing one heading away.
 
-The two agents differ in what they trade. The network sees the readings without bins and counts every listen, which may be why it does better, above all in the echoier rooms, where the ILD changes less from one heading to the next. We changed these together with the learning method, though, so we cannot say how much each contributes. The table is weaker at its best but steadier, about eight times faster to train, and can be read entry by entry. Deep Sarsa's unsteady training may come from what \citet[Section~11.3]{sutton1998reinforcement} call the deadly triad: instability can arise when function approximation, bootstrapping and off-policy training are combined. Deep Sarsa has the first two, and replaying steps chosen by older versions of the agent makes it slightly off-policy. We did not test whether this is the cause.
+The two agents differ in what they trade. The network sees the readings without bins and counts every listen, which may be why it does better, above all in the more reverberant rooms, where the ILD changes less from one heading to the next. We changed these together with the learning method, though, so we cannot say how much each contributes. The table is weaker at its best but steadier, about eight times faster to train, and can be read entry by entry. Deep Sarsa's unsteady training may come from what \citet[Section~11.3]{sutton1998reinforcement} call the deadly triad: instability can arise when function approximation, bootstrapping and off-policy training are combined. Deep Sarsa has the first two, and replaying steps chosen by older versions of the agent makes it slightly off-policy. We did not test whether this is the cause.
 
 Two weaknesses remain in the tabular agent. Its state stops counting at three listens, which lets some runs listen until the episode ends, and at one of the four settings this spoiled a third of the runs. A median alone would have hidden that, so how many runs fail matters as much as how well the typical run does. The other is the source directly behind, where completion is lowest.
 
 \section{Conclusion and Future Work}
 
-We studied active sound localization as a sequential decision problem: an agent controls the heading of a simulated binaural head and observes only interaural time and level differences. To succeed, the agent must resolve front-back ambiguity, turn to face the source, and decide when to commit. A single reading shows which side the source is on, but not whether it is in front or behind, how far the head must turn to face it, or whether it already does; each answer requires combining readings across turns or repeated listens. Given a state summarizing its history of readings and turns, both tabular and deep Sarsa learned to resolve the ambiguity, face the source, and commit, from a sparse reward alone, and generalized to four unseen rooms. At their best checkpoints, they declared correctly in 95.3\% and 98.0\% of test episodes, respectively (median over 30 runs; chance is 2.5\%). Both used about 1.9 times the oracle's actions, mostly on repeated listens. Median completion fell from the least to the most reverberant test room, by about 7 percentage points for the tabular agent and 2.4 percentage points for deep Sarsa. Deep Sarsa's higher accuracy came at the cost of unstable training, which made its results depend on checkpoint selection. The tabular agent was stable, about eight times faster to train, and interpretable. The starting learning and exploration rates had little effect on median performance but strongly affected reliability: with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.3$, 10 of 30 runs failed, underscoring the need to report variation across runs rather than the median alone.
+We studied active sound localization as a sequential decision problem: an agent controls the heading of a simulated binaural head and observes only interaural time and level differences. To succeed, the agent must resolve front--back ambiguity, turn to face the source, and decide when to commit. A single reading shows which side the source is on, but not whether it is in front or behind, how far the head must turn to face it, or whether it already does; each answer requires combining readings across turns or repeated listens. Given a state summarizing its history of readings and turns, both tabular and deep Sarsa learned to resolve the ambiguity, face the source, and commit, from a sparse reward alone, and generalized to four unseen rooms. At their best checkpoints, they declared correctly in 95.3\% and 98.0\% of test episodes, respectively (median over 30 runs; chance is 2.5\%). Both used about 1.9 times the oracle's actions, with most of the increase attributable to repeated listens. Median completion fell from the least to the most reverberant test room, by about 7 percentage points for the tabular agent and 2.4 percentage points for deep Sarsa. Deep Sarsa's higher accuracy came at the cost of unstable training, which made its results depend on checkpoint selection. The tabular agent was stable, about eight times faster to train, and interpretable. The starting learning and exploration rates had little effect on median performance but strongly affected reliability: with $\alpha_0 = 0.01$ and $\varepsilon_0 = 0.3$, 10 of 30 runs failed, underscoring the need to report variation across runs rather than the median alone.
 
-There are some limitations that must be considered. The source was a single white-noise burst at a fixed distance and height, always on one of the 40 headings. The head rotated about one axis, and the rooms were simulated. The test rooms vary jointly in reverberation time, materials, and size, so they establish generalization without identifying which property governs difficulty. Deep Sarsa differs from the tabular agent in its learning method, its unbinned inputs, and its uncapped listen count, so its advantage cannot be attributed to any one of these. Deep Sarsa settings were chosen with fewer trials than tabular Sarsa settings, 3 settings with 3 runs per setting against 4 settings with 30 runs per setting, despite having more settings to tune, so other configurations may train more steadily. We also compared the agents only with an oracle that knows where the source is, not with hand-designed strategies.
+There are some limitations that must be considered. The source was a single white-noise burst at a fixed distance and height, always on one of the 40 headings. The head rotated about one axis, and the rooms were simulated. The test rooms vary jointly in reverberation time, materials, and size, so they establish generalization without identifying which property governs difficulty. Deep Sarsa differs from the tabular agent in its learning method, its unbinned inputs, and its uncapped listen count, so its advantage cannot be attributed to any one of these. Deep Sarsa settings were chosen with fewer trials than tabular Sarsa settings, 3 settings with 3 runs per setting against 4 settings with 30 runs per setting, despite having more hyperparameters to tune, so other configurations may train more steadily. We also compared the agents only with an oracle that knows where the source is, not with hand-designed strategies.
 
-Future work follows from these limitations. The tabular state caps the number of listens at the current heading at three. Removing this cap would remove the loop that trapped the failed runs but this was not tested. It is uncertain whether the agent would have avoided indefinite listening with additional listens reflected in the state. Ablations that give each agent the other's inputs would separate the effect of representation from that of the learning method. Because deep Sarsa learned from replayed steps chosen by earlier versions of its policy, it is partly off-policy. Removing or shrinking the replay buffer would test whether this causes its unstable training. Hand-designed baselines, such as turning until the ITD is near zero and then turning once more to test the mirror-image hypothesis, would show how much a simple rule already achieves. Rooms that vary size and materials independently would identify what makes localization hard. Finally, natural and competing sources, off-grid and moving sources, a second rotation axis, and a physical head in a real room would test whether the learned policies hold up under realistic conditions.
+Future work follows from these limitations. The tabular state caps the number of listens at the current heading at three. Removing this cap would break the loop that trapped the failed runs, but this was not tested. It is uncertain whether the agent would have avoided indefinite listening with additional listens reflected in the state. Ablations that give each agent the other's inputs would separate the effect of representation from that of the learning method. Because deep Sarsa learned from replayed steps chosen by earlier versions of its policy, it is partly off-policy. Removing or shrinking the replay buffer would test whether this causes its unstable training. Hand-designed baselines, such as turning until the ITD is near zero and then turning once more to test the mirror-image hypothesis, would show how much a simple rule already achieves. Rooms that vary size and materials independently would identify what makes localization hard. Finally, natural and competing sources, off-grid and moving sources, a second rotation axis, and a physical head in a real room would test whether the learned policies hold up under realistic conditions.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
@@ -520,7 +520,7 @@ Future work follows from these limitations. The tabular state caps the number of
 \appendix
 \section{Glossary}
 
-\subsection*{Geometry and sound}
+\subsection*{Geometry and Sound}
 \begin{description}
   \item[Heading] The direction the head's nose points, measured in the room's frame. Always one of 40 grid directions, 9$^\circ$ apart. ``One heading'' away also means one 9$^\circ$ step.
   \item[Source direction] Where the sound source is, measured in the same frame as the heading. Fixed for the whole episode.
@@ -533,7 +533,7 @@ Future work follows from these limitations. The tabular state caps the number of
   \item[Onset ($n_0$)] The sample just before the sound arrives at the ears. The ITD and ILD windows start here.
   \item[Room impulse response (RIR)] How a room transforms a sound on its way from the source to one ear: the direct path plus every reflection. Computed with pyroomacoustics.
   \item[KEMAR] A standard acoustic dummy head. Its measured ear responses, which include the outer ears, shape every direct and reflected sound in the simulation.
-  \item[RT60] Reverberation time: how long the sound in a room takes to fall by 60\,dB after the source stops. Higher means echoier. Reported as the mean over octave bands from 500\,Hz to 4\,kHz.
+  \item[RT60] Reverberation time: how long the sound in a room takes to fall by 60\,dB after the source stops. Higher means more reverberant (echoes last longer). Reported as the mean over octave bands from 500\,Hz to 4\,kHz.
 \end{description}
 
 \subsection*{Environment}
@@ -549,7 +549,7 @@ Future work follows from these limitations. The tabular state caps the number of
   \item[Reward] $-1$ per action, plus 1000 for declaring while facing the source. Undiscounted ($\gamma = 1$).
 \end{description}
 
-\subsection*{Agents and learning}
+\subsection*{Agents and Learning}
 \begin{description}
   \item[State] The agent's summary of its own history: the ITD bin at the current heading, the number of listens (capped at 3), the ITD bin at the previous heading, the direction of the last turn, and the ILD bin. The agent never sees the room, its heading or the source.
   \item[Bin] A range of values treated as one. For the current heading, the ITD bin edges are $\pm40$ and $\pm120\,\mu$s; for the previous heading, they are $\pm40$ and $\pm260\,\mu$s. The ILD bin edges are $\pm1$\,dB.
@@ -564,7 +564,7 @@ Future work follows from these limitations. The tabular state caps the number of
   \item[Deadly triad] The combination of function approximation, bootstrapping and off-policy training, which can make learning unstable \citep[Section~11.3]{sutton1998reinforcement}.
 \end{description}
 
-\subsection*{Experiments and metrics}
+\subsection*{Experiments and Metrics}
 \begin{description}
   \item[Setting] One combination of $\alpha_0$ and $\varepsilon_0$. There are four tabular settings and one deep Sarsa setting.
   \item[Run] One independent training of an agent at one setting, from a fixed seed. Each setting has 30 runs.
