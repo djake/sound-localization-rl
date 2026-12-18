@@ -80,9 +80,7 @@ Prior active-localization systems use rule-based or search-based motion strategi
 
 \section{Methodology}
 
-This section describes the problem and how we solve it. We first state the problem and its notation, then describe the environment the agent acts in (Section~\ref{sec:environment}): the rooms, the actions, the readings it hears, and the reward. We then describe the agent, both tabular Sarsa and deep Sarsa (Section~\ref{sec:agent}), and finally how we train and evaluate it (Section~\ref{sec:experimental-setup}).\footnote{All developed source code for this project is available at \url{https://github.com/djake/sound-localization-rl}.}
-% TODO (Harris): update this roadmap to the new outline: 3.1 Problem Formulation (cues, decision
-% problem, reward), 3.2 Simulation (rooms, measuring the cues, readings), 3.3 Agent, 3.4 Setup.
+This section describes the problem and how we solve it. We first state the problem and its notation including the environment, the cues the agent hears, the actions it can choose, and the reward it receives (Section~\ref{sec:formulation}). We then describe the simulation: the room setups, how the cues are measured, and the resulting readings (Section~\ref{sec:environment}). Next we describe the agents, both tabular Sarsa and deep Sarsa (Section~\ref{sec:agent}), and the experimental setup, including training and evaluation methodology (Section~\ref{sec:experimental-setup}).\footnote{All developed source code for this project is available at \url{https://github.com/djake/sound-localization-rl}.}
 
 \subsection{Problem Formulation}
 \label{sec:formulation}
@@ -376,9 +374,9 @@ Each setting has 30 independent runs. Run $i$ is seeded with $i$, so every run c
 
 We report each test metric as the median across a setting's 30 runs, with the range from the smallest to the largest. Learning curves show the median and the interquartile range of the validation metrics. For the comparison with deep Sarsa, we also report how dependably each agent trains, as the share of runs whose validation completion is below 90\% at each validation pass, and how long a run takes.
 
-\section{Experimental Results / Technical Demonstration}
+\section{Results}
 
-A description of how you evaluated or demonstrated your solution.\footnote{a video of the robot doing x y z is available at...} 
+This section covers the results of the experiments. We first review the overall learning curves of the tabular agent, then its test performance. Then performance is compared across rooms and starting direction followed by example episodes for illustration. We then compare the tabular agent with deep Sarsa and conclude with a holistic discussion. 
 
 \subsection{Learning}
 
@@ -471,7 +469,7 @@ Figure~\ref{fig:example-episodes} shows three test episodes that start with the 
 
 In episode 18, the agent turns the short way round to the source, pauses to listen as it gets close, and declares facing it after 27 actions, where the oracle needs 19. The other two time out, which is not typical: in HO1, fewer than 1 episode in 100 does at the median. They show the two ways it happens. In episode 19 the agent never turns. One heading from directly behind, its mean ITD settles between 40 and 120\,$\mu$s, so after three listens its state stops changing and it listens until the episode ends. In episode 20 it reaches the source after 26 actions, then spends the rest of the episode turning one heading away and back, listening each time, without ever being sure enough to declare. The ITD readings show the internal noise behind this: consecutive readings at one heading often differ by more than the 86\,$\mu$s that one turn changes the ITD near straight ahead.
 
-\subsection{Deep Sarsa}
+\subsection{Comparison with Deep Sarsa}
 \label{sec:deep-sarsa-results}
 
 Table~\ref{tab:deep-sarsa} compares deep Sarsa with the tabular setting shown alone above ($\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$).
@@ -494,7 +492,7 @@ At its best checkpoint, deep Sarsa finds the source more often: 98.0\% of test e
 \label{fig:deep-sarsa}
 \end{figure}
 
-It is also much less dependable to train (Figure~\ref{fig:deep-sarsa}). Once the tabular agent has learned the task, it keeps it: from 200{,}000 episodes on, its completion is below 90\% at fewer than 1\% of validation passes. For deep Sarsa, the figure is 56\%. Its completion rises and falls between passes, and 20 of the 30 runs drop below 50\% at least once in that period. At the last pass, 7 runs are below 50\%, and the median run completes 90.0\%, less than the tabular agent's 94.3\%. The test results in Table~\ref{tab:deep-sarsa} therefore depend on keeping the best checkpoint. An agent that simply stopped at the end of training would often be a poor one.
+It is also much less dependable to train (Figure~\ref{fig:deep-sarsa}). Once the tabular agent has learned the task, it keeps it: from 200{,}000 episodes on, its completion is below 90\% at fewer than 1\% of validation passes. For deep Sarsa, the figure is 56\%. Its completion rises and falls between passes, and 20 of the 30 runs drop below 50\% at least once in that period. At the last pass, 7 runs are below 50\%, and the median run completes 90.0\%, less than the tabular agent's 94.3\%. With the best checkpoint kept, only one deep Sarsa run failed, which matches the tabular setting it is compared to. The failed run barely crossed the threshold, timing out 5.3--5.5\% of the time in three rooms. It had the lowest completion rate of any deep Sarsa run at 90\%, the bottom of the range in Table~\ref{tab:deep-sarsa}. The test results in Table~\ref{tab:deep-sarsa} therefore depend on keeping the best checkpoint. An agent that simply stopped at the end of training would often be a poor one.
 
 Deep Sarsa also costs more. A run took about 20 minutes at the median, against 2.5 for the table, or about eight times as long for the same number of episodes.
 
@@ -508,22 +506,13 @@ The two agents differ in what they trade. The network sees the readings without 
 
 Two weaknesses remain in the tabular agent. Its state stops counting at three listens, which lets some runs listen until the episode ends, and at one of the four settings this spoiled a third of the runs. A median alone would have hidden that, so how many runs fail matters as much as how well the typical run does. The other is the source directly behind, where completion is lowest.
 
-These results have limits. The source is always white noise, at a fixed distance and at ear height, always on one of the 40 headings, and the rooms are simulated. The four test rooms differ from each other in both echoes and materials, so they show that the agents carry over to new rooms but not which property of a room makes the task hard. We also chose deep Sarsa's settings in a few trials, not a grid like the tabular agent's, so other settings might train more steadily.
-
-% for proposal
-%\section{Experiments and Evaluation}
-
-%Describe how you will evaluate your approach/solution. What constitutes success? What metrics will you use? Do you have any preliminary hypothesis that you plan to test? Also, describe the RL domain or environment you plan to use. 
+% TODO: merge into conclusion section
+% These results have limits. The source is always white noise, at a fixed distance and at ear height, always on one of the 40 headings, and the rooms are simulated. The four test rooms differ from each other in both echoes and materials, so they show that the agents carry over to new rooms but not which property of a room makes the task hard. We also chose deep Sarsa's settings in a few trials, not a grid like the tabular agent's, so other settings might train more steadily.
 
 % for final report
 \section{Conclusion and Future Work}
 
 A high level summary of what was accomplished, along with a discussion on limitations and avenues for future work (typically 2 to 3 paragraphs). 
-
-
-%\section{Timeline and Individual Responsibilities}
-
-%State the timeline in terms of weeks and milestones you want to achieve. If working on a team, state what the individual responsibilities are at this point (i.e., who is going to do what, these may of course change over the course of the project). \cite{short2010no}.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
