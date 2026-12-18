@@ -556,7 +556,7 @@ Future work follows from these limitations. The tabular state caps the number of
   \item[Run] One independent training of an agent at one setting, from a fixed seed. Each setting has 30 runs.
   \item[Validation pass] 1{,}120 greedy episodes in the training rooms, played without learning before training and every 5{,}000 episodes.
   \item[Best checkpoint] The saved agent from the validation pass with the highest mean return. It is the version that is tested.
-  \item[Oracle] A reference that knows where the source is, turns the short way to it and declares: $d+1$ actions from $d$ turns away (11 on average). A lower bound on actions that no listening agent can reach.
+  \item[Oracle] An agent with perfect knowledge which completes its task in the minimum possible number of actions.
   \item[Completion] Share of episodes in which the agent declares while facing the source exactly.
   \item[Actions relative to the oracle] The agent's mean actions per episode divided by the oracle's on the same episodes, with a timeout counted as 50.
   \item[Return] Sum of an episode's rewards. Equals $1000 \times$ completion minus mean actions. Used to choose checkpoints.
