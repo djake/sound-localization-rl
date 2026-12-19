@@ -5,6 +5,7 @@ import csv
 import shutil
 from dataclasses import replace
 
+import numpy as np
 import pytest
 
 from soundloc.agents.deep_sarsa import DeepSarsaSpec
@@ -13,10 +14,12 @@ from soundloc.analysis.__main__ import build_all
 from soundloc.analysis.results import load_results
 from soundloc.experiments.e1 import E1, SOUND_ENVIRONMENT, TESTBED
 from soundloc.experiments.e11 import E11
+from soundloc.grid import N_DIRECTIONS
 from soundloc.harness.experiment import Experiment
 from soundloc.harness.experiments import do_experiments
 from soundloc.harness.stats import across_runs, choose_setting
 from soundloc.harness.train import run_dir
+from soundloc.table import load_named_table
 
 TRAINING_ROOMS = ("t1__white50__kemar", "t4__white50__kemar")
 TEST_ROOMS = ("ho1__white50__kemar", "ho4__white50__kemar")
@@ -25,7 +28,7 @@ SMALL_TESTBED = replace(
     test_episodes_per_room=80, test_episodes_logged_step_by_step=40,
 )
 FIGURES = ("F2_ild_by_room", "F3_learning_curves", "F4_completion_by_direction", "F9_rooms",
-           "F11_learning_rate_and_exploration", "F12_example_episodes", "F15_deep_sarsa")
+           "F11_learning_rate_and_exploration", "F12_example_episodes", "F15_deep_sarsa", "F16_itd_and_bins")
 TABLES = ("T1_settings", "T5_failed_runs", "T6_rooms", "T8_deep_sarsa")
 
 
@@ -172,3 +175,16 @@ def test_the_analysis_needs_only_the_summaries_and_the_f12_file(built, tmp_path)
         if path != keep and not path.name.startswith("policy_"):
             path.unlink()
     build_all(experiments, small_deep_sarsa(), runs_dir=copy, figures_dir=tmp_path / "figures", tables_dir=tmp_path / "tables")
+
+
+def test_f16_is_the_room_tables_mean_itd(built):
+    """F16's curve is each room's ITD averaged over every heading and stored reading, then over rooms."""
+    _, _, out = built
+    rows = {float(row["relative_deg"]): row for row in read_csv(out / "figures" / "F16_itd_and_bins.csv")}
+    assert len(rows) == N_DIRECTIONS
+    for room in TRAINING_ROOMS:
+        itd_us = load_named_table(room).itd_us
+        expected = np.mean([itd_us[heading, (heading + 3) % N_DIRECTIONS, :] for heading in range(N_DIRECTIONS)])
+        assert float(rows[27.0][f"itd_{room}_us"]) == pytest.approx(float(expected), abs=1e-4)
+    assert float(rows[27.0]["itd_mean_us"]) == pytest.approx(
+        np.mean([float(rows[27.0][f"itd_{room}_us"]) for room in TRAINING_ROOMS]), abs=1e-4)
