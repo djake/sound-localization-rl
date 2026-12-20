@@ -36,6 +36,7 @@ spikes/               Throwaway tests that produced the evidence; each has a RES
 report/
   main_proposal.tex   Project proposal (deliverable 1)
   main_final.tex      Final report (deliverable 2)
+  rubric.md           The course's grading rubric for the final report
   references.bib      BibTeX references, shared by both
   Makefile            latexmk build targets
   figures/, tables/   Built from runs/ by soundloc.analysis
