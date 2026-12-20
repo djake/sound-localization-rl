@@ -10,6 +10,7 @@
 \usepackage{url}
 \usepackage{graphicx}
 \usepackage{amsmath}
+\usepackage{array} % ragged-right table columns
 \usepackage{amssymb} % \mathbb, for the expectation in the objective
 \usepackage{algorithm}
 \usepackage{algpseudocode}
@@ -228,7 +229,7 @@ Our main agent learns with tabular Sarsa \citep[Section~6.4]{sutton1998reinforce
 
 \subsubsection{State}
 
-The agent never sees the room, its heading or the source. It builds its state from its own history of readings and actions. It sorts the mean ITD at the current heading into five bins, with edges at $\pm 40$ and $\pm 120\,\mu$s, and the mean ILD into three, with edges at $\pm 1$\,dB. One turn away from straight ahead changes the ITD by about 86\,$\mu$s and a second turn by about as much again, so without noise the center ITD bin holds only sources straight ahead or directly behind, the bins next to it only sources exactly one heading away from that, and the outer bins all the rest. For the previous heading, the ITD bins have wider edges, at $\pm 40$ and $\pm 260\,\mu$s. Table~\ref{tab:agent-state} lists the five parts of its state. Means ``at the current heading'' use every reading since the last turn, including the one taken on arriving, which does not count as a listen. The state has 1{,}080 combinations, of which 660 can occur.
+The agent never sees the room, its heading or the source. It builds its state from its own history of readings and actions. It sorts the mean ITD at the current heading into five bins, with edges at $\pm 40$ and $\pm 120\,\mu$s, and the mean ILD into three, with edges at $\pm 1$\,dB. One turn away from straight ahead changes the ITD by about 86\,$\mu$s and a second turn by about as much again, so without noise the center ITD bin holds only sources straight ahead or directly behind, the bins next to it only sources exactly one heading away from that, and the outer bins all the rest. For the previous heading, the ITD bins have wider edges, at $\pm 40$ and $\pm 260\,\mu$s. Table~\ref{tab:agent-state} lists the five parts of its state. Means ``at the current heading'' use every reading since the last turn, including the one taken on arriving, which does not count as a listen. The state has 1{,}080 combinations, of which 660 can occur, since the previous heading's bin is none exactly when the last turn is none.
 
 The ITD bin at the previous heading and the direction of the last turn let the agent compare the ITD before and after a turn, which is how a turn resolves front from back \citep{wallach1940headmovement}. The challenge of discerning source location from ITD bin is illustrated in Figure~\ref{fig:itd-and-bins}. After a turn toward the side the ITD points to, the ITD moves toward zero if the source is in front, and away from zero if the source is behind.
 
@@ -293,7 +294,7 @@ Algorithm~\ref{alg:sarsa} shows Sarsa as we train it.
 \subsubsection{Deep Sarsa}
 \label{sec:deep-sarsa}
 
-A table needs bins, and bins throw away detail: the agent cannot tell a mean ITD of 45\,$\mu$s from one of 115\,$\mu$s. Deep Sarsa keeps the detail. It is episodic semi-gradient one-step Sarsa \citep[Section~10.1]{sutton1998reinforcement}, with a small neural network $\hat{q}(s, a, \mathbf{w})$ in place of the table. Its state has the same five parts as the tabular agent's (Table~\ref{tab:agent-state}), given as numbers instead of bins, and the count of listens has no cap. The network has six inputs (the direction of the last turn takes two), two hidden layers of 64 ReLU units, and one output for each action. That is 4{,}868 weights, against the table's 4{,}320 entries.
+A table needs bins, and bins throw away detail: the agent cannot tell a mean ITD of 45\,$\mu$s from one of 115\,$\mu$s. Deep Sarsa keeps the detail. It is episodic semi-gradient one-step Sarsa \citep[Section~10.1]{sutton1998reinforcement}, with a small neural network $\hat{q}(s, a, \mathbf{w})$ in place of the table. Its state has the same five parts as the tabular agent's (Table~\ref{tab:agent-state}), given as numbers instead of bins, and the count of listens has no cap. The network has six inputs (the direction of the last turn takes two), two hidden layers of 64 ReLU units, and one output for each action. That is 4{,}868 parameters, against the table's 2{,}640 reachable state--action pairs.
 
 The agent learns toward Sarsa's target, the reward plus the value of the action it takes next:
 \begin{equation}
@@ -346,12 +347,36 @@ Algorithm~\ref{alg:deep-sarsa} shows deep Sarsa as we train it.
 \subsection{Experimental Setup}
 \label{sec:experimental-setup}
 
-Our main experiment trains the tabular agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. A second experiment trains deep Sarsa, at one setting, which we chose on validation episodes in a few trial runs. Every value is listed in \texttt{soundloc/experiments/e1.py} and \texttt{e11.py}. These commands, run from the repository, repeat both experiments and rebuild every figure and table in this report:
+Our main experiment trains the tabular agent at four settings: every combination of the starting learning rate $\alpha_0 \in \{0.01, 0.1\}$ and the starting exploration rate $\varepsilon_0 \in \{0.1, 0.3\}$. Everything else is the same at every setting. A second experiment trains deep Sarsa, at one setting, which we chose on validation episodes in a few trial runs. Every value is shown in Table~\ref{tab:agent-settings} and listed in \texttt{soundloc/experiments/e1.py} and \texttt{e11.py}. These commands, run from the repository, repeat both experiments and rebuild every figure and table in this report:
 \begin{verbatim}
 uv run python -m soundloc.experiments.e1 --workers 8
 uv run python -m soundloc.experiments.e11 --workers 8
 uv run python -m soundloc.analysis
 \end{verbatim}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}>{\raggedright\arraybackslash}p{0.38\textwidth}}
+\hline
+ & Tabular Sarsa & Deep Sarsa \\
+\hline
+State & Five binned parts (Table~\ref{tab:agent-state}) & The same five parts as numbers (six inputs); listens not capped \\
+Values & Table, $1{,}080 \times 4$ entries & Network 6--64--64--4 with ReLU units; 4{,}868 parameters \\
+Initial values & Every Q-value 1000 & Random (He initialization) \\
+Starting $\alpha_0$ & 0.01 or 0.1 & 0.0005 (Adam) \\
+Starting $\varepsilon_0$ & 0.1 or 0.3 & 0.1 \\
+Decay & Linear over the first 200{,}000 episodes: $\alpha$ to $\alpha_0/10$, $\varepsilon$ to 0.01 & Same \\
+Updates & After every action & Every 4 steps from step 1{,}000, on 64 steps drawn from a replay buffer of the last 100{,}000 \\
+Target & Sarsa & Sarsa, from a target network copied every 2{,}000 steps \\
+Loss & None: the update in Algorithm~\ref{alg:sarsa} & Huber, with rewards divided by 1000 \\
+Discount $\gamma$ & 1 & 1 \\
+Training & 400{,}000 episodes & 400{,}000 episodes \\
+\hline
+\end{tabular}
+\caption{The settings of the two agents. $\alpha_0$ and $\varepsilon_0$ are the starting learning and exploration rates; the tabular agent is trained at all four combinations of them.}
+\label{tab:agent-settings}
+\end{table}
 
 \subsubsection{Training and Evaluation}
 
@@ -377,12 +402,12 @@ This section covers the results of the experiments. We first review the overall 
 
 \subsection{Learning}
 
-Figure~\ref{fig:learning-curves} shows the learning curves for the four settings.
+Figure~\ref{fig:learning-curves} shows the learning curves of tabular Sarsa agents for the four settings.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/F3_learning_curves.pdf}
-\caption{Validation completion (left) and actions relative to the oracle (right) against training episodes, for each setting of the starting learning rate $\alpha_0$ and starting exploration rate $\varepsilon_0$. Lines are the median over 30 runs and bands the interquartile range. The dashed line is the oracle; the dotted line marks where $\alpha$ and $\varepsilon$ stop decaying.}
+\caption{Validation completion (left) and actions relative to the oracle (right) against training episodes, for each setting of the starting learning rate $\alpha_0$ and starting exploration rate $\varepsilon_0$ of tabular Sarsa agents. Lines are the median over 30 runs and bands the interquartile range. The gray, horizontal dashed line is the oracle; the dotted line marks where $\alpha$ and $\varepsilon$ stop decaying.}
 \label{fig:learning-curves}
 \end{figure}
 
@@ -515,7 +540,7 @@ Future work follows from these limitations. The tabular state caps the number of
 \bibliography{references}
 
 \appendix
-\section{Glossary}
+\section*{Glossary} % unnumbered: the only appendix
 
 \subsection*{Geometry and Sound}
 \begin{description}
