@@ -21,7 +21,7 @@
 \maketitle
 
 \begin{abstract}
-Sound is an important input for robots, as it is for humans. Here, we explore training an agent to locate a sound in simulated rooms across two learning rates and two exploration rates using tabular Sarsa and deep Sarsa tuned on 3 sets of hyperparameters. For evaluation, we measure the rate at which the agent successfully orients itself toward the sound source, as well as the average number of actions it requires to do so compared to the minimum possible number of actions to do so. We evaluate the results across rooms with different wall materials to see how that affects performance.
+Sound is an important input for robots, as it is for humans. Here, we explore training an agent to locate a sound in simulated rooms using tabular Sarsa across two learning rates and two exploration rates, and deep Sarsa tuned on 3 sets of hyperparameters. For evaluation, we measure the rate at which the agent successfully orients itself toward the sound source, as well as the average number of actions it requires to do so compared to the minimum possible number of actions to do so. We evaluate the results across rooms with different wall materials to see how that affects performance.
 
 We find that a tabular Sarsa agent with $\alpha_0 = 0.01$, $\varepsilon_0 = 0.1$ successfully orients itself toward the sound source 95.3\% of the time on unseen test rooms; on average it completes the task with 1.9 times the minimum number of actions required to accomplish the task. We find that completion falls about 7 points from the least to the most reverberant room. Deep Sarsa achieves a higher success rate of 98.0\% but trains less steadily. 
 
