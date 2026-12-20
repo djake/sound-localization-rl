@@ -4,7 +4,7 @@ Final project for CS 138 (Reinforcement Learning).
 
 A simulated head (the MIT KEMAR dummy head, in pyroomacoustics rooms) turns left and right to find a sound. On each step the agent hears two numbers: the timing difference between the ears (ITD) and the loudness difference (ILD). A sound dead ahead and one dead behind sound the same, so the agent has to turn to tell them apart. We train a SARSA agent, with a table and with a small neural network, and study whether it finds the source in rooms it never trained in, how the learning rate, the exploration rate, and the room affect how well it does, and what the network changes. Everything is simulated; there is no hardware.
 
-**Status (2026-12-15):** two experiments, each trained in four rooms and tested in four others. E1 is tabular SARSA at four learning-rate and exploration settings, 30 runs each. E11 is deep SARSA, 30 runs. Run them with `uv run python -m soundloc.experiments.e1 --workers 8` and `uv run python -m soundloc.experiments.e11 --workers 8`; `uv run python -m soundloc.analysis` then builds every figure and table in `report/`. The final report is being written: Background, the abstract and the conclusion are still to do. The hand-written baseline rules are deferred (D61).
+**Status (2026-12-20):** two experiments, each trained in four rooms and tested in four others. E1 is tabular SARSA at four learning-rate and exploration settings, 30 runs each. E11 is deep SARSA, 30 runs. Run them with `uv run python -m soundloc.experiments.e1 --workers 8` and `uv run python -m soundloc.experiments.e11 --workers 8`; `uv run python -m soundloc.analysis` then builds every figure and table in `report/`.
 
 ## Team
 
